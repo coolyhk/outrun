@@ -4,12 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Sunset Drive '86 — Coastal Arcade Racer</title>
-  <meta name="description" content="A vibrant 1986 OutRun-inspired pseudo-3D coastal arcade racer with branching highways, procedural synthwave radio, and silky 60fps canvas gameplay." />
+  <meta name="description" content="A true 3D WebGL OutRun 2006-inspired coastal arcade racer built with Three.js, branching highways, procedural synthwave radio, and silky 60fps gameplay." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316202a'/%3E%3Ccircle cx='32' cy='28' r='18' fill='%23ffd454'/%3E%3Crect x='14' y='30' width='36' height='3' fill='%23ff5b3e'/%3E%3Crect x='14' y='36' width='36' height='4' fill='%23ff5b3e'/%3E%3Cpath d='M8 52 L26 38 L38 38 L56 52 Z' fill='%232e3b48'/%3E%3Cpath d='M30 52 L31.5 38 L32.5 38 L34 52 Z' fill='%23fff6e6'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
 </head>
 <body>
   <main id="game-shell" aria-label="Sunset Drive '86 Arcade Game">
@@ -22,8 +25,10 @@
           <span class="hud-label">SCORE</span>
           <span id="hud-score" class="hud-value mono">000000</span>
         </div>
-        <div id="hud-combo" class="combo-tag hidden">×2</div>
-        <div id="hud-status-badge" class="status-badge hidden">SLIPSTREAM</div>
+        <div class="hud-badges">
+          <div id="hud-combo" class="combo-tag hidden">×2</div>
+          <div id="hud-status-badge" class="status-badge hidden">SLIPSTREAM</div>
+        </div>
       </div>
 
       <div class="hud-cluster hud-center">
@@ -44,6 +49,7 @@
       </div>
 
       <div class="hud-cluster hud-right">
+        <button id="btn-cam" class="hud-pill" type="button" title="Cycle camera (C)">CHASE</button>
         <button id="btn-radio" class="hud-pill" type="button" title="Cycle radio station (T)">
           <span class="pill-dot"></span>
           <span id="hud-radio-name">BREEZE</span>
@@ -206,6 +212,7 @@
           <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Steer</span>
           <span><kbd>↓</kbd><kbd>S</kbd> Brake</span>
           <span><kbd>Shift</kbd> / <kbd>Space</kbd> Drift &amp; Boost</span>
+          <span><kbd>C</kbd> Cam</span>
           <span><kbd>T</kbd> Radio</span>
           <span><kbd>M</kbd> Mute</span>
         </div>
@@ -272,6 +279,6 @@
     </section>
   </main>
 
-  <script type="module" src="src/game.js"></script>
+  <script type="module" src="src/game3d.js"></script>
 </body>
 </html>

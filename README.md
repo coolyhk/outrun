@@ -1,21 +1,28 @@
-# Sunset Drive '86
+# Sunset Drive '86 — 3D WebGL OutRun Arcade Racer
 
-A vibrant 1986 OutRun-inspired pseudo-3D coastal arcade racing game built with pure HTML5 Canvas, Vanilla CSS, ES6 modules, and a procedural Web Audio synthwave engine — zero external dependencies or build steps required.
+A true 3D WebGL OutRun 2006–inspired coastal arcade racing game built with locally vendored **Three.js (r170)**, pure ES modules, procedural PBR canvas textures, sculpted 3D vehicles & props, continuous C¹ highway splines with seamless Y-fork transitions, and a procedural Web Audio synthwave engine — zero build step required.
 
-## Play Locally
+## Live Demo
+
+- **GitHub Pages**: https://coolyhk.github.io/outrun/
+
+## Run Locally
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080` in Chrome (or any modern browser).
+Then open `http://localhost:8080` in Chrome.
 
-## Features
+## Architecture
 
-- **Classic Pseudo-3D Highway Engine** (`src/game.js`): Segment-based perspective projection with rolling hills, sweeping curves, centrifugal drift physics, Y-fork split roads, traffic dodging, atmospheric fog, speed lines, particle effects, and victory fireworks.
-- **Branching Multi-Biome Routes** (`src/tracks.js`): Race from **Coconut Beach** through your choice of **Redwood Canyon** or **Palm Riviera**, finishing across **Alpine Pass** or **Sunset Strip**.
-- **Hand-Crafted Procedural Sprites** (`src/sprites.js`): 2× supersampled offscreen vector sprites for the Ferrari-red convertible (`OUT 86`) with driver, passenger, fluttering scarf, brake lights, boost flames, and radial impact glow, plus 5 traffic vehicle types, palms, pines, cacti, umbrellas, billboards, chevron signs, gantries, and directional fork signposts.
-- **Procedural FM / Synthwave Radio** (`src/audio.js`): Three selectable Web Audio stations (*Magical Breeze*, *Sunset Cruiser*, *Turbo Highway*) plus dynamic engine synth, gear shifts, tire screech, off-road rumble, and arcade SFX.
+- `vendor/three.module.min.js` — Locally vendored Three.js r170 ES module.
+- `src/textures.js` — Procedural HD CanvasTextures (asphalt with 4-lane markings, rumble curbs, chevron gore stripes, sand, grass, scrolling ocean, glow/smoke particles, plates, billboards, overhead gantries).
+- `src/models.js` — Sculpted 1986 Ferrari Testarossa Spider convertible (clearcoat red paint, side strakes, quad taillights & bloom halos, `OUT 86` plate, cockpit, articulated steering wheel, driver, blonde passenger with animated 5-segment 3D scarf, 4 spinning/steering wheels, twin boost flames), 5 sculpted 3D traffic vehicles, palms, pines, cacti, mesa rocks, beach umbrellas, sailboats, rotating-beam lighthouse, billboards, chevron signs, street lamps, and overhead steel gantries.
+- `src/track3d.js` — Pure continuous C¹ 3D spline course (`RoadCourse`), zero-gap Y-fork branching across 5 biomes (**Coconut Beach** → **Redwood Canyon** / **Palm Riviera** → **Alpine Pass** / **Sunset Strip**), seamless zero-jump branch commit, and watertight road/curb/guardrail/terrain mesh builder.
+- `src/physics.js` — Pure OutRun 2006 arcade physics (`CarPhysics`): responsive grip, effortless `Shift`/brake-tap powerslides with exit turbo boost, guardrail deflection, Y-fork nose protection, overtaking traffic AI, slipstream drafting, and near-miss combos.
+- `src/game3d.js` — WebGL renderer, shader sky dome with smooth biome transitions, PMREM clearcoat reflections, texel-snapped sun shadows, animated ocean, dynamic chase/close/bumper cameras, 3D tire smoke & persistent skid-mark strips, and Victory fireworks.
+- `src/audio.js` — Procedural Web Audio FM synthwave radio (3 stations), engine synth, gear-shift blips, tire screech, wind-rush slipstream audio, and arcade SFX.
 
 ## Controls
 
@@ -23,11 +30,10 @@ Then open `http://localhost:8080` in Chrome (or any modern browser).
 | --- | --- |
 | Accelerate | `↑` / `W` |
 | Steer | `←` `→` / `A` `D` |
-| Brake | `↓` / `S` |
+| Brake / Tap to Drift | `↓` / `S` |
 | Drift & Turbo Boost | `Shift` / `Space` |
+| Camera (`CHASE` / `CLOSE` / `BUMPER`) | `C` |
 | Cycle FM Radio | `T` |
 | Mute Audio | `M` |
 | Pause / Resume | `P` / `Esc` |
 | Quick Restart | `R` |
-
-On-screen touch controls automatically appear on touch devices and narrow viewports.
