@@ -40,6 +40,7 @@ body {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -540,6 +541,13 @@ body {
   box-shadow: 0 4px 16px rgba(255, 92, 50, 0.55);
 }
 
+.status-badge.drift-ready {
+  background: linear-gradient(135deg, #21e6c1, #ff9f1c);
+  color: var(--ink);
+  box-shadow: 0 0 18px rgba(33, 230, 193, 0.75);
+  border-color: #fff6e6;
+}
+
 .dial-cluster {
   padding: 6px 14px 4px;
   border-radius: 20px 20px 14px 14px;
@@ -551,6 +559,56 @@ body {
   position: relative;
   width: 210px;
   height: 120px;
+}
+
+.mobile-speed-pod {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 118px;
+  padding: 5px 9px 6px;
+}
+
+.mob-pod-top {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.mob-gear {
+  min-width: 20px;
+  height: 18px;
+  font-size: 11px;
+  align-self: center;
+}
+
+.mob-speed-num {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--cream);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.mob-speed-unit {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--sun);
+}
+
+.mob-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mob-rpm-bar {
+  height: 4px;
+}
+
+.mob-boost-bar {
+  height: 5px;
 }
 
 .dial-svg {
@@ -607,6 +665,10 @@ body {
   font-weight: 800;
   letter-spacing: 0.1em;
   color: var(--sun);
+}
+
+.btn-title-fs {
+  display: none;
 }
 
 /* ==================== TOUCH CONTROLS (SPLIT-THUMB LANDSCAPE) ==================== */
@@ -1024,15 +1086,19 @@ body.touch-mode .route-map {
 
 /* ==================== MODAL SCREENS ==================== */
 .modal-screen {
-  background: rgba(10, 19, 28, 0.62);
+  background: rgba(10, 19, 28, 0.68);
   backdrop-filter: blur(6px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  align-items: safe center;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
 .modal-card {
   width: min(460px, 100%);
   padding: 32px 28px;
   border-radius: 20px;
-  background: rgba(18, 29, 41, 0.92);
+  background: rgba(18, 29, 41, 0.94);
   border: 1px solid rgba(255, 246, 230, 0.25);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   text-align: center;
@@ -1040,6 +1106,7 @@ body.touch-mode .route-map {
   flex-direction: column;
   align-items: center;
   gap: 14px;
+  margin: auto 0;
 }
 
 .result-card {
@@ -1135,20 +1202,127 @@ body.touch-mode .route-map {
   }
 }
 
-@media (max-width: 640px) {
-  .analog-dial {
-    transform: scale(0.76);
-    transform-origin: bottom right;
+/* Mobile Portrait: clean 2-row top HUD + non-overlapping bottom pads (fixes IMG_2937.PNG) */
+@media (max-width: 640px) and (orientation: portrait) {
+  .hud {
+    padding: max(8px, env(safe-area-inset-top)) 10px 0;
+    gap: 6px;
+    align-items: center;
+  }
+  .hud-left {
+    order: 1;
+    position: relative;
+  }
+  .hud-stat {
+    min-width: 78px;
+    padding: 4px 8px;
+    border-radius: 9px;
+  }
+  .hud-label {
+    font-size: 8px;
+  }
+  .hud-value {
+    font-size: 15px;
+  }
+  .hud-right {
+    order: 2;
+    gap: 4px;
+  }
+  .hud-pill,
+  .hud-icon-btn {
+    height: 30px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+  .hud-pill {
+    padding: 0 7px;
+    gap: 4px;
+  }
+  .hud-icon-btn {
+    width: 30px;
+  }
+  .hud-center {
+    order: 3;
+    width: 100%;
+    gap: 6px;
+  }
+  .timer-plate {
+    min-width: 58px;
+    padding: 3px 8px;
+    border-radius: 9px;
+  }
+  .hud-timer {
+    font-size: 18px;
+  }
+  .stage-track {
+    min-width: 0;
+    padding: 4px 10px 6px;
+    border-radius: 9px;
+  }
+  .stage-meta {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+  .hud-badges {
+    position: absolute;
+    top: calc(100% + 44px);
+    left: 0;
+  }
+  .fork-banner {
+    top: 88px;
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .fork-name {
+    font-size: 11px;
+  }
+  .touch-steer-pad {
+    left: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .tc-steer {
+    width: 58px;
+    height: 56px;
+    font-size: 20px;
+  }
+  .touch-action-pad {
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .tc-row {
+    gap: 6px;
+  }
+  .tc-drift {
+    width: 64px;
+    height: 44px;
+    font-size: 12px;
+  }
+  .tc-auto {
+    width: 50px;
+    height: 30px;
+    font-size: 10px;
+  }
+  .tc-brake {
+    width: 52px;
+    height: 50px;
+    font-size: 11px;
+  }
+  .tc-gas {
+    width: 64px;
+    height: 54px;
+    font-size: 13px;
   }
 }
 
-/* Safe-area insets + ultra-slim mobile landscape cockpit */
+/* Safe-area insets + ultra-slim mobile landscape cockpit (fixes IMG_2935.PNG & IMG_2938.PNG) */
 @media (max-height: 520px), (pointer: coarse) and (orientation: landscape) {
   .hud {
     flex-wrap: nowrap;
     align-items: center;
     padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
-    gap: 8px;
+    gap: 7px;
   }
   .hud-left {
     position: relative;
@@ -1160,33 +1334,33 @@ body.touch-mode .route-map {
     left: 0;
   }
   .hud-stat {
-    min-width: 82px;
-    padding: 4px 10px;
+    min-width: 78px;
+    padding: 4px 9px;
     border-radius: 10px;
   }
   .hud-label {
     font-size: 8px;
   }
   .hud-value {
-    font-size: 16px;
+    font-size: 15px;
   }
   .hud-center {
     order: 0;
     flex: 1;
     width: auto;
-    max-width: 310px;
+    max-width: 290px;
     gap: 6px;
   }
   .timer-plate {
-    min-width: 66px;
+    min-width: 62px;
     padding: 3px 8px;
     border-radius: 10px;
   }
   .hud-timer {
-    font-size: 20px;
+    font-size: 19px;
   }
   .stage-track {
-    min-width: 110px;
+    min-width: 105px;
     padding: 4px 10px 6px;
     border-radius: 10px;
   }
@@ -1199,40 +1373,40 @@ body.touch-mode .route-map {
   }
   .hud-right {
     flex-shrink: 0;
-    gap: 5px;
+    gap: 4px;
   }
   .hud-pill,
   .hud-icon-btn {
-    height: 32px;
-    border-radius: 9px;
+    height: 30px;
+    border-radius: 8px;
     font-size: 10px;
   }
   .hud-pill {
-    padding: 0 9px;
+    padding: 0 8px;
   }
   .hud-icon-btn {
-    width: 32px;
+    width: 30px;
   }
   .fork-banner {
-    top: 52px;
-    padding: 6px 12px;
+    top: 48px;
+    padding: 5px 12px;
     gap: 10px;
   }
   .fork-arrow {
-    font-size: 20px;
+    font-size: 19px;
   }
   .fork-name {
     font-size: 12px;
   }
   .callout {
     top: 19%;
-    font-size: clamp(20px, 5vh, 30px);
+    font-size: clamp(19px, 5vh, 28px);
   }
   .countdown-overlay {
     padding-top: 10vh;
   }
   .countdown-text {
-    font-size: clamp(56px, 20vh, 92px);
+    font-size: clamp(52px, 20vh, 88px);
   }
   .route-map {
     display: none;
@@ -1242,79 +1416,214 @@ body.touch-mode .route-map {
     transform-origin: bottom right;
   }
   .title-screen {
-    padding: max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    padding: max(8px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
     align-items: flex-start;
   }
   .title-hero {
-    gap: 5px;
+    gap: 4px;
   }
   .eyebrow {
-    font-size: 10px;
+    font-size: 9px;
   }
   .game-title {
-    font-size: clamp(32px, 9.8vh, 50px);
+    font-size: clamp(30px, 9.6vh, 48px);
     text-shadow:
       0 3px 0 var(--coral-deep),
       0 7px 0 rgba(16, 26, 38, 0.85),
       0 14px 28px rgba(0, 0, 0, 0.45);
   }
   .title-tagline {
-    font-size: 13px;
+    font-size: 12px;
     text-shadow: 0 2px 10px rgba(8, 18, 30, 0.92), 0 0 20px rgba(8, 18, 30, 0.65);
   }
   .station-picker {
     margin-top: 2px;
-    gap: 5px;
+    gap: 4px;
   }
   .station-btn {
-    padding: 6px 12px;
-    font-size: 12px;
+    padding: 5px 11px;
+    font-size: 11px;
   }
   .title-actions {
     margin-top: 4px;
-    gap: 12px;
+    gap: 10px;
   }
   .btn-primary {
-    padding: 11px 28px;
-    font-size: 17px;
+    padding: 10px 24px;
+    font-size: 16px;
   }
   .controls-strip {
     display: none;
   }
+
+  /* Compact Result & Pause Modals fitting 100% inside short iPhone landscape viewports (fixes IMG_2935.PNG!) */
   .modal-card {
-    padding: 20px 18px;
-    gap: 10px;
+    padding: 10px 16px;
+    gap: 5px;
+    border-radius: 14px;
+  }
+  .result-card {
+    width: min(600px, 100%);
+  }
+  .modal-title {
+    font-size: clamp(20px, 6.2vh, 28px);
+    line-height: 1.02;
+    text-shadow: 0 3px 0 rgba(217, 56, 33, 0.8);
+  }
+  .result-route {
+    font-size: 11px;
+  }
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin: 2px 0;
+  }
+  .stat-box {
+    padding: 5px 8px;
+    gap: 1px;
+    border-radius: 8px;
+  }
+  .stat-label {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+  .stat-value {
+    font-size: 14px;
+  }
+  .new-best-banner {
+    padding: 3px 11px;
+    font-size: 10px;
+  }
+  .modal-actions {
+    margin-top: 2px;
+    gap: 8px;
+  }
+  .modal-actions .btn-primary {
+    padding: 8px 18px;
+    font-size: 13px;
+    box-shadow: 0 4px 0 #8e2112, 0 8px 18px rgba(0, 0, 0, 0.35);
+  }
+  .modal-actions .btn-secondary {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+  .modal-actions .btn-ghost {
+    padding: 7px 14px;
+    font-size: 12px;
   }
 }
 
-body.touch-mode .controls-strip {
+/* Touch / Mobile Telemetry Pod docked cleanly above left steering pad (NEVER blocks Ferrari or thumb controls!) */
+body.touch-mode .controls-strip,
+body.touch-mode .analog-dial {
   display: none;
+}
+
+body.touch-mode .btn-title-fs {
+  display: inline-flex;
+  padding: 9px 14px;
+  font-size: 12px;
+}
+
+body.touch-mode .mobile-speed-pod {
+  display: flex;
 }
 
 body.touch-mode .dial-cluster {
   position: fixed;
-  left: 50%;
-  bottom: max(2px, env(safe-area-inset-bottom));
-  transform: translateX(-50%) scale(0.58);
-  transform-origin: bottom center;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px);
+  transform: none;
+  padding: 0;
+  border-radius: 12px;
   pointer-events: none;
-  background: rgba(12, 22, 34, 0.72);
-  border-radius: 20px 20px 14px 14px;
+  background: rgba(12, 22, 34, 0.74);
+  border-color: rgba(255, 246, 230, 0.32);
+  z-index: 12;
 }
 
 @media (pointer: coarse) {
-  .controls-strip {
+  .controls-strip,
+  .analog-dial {
     display: none;
+  }
+  .btn-title-fs {
+    display: inline-flex;
+    padding: 9px 14px;
+    font-size: 12px;
+  }
+  .mobile-speed-pod {
+    display: flex;
   }
   .dial-cluster {
     position: fixed;
-    left: 50%;
-    bottom: max(2px, env(safe-area-inset-bottom));
-    transform: translateX(-50%) scale(0.58);
-    transform-origin: bottom center;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px);
+    transform: none;
+    padding: 0;
+    border-radius: 12px;
     pointer-events: none;
-    background: rgba(12, 22, 34, 0.72);
-    border-radius: 20px 20px 14px 14px;
+    background: rgba(12, 22, 34, 0.74);
+    border-color: rgba(255, 246, 230, 0.32);
+    z-index: 12;
+  }
+}
+
+/* Portrait touch pod offset to sit cleanly above 56px portrait steering buttons */
+@media (max-width: 640px) and (orientation: portrait) {
+  body.touch-mode .dial-cluster,
+  .dial-cluster {
+    left: 10px;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 64px);
+  }
+}
+
+/* Ultra-short mobile landscape (e.g., iPhone Safari with URL + Tab bar open, ~260–340px tall) */
+@media (max-height: 360px) {
+  .touch-steer-pad {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .tc-steer {
+    width: 62px;
+    height: 54px;
+    font-size: 20px;
+  }
+  .touch-action-pad {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .tc-row {
+    gap: 6px;
+  }
+  .tc-drift {
+    width: 66px;
+    height: 44px;
+    font-size: 12px;
+  }
+  .tc-auto {
+    width: 52px;
+    height: 30px;
+    font-size: 10px;
+  }
+  .tc-brake {
+    width: 52px;
+    height: 46px;
+    font-size: 11px;
+  }
+  .tc-gas {
+    width: 64px;
+    height: 50px;
+    font-size: 13px;
+  }
+  body.touch-mode .dial-cluster {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px);
+  }
+}
+
+@media (max-height: 360px) and (pointer: coarse) {
+  .dial-cluster {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px);
   }
 }
 

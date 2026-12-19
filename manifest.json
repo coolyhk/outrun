@@ -1,0 +1,9 @@
+{
+  "name": "Sunset Drive '86",
+  "short_name": "Sunset '86",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#132230",
+  "theme_color": "#132230"
+}

@@ -6,6 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
   <title>Sunset Drive '86 — Coastal Arcade Racer</title>
   <meta name="description" content="A true 3D WebGL OutRun 2006-inspired coastal arcade racer built with Three.js, branching highways, Initial D Eurobeat radio, and mobile landscape controls." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316202a'/%3E%3Ccircle cx='32' cy='28' r='18' fill='%23ffd454'/%3E%3Crect x='14' y='30' width='36' height='3' fill='%23ff5b3e'/%3E%3Crect x='14' y='36' width='36' height='4' fill='%23ff5b3e'/%3E%3Cpath d='M8 52 L26 38 L38 38 L56 52 Z' fill='%232e3b48'/%3E%3Cpath d='M30 52 L31.5 38 L32.5 38 L34 52 Z' fill='%23fff6e6'/%3E%3C/svg%3E" />
@@ -56,6 +57,20 @@
         <button id="btn-radio" class="hud-pill" type="button" title="Cycle radio station (T)">
           <span class="pill-dot"></span>
           <span id="hud-radio-name">EUROBEAT</span>
+        </button>
+        <button id="btn-fullscreen" class="hud-icon-btn" type="button" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-fs-enter">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-fs-exit" class="hidden">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
         </button>
         <button id="btn-mute" class="hud-icon-btn" type="button" title="Toggle sound (M)" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-on">
@@ -145,6 +160,7 @@
       </div>
 
       <div class="gauge-cluster dial-cluster" aria-label="Speedometer and tachometer">
+        <!-- Desktop Analog Semicircular Dial -->
         <div class="analog-dial">
           <svg viewBox="0 0 210 124" width="210" height="124" class="dial-svg" aria-hidden="true">
             <defs>
@@ -197,6 +213,19 @@
           <div id="hud-boost-fill" class="hidden"></div>
           <div id="hud-rpm-fill" class="hidden"></div>
         </div>
+
+        <!-- Compact Mobile Telemetry Pod (docked above steer pad so Ferrari stays 100% unobstructed!) -->
+        <div class="mobile-speed-pod" aria-hidden="true">
+          <div class="mob-pod-top">
+            <span id="mob-gear" class="gear-chip mob-gear">1</span>
+            <span id="mob-speed" class="mob-speed-num mono">000</span>
+            <span class="mob-speed-unit">KM/H</span>
+          </div>
+          <div class="mob-bars">
+            <div class="rpm-bar mob-rpm-bar"><div id="mob-rpm-fill" class="rpm-fill"></div></div>
+            <div class="boost-bar mob-boost-bar"><div id="mob-boost-fill" class="boost-fill"></div></div>
+          </div>
+        </div>
       </div>
     </footer>
 
@@ -227,6 +256,7 @@
             <span>START RACE</span>
             <span class="btn-arrow">→</span>
           </button>
+          <button id="btn-title-fs" class="btn-ghost btn-title-fs" type="button" title="Toggle fullscreen (F)">FULLSCREEN</button>
           <span id="title-best" class="best-badge mono">BEST 000000</span>
         </div>
 
@@ -237,6 +267,7 @@
           <span><kbd>Shift</kbd> / <kbd>Space</kbd> Drift &amp; Boost</span>
           <span><kbd>C</kbd> Cam</span>
           <span><kbd>T</kbd> Radio</span>
+          <span><kbd>F</kbd> Fullscreen</span>
           <span><kbd>M</kbd> Mute</span>
         </div>
       </div>

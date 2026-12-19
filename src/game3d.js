@@ -287,6 +287,17 @@ class Outrun3DGame {
       this.mode = 'playing';
       this.ui.countdownOverlay.classList.add('hidden');
       this.camInitialized = false;
+    } else if (params.get('previewResult') === '1') {
+      this.startRace(true);
+      this.physics.score = 110647;
+      this.physics.topSpeedKmh = 340;
+      this.physics.nearMissCount = 18;
+      this.physics.distance = 5780;
+      this.elapsedTime = 75.2;
+      this.routeHistory = ['beach', 'riviera', 'neon'];
+      this.finishRace(true);
+      this.ui.resultScreen.classList.remove('hidden');
+      this.camInitialized = false;
     } else if (this.isPreviewOnly) {
       this.startRace(true);
       this.physics.reset(80, 0);
@@ -348,6 +359,10 @@ class Outrun3DGame {
       hudRadioName: id('hud-radio-name'),
       btnRadio: id('btn-radio'),
       btnCam: id('btn-cam'),
+      btnFullscreen: id('btn-fullscreen'),
+      iconFsEnter: id('icon-fs-enter'),
+      iconFsExit: id('icon-fs-exit'),
+      btnTitleFs: id('btn-title-fs'),
       btnMute: id('btn-mute'),
       iconSoundOn: id('icon-sound-on'),
       iconSoundOff: id('icon-sound-off'),
@@ -372,6 +387,10 @@ class Outrun3DGame {
       hudRpmArc: id('hud-rpm-arc'),
       hudBoostArc: id('hud-boost-arc'),
       hudSpeed: id('hud-speed'),
+      mobGear: id('mob-gear'),
+      mobSpeed: id('mob-speed'),
+      mobRpmFill: id('mob-rpm-fill'),
+      mobBoostFill: id('mob-boost-fill'),
       titleScreen: id('title-screen'),
       stationButtons: id('station-buttons'),
       btnPlay: id('btn-play'),
@@ -700,6 +719,7 @@ class Outrun3DGame {
       if (e.code === 'KeyM') this.toggleMute();
       else if (e.code === 'KeyT') this.cycleRadio();
       else if (e.code === 'KeyC') this.cycleCamera();
+      else if (e.code === 'KeyF') this.toggleFullscreen();
       else if (e.code === 'KeyP' || e.code === 'Escape') {
         if (this.mode === 'playing' || this.mode === 'countdown') this.setPaused(true);
         else if (this.mode === 'paused') this.setPaused(false);
@@ -723,6 +743,10 @@ class Outrun3DGame {
     this.ui.btnMute.addEventListener('click', () => this.toggleMute());
     this.ui.btnRadio.addEventListener('click', () => this.cycleRadio());
     if (this.ui.btnCam) this.ui.btnCam.addEventListener('click', () => this.cycleCamera());
+    if (this.ui.btnFullscreen) this.ui.btnFullscreen.addEventListener('click', () => this.toggleFullscreen());
+    if (this.ui.btnTitleFs) this.ui.btnTitleFs.addEventListener('click', () => this.toggleFullscreen());
+    document.addEventListener('fullscreenchange', () => this.syncFullscreenUi());
+    document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenUi());
 
     if (this.ui.btnDismissRotate) {
       this.ui.btnDismissRotate.addEventListener('click', () => {
@@ -825,6 +849,46 @@ class Outrun3DGame {
       steerPad.addEventListener('pointercancel', clearSteer);
       steerPad.addEventListener('lostpointercapture', clearSteer);
     }
+  }
+
+  isFullscreen() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  syncFullscreenUi() {
+    const active = this.isFullscreen();
+    if (this.ui.iconFsEnter) this.ui.iconFsEnter.classList.toggle('hidden', active);
+    if (this.ui.iconFsExit) this.ui.iconFsExit.classList.toggle('hidden', !active);
+    if (this.ui.btnTitleFs) this.ui.btnTitleFs.textContent = active ? 'EXIT FULL' : 'FULLSCREEN';
+    this.handleResize();
+  }
+
+  async toggleFullscreen() {
+    this.audio.unlock();
+    this.audio.playSfx('ui_click');
+    const docEl = document.documentElement;
+    try {
+      if (this.isFullscreen()) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } else {
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (req) {
+          await req.call(docEl);
+          if (screen.orientation?.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        } else {
+          // Graceful iOS Safari fallback: nudge scroll to minimize URL bar & hint PWA fullscreen
+          window.scrollTo(0, 1);
+          this.showCallout('iOS: SHARE → ADD TO HOME SCREEN', 'normal', 2.4);
+        }
+      }
+    } catch {
+      window.scrollTo(0, 1);
+      this.showCallout('iOS: SHARE → ADD TO HOME SCREEN', 'normal', 2.4);
+    }
+    this.syncFullscreenUi();
   }
 
   toggleMute() {
@@ -1073,7 +1137,7 @@ class Outrun3DGame {
         this.mode = 'playing';
         this.ui.countdownText.textContent = 'GO!';
         this.audio.playSfx('go');
-        if (throttleHeld) this.physics.speed = 22;
+        if (throttleHeld) this.physics.speed = 10;
         setTimeout(() => this.ui.countdownOverlay.classList.add('hidden'), 500);
       }
     } else if (this.mode === 'finished' || this.mode === 'gameover') {
@@ -1229,8 +1293,10 @@ class Outrun3DGame {
     for (const ev of events) {
       if (ev.type === 'boost') {
         this.audio.playSfx('drift_boost');
-        this.shake(0.2, 0.28);
-        this.showCallout('TURBO BOOST!', 'good', 0.9);
+        this.shake(0.2, ev.tier === 2 ? 0.34 : 0.24);
+        this.showCallout(ev.tier === 2 ? 'SUPER TURBO!' : 'TURBO BOOST!', 'good', 0.9);
+      } else if (ev.type === 'drift_ready') {
+        this.audio.playSfx('ui_click');
       } else if (ev.type === 'drift_end') {
         this.showCallout(`DRIFT +${ev.score}`, 'good', 0.75);
       } else if (ev.type === 'gear_shift') {
@@ -1397,6 +1463,18 @@ class Outrun3DGame {
           if (Math.random() < 0.7) emitRearTires('smoke', 1, false);
         } else if (this.physics.offroad && this.physics.speed > 12) {
           if (Math.random() < 0.75) emitRearTires('sand', 1, false);
+        } else if (this.physics.normalSlipFactor > 0.56 && !this.physics.offroad && Math.random() < 0.32) {
+          // Subtle light tire-edge wisp on hard high-speed normal steering slide
+          const side = this.physics.steerAngle >= 0 ? -0.92 : 0.92;
+          const wp = new THREE.Vector3(side, 0.16, 1.55).applyMatrix4(this.player.group.matrixWorld);
+          this.spawnParticle(
+            wp,
+            'smoke',
+            -roadPose.fx * 4.0 + (Math.random() - 0.5) * 0.8,
+            0.35 + Math.random() * 0.3,
+            -roadPose.fz * 4.0 + (Math.random() - 0.5) * 0.8,
+            0.52 + Math.random() * 0.18
+          );
         }
       }
     } else {
@@ -1485,6 +1563,8 @@ class Outrun3DGame {
     const roadPose = this.course.sample(this.physics.s);
     const di = isBumper ? 0 : this.physics.driftIntensity;
     const pPos = this.player.group.position;
+    const aspect = this.camera.aspect || (16 / 9);
+    const isPortrait = aspect < 1.05;
 
     // Smooth ONLY spline-relative offsets (never world-space longitudinal s!), so camera NEVER rubber-bands far behind at 300+ km/h!
     const driftSwing = isBumper ? 0 : this.physics.driftDir * 0.95 * di;
@@ -1492,10 +1572,10 @@ class Outrun3DGame {
     const targetLatD = clamp(this.physics.d + driftSwing + attractSwing, -(roadPose.halfWidth + 1.2), roadPose.halfWidth + 1.2);
     const targetBack = isBumper
       ? cm.back
-      : cm.back - 0.35 * di + (this.physics.boostTimer > 0 ? 0.32 : 0);
-    const targetHeight = cm.height - 0.12 * di + (this.mode === 'title' ? 0.45 : 0);
+      : cm.back + (isPortrait ? 0.95 : 0) - 0.35 * di + (this.physics.boostTimer > 0 ? 0.32 : 0);
+    const targetHeight = cm.height + (isPortrait ? 0.35 : 0) - 0.12 * di + (this.mode === 'title' ? 0.45 : 0);
     const targetLookD = this.physics.d * (isBumper ? 0.92 : 0.68);
-    const targetLookYOff = isBumper ? 1.05 : 1.12;
+    const targetLookYOff = isBumper ? 1.05 : 0.92;
 
     if (!this.camInitialized) {
       this.camLatD = targetLatD;
@@ -1523,14 +1603,19 @@ class Outrun3DGame {
     );
 
     const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.camLookD, this.camLookYOff);
+    // Anchor look pitch partially to the Ferrari so uphill slopes NEVER shove the car off the bottom edge!
+    const yBlend = isBumper ? 0 : (0.42 + 0.15 * di);
     this.camLook.set(
       lerp(rawLook.x, pPos.x + roadPose.fx * 8.0, 0.34 * di),
-      lerp(rawLook.y, pPos.y + 0.95, 0.25 * di),
+      lerp(rawLook.y, pPos.y + (isPortrait ? 0.55 : 0.72), yBlend),
       lerp(rawLook.z, pPos.z + roadPose.fz * 8.0, 0.34 * di)
     );
 
-    // Dynamic FOV rush sensation (tightly capped so Ferrari stays bold & close at top speed)
-    const targetFov = cm.baseFov + speedNorm * 6.5 + (this.physics.boostTimer > 0 ? 3.5 : 0) + this.physics.slipstream * 2.5;
+    // Dynamic FOV rush sensation + portrait aspect compensation so 4-lane highway stays framed cleanly on vertical phones!
+    let targetFov = cm.baseFov + speedNorm * 6.5 + (this.physics.boostTimer > 0 ? 3.5 : 0) + this.physics.slipstream * 2.5;
+    if (aspect < 1.25) {
+      targetFov = Math.min(82, targetFov * Math.pow(1.25 / Math.max(0.45, aspect), 0.48));
+    }
     this.camera.fov = lerp(this.camera.fov, targetFov, 1 - Math.exp(-6.5 * dt));
     this.camera.updateProjectionMatrix();
 
@@ -1564,14 +1649,27 @@ class Outrun3DGame {
     const active = this.course.getActiveStage(this.physics.s);
     const localS = clamp(this.physics.s - active.startGlobalS, 0, STAGE_LEN);
     const kmh = Math.round(this.physics.speed * MS_TO_KMH);
+    const spdStr = String(kmh).padStart(3, '0');
+    const gearStr = String(this.physics.gear);
+    const rpmFrac = clamp(this.physics.rpm, 0, 1);
+    const boostFrac = clamp(this.physics.boostCharge / 100, 0, 1);
+    const boostReady = this.physics.driftBoostReady || this.physics.boostTimer > 0;
 
     this.ui.hudScore.textContent = fmtScore(this.physics.score);
     this.ui.hudCombo.textContent = `×${this.physics.combo}`;
     this.ui.hudCombo.classList.toggle('hidden', this.physics.combo <= 1);
 
-    if (this.physics.drifting && this.physics.driftScore > 40) {
-      this.ui.hudStatusBadge.textContent = `DRIFT +${this.physics.driftScore}`;
-      this.ui.hudStatusBadge.className = 'status-badge drift';
+    if (this.physics.drifting && this.physics.driftScore > 20) {
+      if (this.physics.driftSuperReady) {
+        this.ui.hudStatusBadge.textContent = `SUPER DRIFT! +${this.physics.driftScore}`;
+        this.ui.hudStatusBadge.className = 'status-badge drift-ready';
+      } else if (this.physics.driftBoostReady) {
+        this.ui.hudStatusBadge.textContent = `BOOST READY! +${this.physics.driftScore}`;
+        this.ui.hudStatusBadge.className = 'status-badge drift-ready';
+      } else {
+        this.ui.hudStatusBadge.textContent = `DRIFT +${this.physics.driftScore}`;
+        this.ui.hudStatusBadge.className = 'status-badge drift';
+      }
     } else if (this.physics.slipstream > 0.25) {
       this.ui.hudStatusBadge.textContent = 'SLIPSTREAM';
       this.ui.hudStatusBadge.className = 'status-badge';
@@ -1588,18 +1686,27 @@ class Outrun3DGame {
     this.ui.hudProgressFill.style.width = `${pct}%`;
     this.ui.hudProgressCar.style.left = `${pct}%`;
 
-    this.ui.hudSpeed.textContent = String(kmh).padStart(3, '0');
-    this.ui.hudGear.textContent = String(this.physics.gear);
+    this.ui.hudSpeed.textContent = spdStr;
+    this.ui.hudGear.textContent = gearStr;
     if (this.ui.hudNeedle) {
       const deg = -90 + clamp(kmh / 350, 0, 1.04) * 180;
       this.ui.hudNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 105 106)`);
     }
     if (this.ui.hudRpmArc) {
-      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (273.3 * (1 - clamp(this.physics.rpm, 0, 1))).toFixed(1));
+      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (273.3 * (1 - rpmFrac)).toFixed(1));
     }
     if (this.ui.hudBoostArc) {
-      this.ui.hudBoostArc.setAttribute('stroke-dashoffset', (210.5 * (1 - clamp(this.physics.boostCharge / 100, 0, 1))).toFixed(1));
-      this.ui.hudBoostArc.classList.toggle('ready', this.physics.boostCharge >= 35 || this.physics.boostTimer > 0);
+      this.ui.hudBoostArc.setAttribute('stroke-dashoffset', (210.5 * (1 - boostFrac)).toFixed(1));
+      this.ui.hudBoostArc.classList.toggle('ready', boostReady);
+    }
+
+    // Sync compact mobile telemetry pod (docked above steer pad)
+    if (this.ui.mobSpeed) this.ui.mobSpeed.textContent = spdStr;
+    if (this.ui.mobGear) this.ui.mobGear.textContent = gearStr;
+    if (this.ui.mobRpmFill) this.ui.mobRpmFill.style.width = `${(rpmFrac * 100).toFixed(1)}%`;
+    if (this.ui.mobBoostFill) {
+      this.ui.mobBoostFill.style.width = `${(boostFrac * 100).toFixed(1)}%`;
+      this.ui.mobBoostFill.classList.toggle('ready', boostReady);
     }
   }
 }

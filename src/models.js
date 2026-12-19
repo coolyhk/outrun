@@ -496,8 +496,8 @@ export function createPlayerCar(THREE, textures) {
     frontRightPivot.rotation.y += (targetFrontYaw - frontRightPivot.rotation.y) * Math.min(1, dt * 14);
     steeringWheel.rotation.z = drifting ? driftDir * 0.9 - steer * 0.4 : -steer * 1.15;
 
-    // Dynamic chassis suspension roll & pitch
-    const rollTarget = steer * 0.055 + (drifting ? driftDir * 0.088 : 0);
+    // Dynamic chassis suspension roll & pitch (noticeable weight transfer even during normal fast steering)
+    const rollTarget = steer * 0.078 + (drifting ? driftDir * 0.092 : 0);
     const pitchTarget = (braking ? -0.042 : accelFactor * 0.024) + pitch * 0.14;
     chassisGroup.rotation.z += (rollTarget - chassisGroup.rotation.z) * Math.min(1, dt * 10);
     chassisGroup.rotation.x += (pitchTarget - chassisGroup.rotation.x) * Math.min(1, dt * 9);
