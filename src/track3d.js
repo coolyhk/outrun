@@ -194,14 +194,15 @@ function createStageProfile(biomeId, stageIndex, isFinal) {
     segs.push({ start, end: start + len, curv, slope });
   };
 
-  // Gentle dramatic start straight
-  push(160, 0, 0);
+  // Gentle dramatic start straight (240m on stage 2+ so pre-mounted left/right candidates run strictly parallel past the fork!)
+  const startStraight = stageIndex > 0 ? 240 : 160;
+  push(startStraight, 0, 0);
 
   // Rhythmic OutRun sweeping corners & rolling rollercoaster hills
   const biome = BIOMES[biomeId];
   const isCoastal = Boolean(biome && biome.coastal);
   const maxBody = isFinal ? FINISH_LOCAL_S - 120 : FORK_WIDEN_START - 40;
-  let curLen = 160;
+  let curLen = startStraight;
   let lastDir = rng() < 0.5 ? 1 : -1;
   while (curLen < maxBody - 100) {
     const r = rng();
@@ -270,7 +271,7 @@ function forkOffsetAndAngle(t, side) {
 }
 
 // Pure C¹ spline builder for a single stage starting at exact world pose `startPose`
-export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isFinal) {
+export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isFinal, entryFromSide = null) {
   const biome = BIOMES[biomeId];
   if (!biome) throw new Error(`Unknown biome: ${biomeId}`);
 
@@ -291,9 +292,15 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
     // Guarantee coastal road never dips below seaBaseY (and stays capped under +10m scenic overlook)
     let slope = rawSlope;
     if (biome.coastal && i < count) {
-      const nextY = y + rawSlope * STEP;
-      if (nextY < seaBaseY) slope = (seaBaseY - y) / STEP;
-      else if (nextY > seaBaseY + 10.0) slope = (seaBaseY + 10.0 - y) / STEP;
+      // Gently return coastal road to seaBaseY before the Y-fork so consecutive coastal stages share identical seaLevel!
+      if (!isFinal && localS >= FORK_WIDEN_START - 200 && localS < FORK_WIDEN_START) {
+        const rem = Math.max(STEP, FORK_WIDEN_START - localS);
+        slope = clamp((seaBaseY - y) / rem, -0.055, 0.055);
+      } else {
+        const nextY = y + rawSlope * STEP;
+        if (nextY < seaBaseY) slope = (seaBaseY - y) / STEP;
+        else if (nextY > seaBaseY + 10.0) slope = (seaBaseY + 10.0 - y) / STEP;
+      }
     }
     const bank = clamp(-curvature * 8.5, -0.085, 0.085);
 
@@ -375,6 +382,7 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
     biome,
     stageIndex,
     isFinal,
+    entryFromSide,
     seaLevel,
     startGlobalS,
     endGlobalS: startGlobalS + STAGE_LEN,
@@ -382,6 +390,7 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
     leftBranch,
     rightBranch,
     committedSide: null,
+    previewStages: { left: null, right: null },
   };
 }
 
@@ -417,7 +426,7 @@ export class RoadCourse {
     this.stages = [];
     this.previewSingle = previewSingle;
     const isFinal = previewSingle || (!BIOMES[initialBiome].nextLeft && !BIOMES[initialBiome].nextRight);
-    const stage0 = buildStageData(initialBiome, 0, 0, { x: 0, y: 0, z: 0, yaw: 0 }, isFinal);
+    const stage0 = buildStageData(initialBiome, 0, 0, { x: 0, y: 0, z: 0, yaw: 0 }, isFinal, null);
     this.stages.push(stage0);
   }
 
@@ -432,8 +441,45 @@ export class RoadCourse {
     return this.stages[this.stages.length - 1];
   }
 
-  sample(globalS) {
-    const st = this.getActiveStage(globalS);
+  // Pre-build a candidate next stage ('left' | 'right') well before the fork enters fog range
+  // so ZERO road void or pop-in occurs when approaching or entering the next stage!
+  ensurePreviewStage(stageIndex, side) {
+    const st = this.stages.find((x) => x.stageIndex === stageIndex);
+    if (!st || st.isFinal) return null;
+    if (st.previewStages[side]) return st.previewStages[side];
+
+    const chosenArr = side === 'left' ? st.leftBranch : st.rightBranch;
+    const endNode = chosenArr[chosenArr.length - 1];
+    const nextBiomeId = side === 'left' ? st.biome.nextLeft : st.biome.nextRight;
+    if (!nextBiomeId || !BIOMES[nextBiomeId]) return null;
+    const nextBiome = BIOMES[nextBiomeId];
+    const nextIsFinal = !nextBiome.nextLeft && !nextBiome.nextRight;
+
+    const preview = buildStageData(
+      nextBiomeId,
+      st.stageIndex + 1,
+      st.endGlobalS,
+      { x: endNode.x, y: endNode.y, z: endNode.z, yaw: endNode.yaw },
+      nextIsFinal,
+      side
+    );
+    st.previewStages[side] = preview;
+    return preview;
+  }
+
+  sample(globalS, branchHint = null) {
+    let st = this.getActiveStage(globalS);
+    // Allow ahead traffic on uncommitted fork branches to flow smoothly onto pre-built next stages
+    if (
+      !st.committedSide &&
+      !st.isFinal &&
+      globalS > st.endGlobalS + 0.001 &&
+      branchHint &&
+      st.previewStages?.[branchHint]
+    ) {
+      st = st.previewStages[branchHint];
+    }
+
     const localS = clamp(globalS - st.startGlobalS, 0, STAGE_LEN);
     const idxF = localS / STEP;
 
@@ -467,8 +513,8 @@ export class RoadCourse {
     return pose;
   }
 
-  worldPos(globalS, d, yOffset = 0) {
-    const p = this.sample(globalS);
+  worldPos(globalS, d, yOffset = 0, branchHint = null) {
+    const p = this.sample(globalS, branchHint);
     return {
       x: p.x + p.rx * d,
       y: p.y + yOffset + Math.sin(p.bank) * d,
@@ -505,30 +551,22 @@ export class RoadCourse {
     const newD = relD * Math.cos(angle);
     const newS = playerS + relD * Math.sin(angle);
 
-    const chosenArr = side === 'left' ? st.leftBranch : st.rightBranch;
-    const endNode = chosenArr[chosenArr.length - 1];
-    const nextBiomeId = side === 'left' ? st.biome.nextLeft : st.biome.nextRight;
-    const nextBiome = BIOMES[nextBiomeId];
-    const nextIsFinal = !nextBiome.nextLeft && !nextBiome.nextRight;
-
-    const nextStage = buildStageData(
-      nextBiomeId,
-      st.stageIndex + 1,
-      st.endGlobalS,
-      { x: endNode.x, y: endNode.y, z: endNode.z, yaw: endNode.yaw },
-      nextIsFinal
-    );
+    const nextStage = this.ensurePreviewStage(st.stageIndex, side);
     this.stages.push(nextStage);
+    const unchosenSide = side === 'left' ? 'right' : 'left';
 
     return {
       side,
+      unchosenSide,
+      center,
+      angle,
       newS,
       newD,
       oldStage: st,
       nextStage,
-      chosenBiomeId: nextBiomeId,
+      chosenBiomeId: nextStage.biomeId,
       checkpointS: st.startGlobalS + CHECKPOINT_LOCAL_S,
-      timeBonus: nextBiome.timeBonus,
+      timeBonus: nextStage.biome.timeBonus,
     };
   }
 }
@@ -749,19 +787,21 @@ export function buildStageGroup(THREE, stageData, textures) {
     }
   }
 
-  // Smooth stage-boundary hill ramp: flattens hillAmp gently to 0 at start & end of every stage
-  // so beach -> canyon / riviera -> alpine transitions have ZERO vertical cliff tear!
+  // Smooth stage-boundary hill ramp: stays flat for first 120m past checkpoint then rises gently over 340m
+  // so stage transitions have ZERO vertical cliff walls or shark-fin silhouettes!
   const boundaryHillScale = (nd) => {
-    const startRamp = stageData.stageIndex > 0 ? smoothstep(nd.localS / 180) : 1.0;
-    const endRamp = !stageData.isFinal ? smoothstep((STAGE_LEN - nd.localS) / 260) : 1.0;
+    const startRamp = stageData.stageIndex > 0 ? smoothstep((nd.localS - 120) / 340) : 1.0;
+    const endRamp = !stageData.isFinal ? smoothstep((STAGE_LEN - nd.localS) / 320) : 1.0;
     return startRamp * endRamp;
   };
 
   // Sculpted watertight multi-strip terrain ribbons starting flush under shoulder outer edge (hw + 4.45m)
+  const innerSide = stageData.entryFromSide === 'left' ? 1 : stageData.entryFromSide === 'right' ? -1 : 0;
   const addTerrain = (nodes, side, isBranchOuter = false) => {
     const isBeachRight = side > 0 && biome.coastal;
     const mat = isBeachRight ? sandMat : hillMat;
-    const stops = isBeachRight ? [4.45, 16, 52] : [4.45, 10, 44, 118, 250];
+    // Keep outer terrain <= 105m (< minimum turn radius 122m at max curvature 0.0082) so inner-curve hills NEVER fold into vertical shark-fin spikes!
+    const stops = isBeachRight ? [4.45, 16, 52] : [4.45, 10, 32, 68, 105];
 
     for (let st = 0; st < stops.length - 1; st++) {
       const oA = stops[st];
@@ -788,7 +828,7 @@ export function buildStageGroup(THREE, stageData, textures) {
             return (targetWorldY - nd.y) * Math.pow(frac, 0.85);
           }
           const wave = 0.55 + 0.45 * Math.sin(nd.s * 0.014 + (side < 0 ? 0 : 2.1));
-          return Math.max(0, Math.pow(distOut / 120, 1.32) * 38 * biome.hillAmp * wave * bRamp);
+          return Math.min(58, Math.max(0, Math.pow(distOut / 92, 1.18) * 32 * biome.hillAmp * wave * bRamp));
         },
         null,
         true
@@ -807,7 +847,7 @@ export function buildStageGroup(THREE, stageData, textures) {
   }
 
   // Continuous solid 3D metallic W-beam guardrails along outer highway shoulder
-  const addGuardrail = (nodes, side, isBranchOuter = false) => {
+  const addGuardrail = (nodes, side, isBranchOuter = false, targetGroup = group) => {
     const railGeo = buildRibbonGeo(
       THREE,
       nodes,
@@ -820,7 +860,7 @@ export function buildStageGroup(THREE, stageData, textures) {
       () => [0, 1],
       10.0
     );
-    group.add(new THREE.Mesh(railGeo, railMat));
+    targetGroup.add(new THREE.Mesh(railGeo, railMat));
 
     // Vertical W-beam face so guardrail reads as a solid metallic highway barrier from chase camera
     const faceMat = new THREE.MeshStandardMaterial({
@@ -846,7 +886,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         return d < off ? -0.32 : 0;
       }
     );
-    group.add(new THREE.Mesh(beamFaceGeo, faceMat));
+    targetGroup.add(new THREE.Mesh(beamFaceGeo, faceMat));
 
     const postGeo = new THREE.BoxGeometry(0.18, 0.92, 0.18);
     const postNodes = [];
@@ -867,14 +907,59 @@ export function buildStageGroup(THREE, stageData, textures) {
       inst.setMatrixAt(i, dummy.matrix);
     }
     inst.instanceMatrix.needsUpdate = true;
-    group.add(inst);
+    targetGroup.add(inst);
   };
 
   addGuardrail(mainNodes, -1, false);
   addGuardrail(mainNodes, 1, false);
+  const stubs = { left: null, right: null };
   if (!stageData.isFinal && stageData.leftBranch && stageData.rightBranch) {
     addGuardrail(stageData.leftBranch, -1, true);
     addGuardrail(stageData.rightBranch, 1, true);
+
+    // Lightweight 120m continuation road stubs past BOTH fork checkpoints so neither road ever ends in void
+    // before commit (and the unchosen road remains clean after commit without mounting the unchosen stage's hills!)
+    const buildForkStub = (branchArr, side) => {
+      const stubGroup = new THREE.Group();
+      const end = branchArr[branchArr.length - 1];
+      const fx = Math.sin(end.yaw);
+      const fz = -Math.cos(end.yaw);
+      const stubNodes = [];
+      const steps = 30; // 120m
+      for (let i = 0; i <= steps; i++) {
+        stubNodes.push({
+          x: end.x + fx * i * STEP,
+          y: end.y,
+          z: end.z + fz * i * STEP,
+          yaw: end.yaw,
+          bank: 0,
+          halfWidth: BASE_HALF_W,
+          localS: STAGE_LEN + i * STEP,
+          s: end.s + i * STEP,
+        });
+      }
+      const roadGeo = buildRibbonGeo(THREE, stubNodes, () => [-BASE_HALF_W, BASE_HALF_W], 0.03, () => [0, 1], 14.0);
+      const roadM = new THREE.Mesh(roadGeo, asphaltMat);
+      roadM.receiveShadow = true;
+      stubGroup.add(roadM);
+      const curbW = 1.25;
+      for (const sgn of [-1, 1]) {
+        const cGeo = buildRibbonGeo(
+          THREE,
+          stubNodes,
+          () => (sgn < 0 ? [-(BASE_HALF_W + curbW), -BASE_HALF_W] : [BASE_HALF_W, BASE_HALF_W + curbW]),
+          0.08,
+          () => [0, 1],
+          8.0
+        );
+        stubGroup.add(new THREE.Mesh(cGeo, curbMat));
+      }
+      addGuardrail(stubNodes, side === 'left' ? -1 : 1, true, stubGroup);
+      group.add(stubGroup);
+      return stubGroup;
+    };
+    stubs.left = buildForkStub(stageData.leftBranch, 'left');
+    stubs.right = buildForkStub(stageData.rightBranch, 'right');
   }
 
   // Animated landmark tracker (e.g. rotating lighthouse beams)
@@ -882,6 +967,11 @@ export function buildStageGroup(THREE, stageData, textures) {
 
   // Place roadside scenery, billboards, chevrons, lamps, umbrellas, sailboats & lighthouse
   const placeOn = (nd, sideOffset, obj, extraY = 0, yawAdd = 0) => {
+    // Keep wide props out of the unchosen 120m fork stub corridor at stage entry
+    if (innerSide !== 0 && nd.localS < 140 && sideOffset * innerSide > 20) {
+      disposeObjectTree(THREE, obj);
+      return;
+    }
     const rx = Math.cos(nd.yaw);
     const rz = Math.sin(nd.yaw);
     obj.position.set(nd.x + rx * sideOffset, nd.y + extraY, nd.z + rz * sideOffset);
@@ -1040,7 +1130,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     }
   }
 
-  return { group, animated };
+  return { group, animated, stubs };
 }
 
 export function disposeObjectTree(THREE, obj) {

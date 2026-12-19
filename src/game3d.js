@@ -162,10 +162,14 @@ class Outrun3DGame {
     this.scene.fog = new THREE.Fog(0xbfeaff, 140, 520);
     this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.3, 950);
 
-    // Sky dome + procedural PMREM env map so Ferrari clearcoat reflects sky!
+    // Sky dome + pre-cached procedural PMREM env maps for all biomes (0ms swap on stage transition!)
     this.sky = createSkyDome();
     this.scene.add(this.sky.mesh);
-    this.generateEnvMap(BIOMES[this.initialBiome]);
+    this._tmpColor = new THREE.Color();
+    this._tmpSunVec = new THREE.Vector3();
+    this.envMaps = {};
+    this.prebuildEnvMaps();
+    this.applyEnvMap(BIOMES[this.initialBiome]);
 
     // Three-point outdoor lighting
     this.hemiLight = new THREE.HemisphereLight(0x8ad8ff, 0x4b7f42, 0.85);
@@ -282,6 +286,8 @@ class Outrun3DGame {
 
     if (this.autotest === 'fork') {
       this.startRace(true);
+      this.ensurePreviewMounted(0, 'left');
+      this.ensurePreviewMounted(0, 'right');
       this.physics.reset(FORK_WIDEN_START - 120, 0);
       this.physics.speed = 68;
       this.mode = 'playing';
@@ -312,33 +318,51 @@ class Outrun3DGame {
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  generateEnvMap(biome) {
+  prebuildEnvMaps() {
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const envScene = new THREE.Scene();
       const skyGeo = new THREE.SphereGeometry(20, 16, 12);
-      const skyMat = new THREE.MeshBasicMaterial({ color: biome.sky.mid, side: THREE.BackSide });
+      const skyMat = new THREE.MeshBasicMaterial({ color: 0x38b6ff, side: THREE.BackSide });
       envScene.add(new THREE.Mesh(skyGeo, skyMat));
-      const gnd = new THREE.Mesh(
-        new THREE.PlaneGeometry(40, 40),
-        new THREE.MeshBasicMaterial({ color: biome.groundColor })
-      );
+
+      const gndGeo = new THREE.PlaneGeometry(40, 40);
+      const gndMat = new THREE.MeshBasicMaterial({ color: 0x3ca652 });
+      const gnd = new THREE.Mesh(gndGeo, gndMat);
       gnd.rotation.x = -Math.PI / 2;
       gnd.position.y = -4;
       envScene.add(gnd);
-      const sun = new THREE.Mesh(
-        new THREE.SphereGeometry(2.5, 10, 8),
-        new THREE.MeshBasicMaterial({ color: biome.sky.sunColor })
-      );
+
+      const sunGeo = new THREE.SphereGeometry(2.5, 10, 8);
+      const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff6c2 });
+      const sun = new THREE.Mesh(sunGeo, sunMat);
       sun.position.set(6, 7, -12);
       envScene.add(sun);
 
-      const rt = pmrem.fromScene(envScene);
-      if (this.scene.environment) this.scene.environment.dispose?.();
-      this.scene.environment = rt.texture;
+      for (const [id, biome] of Object.entries(BIOMES)) {
+        skyMat.color.setHex(biome.sky.mid);
+        gndMat.color.setHex(biome.groundColor);
+        sunMat.color.setHex(biome.sky.sunColor);
+        this.envMaps[id] = pmrem.fromScene(envScene).texture;
+      }
+
+      skyGeo.dispose();
+      skyMat.dispose();
+      gndGeo.dispose();
+      gndMat.dispose();
+      sunGeo.dispose();
+      sunMat.dispose();
       pmrem.dispose();
     } catch {
       // Safe fallback if PMREM unsupported in software WebGL
+    }
+  }
+
+  applyEnvMap(biome) {
+    if (!biome) return;
+    const cached = this.envMaps?.[biome.id];
+    if (cached && this.scene.environment !== cached) {
+      this.scene.environment = cached;
     }
   }
 
@@ -579,16 +603,37 @@ class Outrun3DGame {
     this.updateRouteMap();
   }
 
-  mountStage(stageData) {
-    const { group, animated } = buildStageGroup(THREE, stageData, this.textures);
+  mountStage(stageData, previewSide = null) {
+    // Avoid duplicating a stage group that was already pre-mounted
+    const existing = this.stageGroups.find(
+      (sg) => sg.stageIndex === stageData.stageIndex && sg.previewSide === previewSide
+    );
+    if (existing) return existing;
+
+    const { group, animated, stubs } = buildStageGroup(THREE, stageData, this.textures);
+    // Keep pre-built candidate stages hidden until fork commit so unchosen biome hills/props NEVER bleed across!
+    if (previewSide !== null) {
+      group.visible = false;
+    }
     this.scene.add(group);
-    this.stageGroups.push({
+    const entry = {
       stageIndex: stageData.stageIndex,
+      previewSide,
       group,
       animated,
+      stubs,
       startGlobalS: stageData.startGlobalS,
       endGlobalS: stageData.endGlobalS,
-    });
+      discardAfterS: null,
+    };
+    this.stageGroups.push(entry);
+    return entry;
+  }
+
+  ensurePreviewMounted(stageIndex, side) {
+    const previewData = this.course.ensurePreviewStage(stageIndex, side);
+    if (!previewData) return null;
+    return this.mountStage(previewData, side);
   }
 
   spawnTraffic(count = 20) {
@@ -607,6 +652,7 @@ class Outrun3DGame {
         targetD: lane,
         speed: spd,
         baseSpeed: spd,
+        previewBranch: null,
         nearMissAwarded: false,
       });
     }
@@ -616,6 +662,8 @@ class Outrun3DGame {
     this.activeBiome = biome;
     this.targetBiome = biome;
     this.biomeBlend = 1.0;
+    this.currentSunAzim = biome.sky.sunAzim;
+    this.currentSunElev = biome.sky.sunElev;
     this.sky.mat.uniforms.uTop.value.setHex(biome.sky.top);
     this.sky.mat.uniforms.uMid.value.setHex(biome.sky.mid);
     this.sky.mat.uniforms.uHor.value.setHex(biome.sky.horizon);
@@ -635,28 +683,34 @@ class Outrun3DGame {
     this.oceanMesh.position.y = this.oceanY;
     this.oceanMat.opacity = this.oceanOpacity;
     this.oceanMesh.visible = this.oceanOpacity > 0.01;
-    this.generateEnvMap(biome);
+    this.applyEnvMap(biome);
   }
 
   blendBiomeTowards(nextBiome, dt) {
     if (this.biomeBlend >= 1) return;
     this.biomeBlend = Math.min(1, this.biomeBlend + dt * 0.42);
-    const t = this.biomeBlend;
-    const c = (hex) => new THREE.Color(hex);
-    this.sky.mat.uniforms.uTop.value.lerp(c(nextBiome.sky.top), t * 0.14 + dt * 1.4);
-    this.sky.mat.uniforms.uMid.value.lerp(c(nextBiome.sky.mid), t * 0.14 + dt * 1.4);
-    this.sky.mat.uniforms.uHor.value.lerp(c(nextBiome.sky.horizon), t * 0.14 + dt * 1.4);
-    this.sky.mat.uniforms.uSunColor.value.lerp(c(nextBiome.sky.sunColor), dt * 1.6);
-    this.sky.mat.uniforms.uStars.value = lerp(this.sky.mat.uniforms.uStars.value, nextBiome.sky.stars, dt * 1.6);
-    this.scene.fog.color.lerp(c(nextBiome.fogColor), dt * 1.6);
-    this.scene.fog.near = lerp(this.scene.fog.near, nextBiome.fogNear, dt * 1.4);
-    this.scene.fog.far = lerp(this.scene.fog.far, nextBiome.fogFar, dt * 1.4);
-    this.hemiLight.color.lerp(c(nextBiome.hemiSky), dt * 1.6);
-    this.hemiLight.groundColor.lerp(c(nextBiome.hemiGround), dt * 1.6);
-    this.sunLight.intensity = lerp(this.sunLight.intensity, nextBiome.sunIntensity, dt * 1.6);
+    const kFast = 1 - Math.exp(-2.2 * dt);
+    const kMed = 1 - Math.exp(-1.8 * dt);
+    const tmp = this._tmpColor;
+
+    this.sky.mat.uniforms.uTop.value.lerp(tmp.setHex(nextBiome.sky.top), kFast);
+    this.sky.mat.uniforms.uMid.value.lerp(tmp.setHex(nextBiome.sky.mid), kFast);
+    this.sky.mat.uniforms.uHor.value.lerp(tmp.setHex(nextBiome.sky.horizon), kFast);
+    this.sky.mat.uniforms.uSunColor.value.lerp(tmp.setHex(nextBiome.sky.sunColor), kFast);
+    this.currentSunAzim = lerp(this.currentSunAzim ?? nextBiome.sky.sunAzim, nextBiome.sky.sunAzim, kMed);
+    this.currentSunElev = lerp(this.currentSunElev ?? nextBiome.sky.sunElev, nextBiome.sky.sunElev, kMed);
+    this.sky.mat.uniforms.uSunDir.value.set(this.currentSunAzim, this.currentSunElev, -0.88).normalize();
+    this.sky.mat.uniforms.uStars.value = lerp(this.sky.mat.uniforms.uStars.value, nextBiome.sky.stars, kFast);
+    this.scene.fog.color.lerp(tmp.setHex(nextBiome.fogColor), kFast);
+    this.scene.fog.near = lerp(this.scene.fog.near, nextBiome.fogNear, kMed);
+    this.scene.fog.far = lerp(this.scene.fog.far, nextBiome.fogFar, kMed);
+    this.hemiLight.color.lerp(tmp.setHex(nextBiome.hemiSky), kFast);
+    this.hemiLight.groundColor.lerp(tmp.setHex(nextBiome.hemiGround), kFast);
+    this.ambientLight.intensity = lerp(this.ambientLight.intensity, nextBiome.ambient * 0.65, kMed);
+    this.sunLight.intensity = lerp(this.sunLight.intensity, nextBiome.sunIntensity, kFast);
     if (this.biomeBlend >= 1) {
       this.activeBiome = nextBiome;
-      this.generateEnvMap(nextBiome);
+      this.applyEnvMap(nextBiome);
     }
   }
 
@@ -699,6 +753,7 @@ class Outrun3DGame {
 
   bindEvents() {
     window.addEventListener('resize', () => this.handleResize());
+    window.addEventListener('pointerdown', () => this.audio.unlock(), { passive: true });
 
     const setKey = (code, down) => {
       switch (code) {
@@ -1167,10 +1222,19 @@ class Outrun3DGame {
       const trafEvents = this.physics.stepTraffic(dt, this.traffic, this.course, false);
       this.handleEvents([...physEvents, ...trafEvents]);
 
-      // Fork banner & seamless zero-teleport branch commit!
+      // Fork banner, staggered pre-mounting beyond fog & zero-teleport branch commit!
       const curStage = this.course.getCurrentStage();
       const localS = this.physics.s - curStage.startGlobalS;
-      if (!curStage.isFinal) {
+      if (!curStage.isFinal && !curStage.committedSide) {
+        // Pre-mount both candidate next stages on separate frames >950m before the checkpoint
+        // so the road ahead NEVER ends in void, NEVER pops in, and NEVER hitches on commit!
+        if (localS >= 850) {
+          this.ensurePreviewMounted(curStage.stageIndex, 'left');
+        }
+        if (localS >= 1050) {
+          this.ensurePreviewMounted(curStage.stageIndex, 'right');
+        }
+
         if (!this.forkAnnounced && localS >= FORK_WIDEN_START - 210) {
           this.forkAnnounced = true;
           const lb = BIOMES[curStage.biome.nextLeft];
@@ -1181,15 +1245,54 @@ class Outrun3DGame {
           this.audio.playSfx('fork');
         }
 
+        // Capture exact pre-commit world camera position & look target so commit has 0.00m camera jump!
+        let preCamX = 0, preCamZ = 0, preLookX = 0, preLookZ = 0;
+        const cm = CAMERA_MODES[this.camModeIdx];
+        if (this.camInitialized && localS >= 1780) {
+          const prePose = this.course.sample(this.physics.s);
+          preCamX = prePose.x + prePose.rx * this.camLatD - prePose.fx * this.camBackDist;
+          preCamZ = prePose.z + prePose.rz * this.camLatD - prePose.fz * this.camBackDist;
+          const preLookPose = this.course.sample(this.physics.s + cm.lookAhead);
+          preLookX = preLookPose.x + preLookPose.rx * this.camLookD;
+          preLookZ = preLookPose.z + preLookPose.rz * this.camLookD;
+        }
+
         // Seamless commit BEFORE gore barrels so next stage is already mounted ahead!
         const commit = this.course.checkForkCommit(this.physics.s, this.physics.d);
         if (commit) {
           this.physics.s = commit.newS;
           this.physics.d = commit.newD; // EXACT sub-millimeter jump!
-          // Project chosen-branch traffic identically; recycle unchosen-branch traffic cleanly onto nextStage
+
+          // Re-project camera spline-relative offsets into the committed branch basis -> 0.00m camera teleport!
+          if (this.camInitialized) {
+            const postPose = this.course.sample(this.physics.s);
+            const dxC = preCamX - postPose.x;
+            const dzC = preCamZ - postPose.z;
+            this.camLatD = dxC * postPose.rx + dzC * postPose.rz;
+            if (cm.id !== 'bumper') {
+              const projectedBack = -(dxC * postPose.fx + dzC * postPose.fz);
+              this.camBackDist = clamp(projectedBack, cm.back - 2.0, cm.back + 2.0);
+            }
+            const postLookPose = this.course.sample(this.physics.s + cm.lookAhead);
+            this.camLookD = (preLookX - postLookPose.x) * postLookPose.rx + (preLookZ - postLookPose.z) * postLookPose.rz;
+          }
+
+          // Hand off preview traffic smoothly (0m jump on chosen branch!) & project in-fork traffic identically
           const oldStart = commit.oldStage.startGlobalS;
           const lanes = [-6.4, -2.15, 2.15, 6.4];
           for (const car of this.traffic) {
+            if (car.previewBranch) {
+              if (car.previewBranch === commit.side) {
+                car.previewBranch = null; // Already at exact s/d on commit.nextStage!
+              } else {
+                car.previewBranch = null;
+                car.s = commit.nextStage.startGlobalS + 280 + Math.random() * 260;
+                car.targetD = lanes[Math.floor(Math.random() * lanes.length)];
+                car.d = car.targetD;
+                car.nearMissAwarded = false;
+              }
+              continue;
+            }
             const cLocal = car.s - oldStart;
             if (cLocal >= FORK_SPLIT_START) {
               const onRight = car.d >= 0;
@@ -1205,15 +1308,40 @@ class Outrun3DGame {
                 car.targetD = car.d;
                 car.s += relD * Math.sin(angle);
               } else {
-                // Recycle unchosen-branch car smoothly ahead inside Stage 2!
-                car.s = commit.nextStage.startGlobalS + 80 + Math.random() * 480;
+                // Recycle unchosen-branch car smoothly ahead past the checkpoint inside Stage 2!
+                car.s = commit.nextStage.startGlobalS + 280 + Math.random() * 260;
                 car.targetD = lanes[Math.floor(Math.random() * lanes.length)];
                 car.d = car.targetD;
                 car.nearMissAwarded = false;
               }
             }
           }
-          this.mountStage(commit.nextStage);
+
+          // Promote & reveal already-built chosen stage (zero rebuild hitch!), hide its fork stub, and keep unchosen hidden!
+          const oldGroup = this.stageGroups.find(
+            (sg) => sg.stageIndex === commit.oldStage.stageIndex && sg.previewSide === null
+          );
+          if (oldGroup?.stubs?.[commit.side]) {
+            oldGroup.stubs[commit.side].visible = false;
+          }
+          const chosenGroup = this.stageGroups.find(
+            (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.side
+          );
+          if (chosenGroup) {
+            chosenGroup.group.visible = true;
+            chosenGroup.previewSide = null;
+            chosenGroup.discardAfterS = null;
+          } else {
+            this.mountStage(commit.nextStage, null);
+          }
+          const unchosenGroup = this.stageGroups.find(
+            (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.unchosenSide
+          );
+          if (unchosenGroup) {
+            unchosenGroup.group.visible = false;
+            unchosenGroup.discardAfterS = commit.oldStage.endGlobalS + 120;
+          }
+
           this.routeHistory.push(commit.chosenBiomeId);
           this.forkAnnounced = false;
           this.ui.forkBanner.classList.add('hidden');
@@ -1234,10 +1362,11 @@ class Outrun3DGame {
         this.updateRouteMap();
       }
 
-      // Dispose old stage meshes cleanly once 220m behind player
+      // Dispose old stage & unchosen preview meshes cleanly once safely behind player
       for (let i = this.stageGroups.length - 1; i >= 0; i--) {
         const sg = this.stageGroups[i];
-        if (this.physics.s > sg.endGlobalS + 220) {
+        const expireS = sg.discardAfterS !== null ? sg.discardAfterS : sg.endGlobalS + 220;
+        if (this.physics.s > expireS) {
           this.scene.remove(sg.group);
           disposeObjectTree(THREE, sg.group);
           this.stageGroups.splice(i, 1);
@@ -1481,9 +1610,9 @@ class Outrun3DGame {
       this.hasPrevSkid = false;
     }
 
-    // Update all traffic cars on spline
+    // Update all traffic cars on spline (including preview-stage cars ahead of uncommitted forks)
     for (const c of this.traffic) {
-      const cw = this.course.worldPos(c.s, c.d, 0.04);
+      const cw = this.course.worldPos(c.s, c.d, 0.04, c.previewBranch || null);
       c.mesh.group.position.set(cw.x, cw.y, cw.z);
       c.mesh.group.rotation.order = 'YXZ';
       c.mesh.group.rotation.y = -cw.yaw;
@@ -1493,29 +1622,34 @@ class Outrun3DGame {
       for (const w of c.mesh.wheels) w.rotation.x += spin;
     }
 
-    // Anchor sky dome to player; lock ocean Y to absolute stage seaLevel so water NEVER floods downhill valleys!
+    // Anchor sky dome to player; lock ocean Y to absolute stage seaLevel so water NEVER floods valleys or snaps!
     this.sky.mesh.position.copy(this.player.group.position);
     this.oceanMesh.position.x = pw.x;
     this.oceanMesh.position.z = pw.z;
-    const oceanBlend = 1 - Math.exp(-3.0 * dt);
+    const oceanBlend = 1 - Math.exp(-2.8 * dt);
     if (activeStage.biome.coastal) {
       this.oceanY = lerp(this.oceanY, activeStage.seaLevel, oceanBlend);
       if (this.oceanY > pw.y - 2.0) this.oceanY = activeStage.seaLevel;
       this.oceanOpacity = lerp(this.oceanOpacity, 1.0, oceanBlend);
     } else {
+      // Smooth opacity fade without abrupt vertical Y snap; only sink once invisible or if road dips close
       this.oceanOpacity = lerp(this.oceanOpacity, 0.0, oceanBlend);
-      this.oceanY = Math.min(this.oceanY, pw.y - 4.0);
+      if (this.oceanOpacity <= 0.015) {
+        this.oceanY = activeStage.seaLevel;
+      } else if (this.oceanY > pw.y - 1.8) {
+        this.oceanY = pw.y - 1.8;
+      }
     }
     this.oceanMesh.position.y = this.oceanY;
     this.oceanMat.opacity = this.oceanOpacity;
     this.oceanMesh.visible = this.oceanOpacity > 0.01;
 
-    // Texel-snapped directional sun shadow camera aligned with visible sky sun direction
+    // Texel-snapped directional sun shadow camera aligned with smoothly interpolated sky sun direction
     const snap = 2.0;
     const tx = Math.round(pw.x / snap) * snap;
     const tz = Math.round(pw.z / snap) * snap;
-    const sAz = this.activeBiome?.sky?.sunAzim ?? 0.35;
-    const sEl = Math.max(0.28, this.activeBiome?.sky?.sunElev ?? 0.35);
+    const sAz = this.currentSunAzim ?? this.activeBiome?.sky?.sunAzim ?? 0.35;
+    const sEl = Math.max(0.28, this.currentSunElev ?? this.activeBiome?.sky?.sunElev ?? 0.35);
     this.sunLight.target.position.set(tx, pw.y, tz);
     this.sunLight.position.set(tx + sAz * 52, pw.y + sEl * 78 + 16, tz - 36);
   }

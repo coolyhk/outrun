@@ -175,6 +175,11 @@ export class SoundEngine {
     this._masterGain = null;
     this._musicGain = null;
     this._sfxGain = null;
+    this._guitarBus = null;
+    this._clapBus = null;
+    this._hatOpenBus = null;
+    this._hatClosedBus = null;
+    this._crashBus = null;
     this._engineGain = null;
     this._engineFilter = null;
     this._engineOsc1 = null;
@@ -197,6 +202,34 @@ export class SoundEngine {
     this._lastGear = 1;
     this._disposed = false;
     this._initialized = false;
+    this._pageHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
+
+    this._onVisibilityChange = () => {
+      if (this._disposed) return;
+      this._pageHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
+      if (!this._pageHidden && this._ctx) {
+        if (this._ctx.state !== 'running') {
+          this._ctx.resume().catch(() => {});
+        }
+        if (this._musicPlaying) {
+          this._nextStepTime = this._ctx.currentTime + 0.05;
+          if (!this._schedulerTimer && this.getStation().id !== 'off') {
+            this._startScheduler();
+          }
+        }
+      }
+    };
+    this._onPageShow = () => {
+      if (!this._disposed && this._musicPlaying) {
+        this.unlock();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityChange);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pageshow', this._onPageShow);
+    }
   }
 
   _getAudioContextClass() {
@@ -214,6 +247,19 @@ export class SoundEngine {
     try {
       const ctx = new AudioCtx();
       this._ctx = ctx;
+
+      // Auto-resync scheduler cleanly whenever mobile OS resumes from 'suspended' or iOS 'interrupted'
+      ctx.addEventListener?.('statechange', () => {
+        if (this._disposed || !this._ctx) return;
+        if (this._ctx.state === 'running' && this._musicPlaying) {
+          if (this._nextStepTime < this._ctx.currentTime - 0.02) {
+            this._nextStepTime = this._ctx.currentTime + 0.05;
+          }
+          if (!this._schedulerTimer && this.getStation().id !== 'off') {
+            this._startScheduler();
+          }
+        }
+      });
 
       // Master bus with soft dynamics limiter
       const compressor = ctx.createDynamicsCompressor();
@@ -238,12 +284,61 @@ export class SoundEngine {
 
       this._noiseBuffer = this._createNoiseBuffer(ctx, 2.0);
       this._guitarCurve = this._makeOverdriveCurve(26);
+      this._setupMusicBuses(ctx);
       this._setupEngineNodes(ctx);
       this._initialized = true;
       return ctx;
     } catch {
       return null;
     }
+  }
+
+  _setupMusicBuses(ctx) {
+    // Persistent shared rock-guitar overdrive + cab bus (eliminates per-note WaveShaperNode churn!)
+    this._guitarBus = ctx.createGain();
+    const guitarCab = ctx.createBiquadFilter();
+    guitarCab.type = 'bandpass';
+    guitarCab.frequency.value = 1150;
+    guitarCab.Q.value = 0.9;
+    if (ctx.createWaveShaper && this._guitarCurve) {
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = this._guitarCurve;
+      this._guitarBus.connect(shaper);
+      shaper.connect(guitarCab);
+    } else {
+      this._guitarBus.connect(guitarCab);
+    }
+    guitarCab.connect(this._musicGain);
+
+    // Persistent shared percussion filter buses (slashes BiquadFilterNode allocations by >60%)
+    this._clapBus = ctx.createGain();
+    const clapFilter = ctx.createBiquadFilter();
+    clapFilter.type = 'bandpass';
+    clapFilter.frequency.value = 1650;
+    clapFilter.Q.value = 1.1;
+    this._clapBus.connect(clapFilter);
+    clapFilter.connect(this._musicGain);
+
+    this._hatOpenBus = ctx.createGain();
+    const hatOpenFilter = ctx.createBiquadFilter();
+    hatOpenFilter.type = 'highpass';
+    hatOpenFilter.frequency.value = 6800;
+    this._hatOpenBus.connect(hatOpenFilter);
+    hatOpenFilter.connect(this._musicGain);
+
+    this._hatClosedBus = ctx.createGain();
+    const hatClosedFilter = ctx.createBiquadFilter();
+    hatClosedFilter.type = 'highpass';
+    hatClosedFilter.frequency.value = 8200;
+    this._hatClosedBus.connect(hatClosedFilter);
+    hatClosedFilter.connect(this._musicGain);
+
+    this._crashBus = ctx.createGain();
+    const crashFilter = ctx.createBiquadFilter();
+    crashFilter.type = 'highpass';
+    crashFilter.frequency.value = 5400;
+    this._crashBus.connect(crashFilter);
+    crashFilter.connect(this._musicGain);
   }
 
   _makeOverdriveCurve(amount = 24) {
@@ -359,11 +454,17 @@ export class SoundEngine {
   unlock() {
     const ctx = this._ensureContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
+    // Handle both 'suspended' and iOS Safari 'interrupted' states
+    if (ctx.state !== 'running') {
       ctx.resume().catch(() => {});
     }
-    if (this._musicPlaying && !this._schedulerTimer) {
-      this._startScheduler();
+    if (this._musicPlaying && this.getStation().id !== 'off') {
+      if (this._nextStepTime < ctx.currentTime - 0.02) {
+        this._nextStepTime = ctx.currentTime + 0.05;
+      }
+      if (!this._schedulerTimer) {
+        this._startScheduler();
+      }
     }
   }
 
@@ -384,7 +485,14 @@ export class SoundEngine {
     this._stationIndex = safeIdx;
     this._currentStep = 0;
     if (this._ctx) {
-      this._nextStepTime = this._ctx.currentTime + 0.05;
+      const now = this._ctx.currentTime;
+      this._nextStepTime = now + 0.06;
+      if (this._musicGain) {
+        // Brief click-free duck on station switch so old lookahead tails don't clash
+        this._musicGain.gain.cancelScheduledValues(now);
+        this._musicGain.gain.setTargetAtTime(0.001, now, 0.015);
+        this._musicGain.gain.setTargetAtTime(0.56, now + 0.05, 0.025);
+      }
     }
     const station = this.getStation();
     if (station.id === 'off') {
@@ -408,17 +516,30 @@ export class SoundEngine {
     return this.setStation((this._stationIndex + 1) % RADIO_STATIONS.length);
   }
 
-  startMusic() {
+  startMusic(resetPosition = false) {
+    const wasPlaying = this._musicPlaying;
     this._musicPlaying = true;
     const ctx = this._ensureContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
+    if (ctx.state !== 'running') {
       ctx.resume().catch(() => {});
     }
-    if (this.getStation().id !== 'off') {
+    if (this.getStation().id === 'off') {
       this._stopScheduler();
-      this._startScheduler();
+      return;
     }
+    // If already smoothly playing the active station and reset wasn't requested, don't restart & clash tails
+    if (wasPlaying && !resetPosition && this._schedulerTimer) {
+      if (this._nextStepTime < ctx.currentTime - 0.02) {
+        this._nextStepTime = ctx.currentTime + 0.05;
+      }
+      return;
+    }
+    if (resetPosition) {
+      this._currentStep = 0;
+    }
+    this._stopScheduler();
+    this._startScheduler();
   }
 
   stopMusic() {
@@ -429,23 +550,40 @@ export class SoundEngine {
   _startScheduler() {
     if (this._schedulerTimer || !this._ctx) return;
     this._nextStepTime = this._ctx.currentTime + 0.06;
-    const lookaheadSec = 0.12;
+    const lookaheadSec = 0.24; // Generous 240ms cushion prevents dropouts during mobile GC or frame spikes
     const intervalMs = 25;
+    const maxStepsPerTick = 6;
 
     this._schedulerTimer = setInterval(() => {
-      if (!this._ctx || !this._musicPlaying || this._disposed) return;
+      if (!this._ctx || !this._musicPlaying || this._disposed || this._pageHidden) return;
       if (this._ctx.state !== 'running') return;
 
       const station = this.getStation();
       const track = TRACKS[station.id];
       if (!track) return;
 
+      const now = this._ctx.currentTime;
       const stepDur = 60 / track.bpm / 4; // 16th note
       const totalSteps = track.totalSteps || 128;
-      while (this._nextStepTime < this._ctx.currentTime + lookaheadSec) {
-        this._scheduleStep(track, this._currentStep, this._nextStepTime, stepDur);
+
+      // Guard against stale _nextStepTime after tab hide, iOS interruption, or long frame spike:
+      // NEVER dump dozens of past-scheduled notes at once (which overloads mobile WebAudio & breaks BGM!)
+      if (this._nextStepTime < now - stepDur * 0.5) {
+        const missedSteps = Math.max(1, Math.floor((now - this._nextStepTime) / stepDur));
+        this._currentStep = (this._currentStep + missedSteps) % totalSteps;
+        this._nextStepTime = now + 0.04;
+      }
+
+      let scheduled = 0;
+      while (this._nextStepTime < now + lookaheadSec && scheduled < maxStepsPerTick) {
+        try {
+          this._scheduleStep(track, this._currentStep, this._nextStepTime, stepDur);
+        } catch {
+          // Never let a single Web Audio node glitch halt the scheduler loop
+        }
         this._nextStepTime += stepDur;
         this._currentStep = (this._currentStep + 1) % totalSteps;
+        scheduled++;
       }
     }, intervalMs);
   }
@@ -527,6 +665,7 @@ export class SoundEngine {
 
     osc.connect(g);
     g.connect(this._musicGain);
+    osc.onended = () => { try { g.disconnect(); } catch {} };
     osc.start(time);
     osc.stop(time + 0.165);
 
@@ -540,35 +679,33 @@ export class SoundEngine {
     cg.gain.exponentialRampToValueAtTime(0.001, time + 0.018);
     click.connect(cg);
     cg.connect(this._musicGain);
+    click.onended = () => { try { cg.disconnect(); } catch {} };
     click.start(time);
     click.stop(time + 0.02);
   }
 
   _playClapSnare(time, accent = 1.0) {
     const ctx = this._ctx;
-    // Layered triple micro-flam clap burst
-    const offsets = [0, 0.010, 0.020];
-    offsets.forEach((off, idx) => {
+    const clapTarget = this._clapBus || this._musicGain;
+    // Crisp dual micro-flam clap into shared bandpass bus (zero per-hit filter allocation!)
+    const offsets = [0, 0.014];
+    for (let idx = 0; idx < offsets.length; idx++) {
+      const off = offsets[idx];
       const src = ctx.createBufferSource();
       src.buffer = this._noiseBuffer;
 
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 1650;
-      filter.Q.value = 1.1;
-
       const g = ctx.createGain();
-      const peak = (idx === 2 ? 0.24 : 0.13) * accent;
-      const tail = idx === 2 ? 0.13 : 0.025;
+      const peak = (idx === 1 ? 0.28 : 0.16) * accent;
+      const tail = idx === 1 ? 0.13 : 0.028;
       g.gain.setValueAtTime(peak, time + off);
       g.gain.exponentialRampToValueAtTime(0.001, time + off + tail);
 
-      src.connect(filter);
-      filter.connect(g);
-      g.connect(this._musicGain);
+      src.connect(g);
+      g.connect(clapTarget);
+      src.onended = () => { try { g.disconnect(); } catch {} };
       src.start(time + off);
       src.stop(time + off + tail + 0.01);
-    });
+    }
 
     // Snappy snare body tone
     const osc = ctx.createOscillator();
@@ -580,6 +717,7 @@ export class SoundEngine {
     og.gain.exponentialRampToValueAtTime(0.001, time + 0.075);
     osc.connect(og);
     og.connect(this._musicGain);
+    osc.onended = () => { try { og.disconnect(); } catch {} };
     osc.start(time);
     osc.stop(time + 0.085);
   }
@@ -589,18 +727,14 @@ export class SoundEngine {
     const src = ctx.createBufferSource();
     src.buffer = this._noiseBuffer;
 
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = isOpen ? 6800 : 8200;
-
     const dur = isOpen ? 0.105 : 0.032;
     const g = ctx.createGain();
     g.gain.setValueAtTime(isOpen ? 0.095 : 0.045, time);
     g.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
-    src.connect(hp);
-    hp.connect(g);
-    g.connect(this._musicGain);
+    src.connect(g);
+    g.connect(isOpen ? (this._hatOpenBus || this._musicGain) : (this._hatClosedBus || this._musicGain));
+    src.onended = () => { try { g.disconnect(); } catch {} };
     src.start(time);
     src.stop(time + dur + 0.01);
   }
@@ -610,33 +744,30 @@ export class SoundEngine {
     const src = ctx.createBufferSource();
     src.buffer = this._noiseBuffer;
 
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 5400;
-
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.16, time);
     g.gain.exponentialRampToValueAtTime(0.001, time + 0.65);
 
-    src.connect(hp);
-    hp.connect(g);
-    g.connect(this._musicGain);
+    src.connect(g);
+    g.connect(this._crashBus || this._musicGain);
+    src.onended = () => { try { g.disconnect(); } catch {} };
     src.start(time);
     src.stop(time + 0.68);
   }
 
   _playOrchHit(midiNotes, time, dur) {
     const ctx = this._ctx;
+    const safeDur = Math.max(0.06, dur);
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(5800, time);
-    filter.frequency.exponentialRampToValueAtTime(1100, time + dur);
+    filter.frequency.exponentialRampToValueAtTime(1100, time + safeDur);
     filter.Q.value = 1.6;
 
     const out = ctx.createGain();
     out.gain.setValueAtTime(0.001, time);
     out.gain.linearRampToValueAtTime(0.14, time + 0.006);
-    out.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    out.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     filter.connect(out);
     out.connect(this._musicGain);
@@ -651,48 +782,42 @@ export class SoundEngine {
       osc.frequency.setValueAtTime(f * 1.035, time);
       osc.frequency.exponentialRampToValueAtTime(f, time + 0.028);
       osc.connect(filter);
+      if (i === 0) {
+        osc.onended = () => { try { out.disconnect(); filter.disconnect(); } catch {} };
+      }
       osc.start(time);
-      osc.stop(time + dur + 0.03);
+      osc.stop(time + safeDur + 0.03);
     }
   }
 
   _playPowerGuitar(rootMidi, time, dur, volume = 0.075) {
     const ctx = this._ctx;
-    const cab = ctx.createBiquadFilter();
-    cab.type = 'bandpass';
-    cab.frequency.value = 1150;
-    cab.Q.value = 0.9;
-
+    const safeDur = Math.max(0.04, dur);
     const out = ctx.createGain();
     out.gain.setValueAtTime(0.001, time);
     out.gain.linearRampToValueAtTime(volume, time + 0.006);
-    out.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    out.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
+    out.connect(this._guitarBus || this._musicGain);
 
-    let inputNode = cab;
-    if (ctx.createWaveShaper && this._guitarCurve) {
-      const shaper = ctx.createWaveShaper();
-      shaper.curve = this._guitarCurve;
-      shaper.connect(cab);
-      inputNode = shaper;
-    }
-    cab.connect(out);
-    out.connect(this._musicGain);
-
-    // Rock power chord: Root + Fifth + Octave
+    // Rock power chord: Root + Fifth + Octave routed into persistent shared overdrive+cab bus
     const notes = [rootMidi, rootMidi + 7, rootMidi + 12];
     for (let i = 0; i < notes.length; i++) {
       const osc = ctx.createOscillator();
       osc.type = i === 0 ? 'sawtooth' : 'square';
       osc.frequency.setValueAtTime(midiToFreq(notes[i]), time);
       osc.detune.value = (i - 1) * 4;
-      osc.connect(inputNode);
+      osc.connect(out);
+      if (i === 0) {
+        osc.onended = () => { try { out.disconnect(); } catch {} };
+      }
       osc.start(time);
-      osc.stop(time + dur + 0.02);
+      osc.stop(time + safeDur + 0.02);
     }
   }
 
   _playEuroBass(freq, time, dur) {
     const ctx = this._ctx;
+    const safeDur = Math.max(0.04, dur);
     const filter = ctx.createBiquadFilter();
     const g = ctx.createGain();
 
@@ -708,53 +833,59 @@ export class SoundEngine {
 
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(Math.min(4200, freq * 8.0), time);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(190, freq * 2.1), time + dur);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(190, freq * 2.1), time + safeDur);
     filter.Q.value = 2.8;
 
     g.gain.setValueAtTime(0.24, time);
-    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    g.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     saw.connect(filter);
     sub.connect(subGain);
     subGain.connect(filter);
     filter.connect(g);
     g.connect(this._musicGain);
+    saw.onended = () => { try { g.disconnect(); filter.disconnect(); subGain.disconnect(); } catch {} };
     saw.start(time);
     sub.start(time);
-    saw.stop(time + dur + 0.02);
-    sub.stop(time + dur + 0.02);
+    saw.stop(time + safeDur + 0.02);
+    sub.stop(time + safeDur + 0.02);
   }
 
   _playEuroStab(midiNotes, time, dur) {
     const ctx = this._ctx;
+    const safeDur = Math.max(0.05, dur);
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(3800, time);
-    filter.frequency.exponentialRampToValueAtTime(1400, time + dur);
+    filter.frequency.exponentialRampToValueAtTime(1400, time + safeDur);
     filter.Q.value = 1.8;
-    filter.connect(this._musicGain);
 
-    for (const midi of midiNotes) {
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.001, time);
+    out.gain.linearRampToValueAtTime(0.052, time + 0.006);
+    out.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
+    filter.connect(out);
+    out.connect(this._musicGain);
+
+    for (let i = 0; i < midiNotes.length; i++) {
+      const midi = midiNotes[i];
       const f = midiToFreq(midi + 12);
       const osc = ctx.createOscillator();
-      const g = ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(f, time);
       osc.detune.value = (midi % 2 === 0 ? -5 : 5);
-
-      g.gain.setValueAtTime(0.001, time);
-      g.gain.linearRampToValueAtTime(0.052, time + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.001, time + dur);
-
-      osc.connect(g);
-      g.connect(filter);
+      osc.connect(filter);
+      if (i === 0) {
+        osc.onended = () => { try { out.disconnect(); filter.disconnect(); } catch {} };
+      }
       osc.start(time);
-      osc.stop(time + dur + 0.02);
+      osc.stop(time + safeDur + 0.02);
     }
   }
 
   _playArp(freq, time, dur) {
     const ctx = this._ctx;
+    const safeDur = Math.max(0.035, dur);
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'triangle';
@@ -762,46 +893,53 @@ export class SoundEngine {
 
     g.gain.setValueAtTime(0.001, time);
     g.gain.linearRampToValueAtTime(0.044, time + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    g.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     osc.connect(g);
     g.connect(this._musicGain);
+    osc.onended = () => { try { g.disconnect(); } catch {} };
     osc.start(time);
-    osc.stop(time + dur + 0.02);
+    osc.stop(time + safeDur + 0.02);
   }
 
   _playEuroBrass(midi, time, dur, isChorus = false) {
     const ctx = this._ctx;
+    const safeDur = Math.max(0.045, dur);
     const baseFreq = midiToFreq(midi);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(1500, time);
     filter.frequency.linearRampToValueAtTime(isChorus ? 7400 : 6400, time + 0.020);
-    filter.frequency.exponentialRampToValueAtTime(3500, time + Math.max(0.05, dur));
+    filter.frequency.exponentialRampToValueAtTime(3500, time + Math.max(0.05, safeDur));
     filter.Q.value = 2.0;
 
     const out = ctx.createGain();
     const peak = isChorus ? 0.125 : 0.108;
+    const holdTime = Math.max(0.014, safeDur * 0.72);
     out.gain.setValueAtTime(0.001, time);
     out.gain.linearRampToValueAtTime(peak, time + 0.007);
-    out.gain.setValueAtTime(peak * 0.82, time + dur * 0.72);
-    out.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.04);
+    // Smooth ramp (no abrupt step click!) down into crisp release tail
+    out.gain.linearRampToValueAtTime(peak * 0.82, time + holdTime);
+    out.gain.exponentialRampToValueAtTime(0.001, time + safeDur + 0.04);
 
     filter.connect(out);
     out.connect(this._musicGain);
 
     // 4-voice detuned Super Euro-brass with consistent proportional +3% brass pitch punch
     const detunes = [-11, -3, 3, 11];
-    for (const dtCents of detunes) {
+    for (let i = 0; i < detunes.length; i++) {
       const osc = ctx.createOscillator();
       osc.type = 'sawtooth';
-      osc.detune.value = dtCents;
+      osc.detune.value = detunes[i];
       osc.frequency.setValueAtTime(baseFreq * 1.03, time);
       osc.frequency.exponentialRampToValueAtTime(baseFreq, time + 0.018);
       osc.connect(filter);
+      if (i === 0) {
+        osc.onended = () => { try { out.disconnect(); filter.disconnect(); } catch {} };
+      }
       osc.start(time);
-      osc.stop(time + dur + 0.05);
+      osc.stop(time + safeDur + 0.05);
     }
 
     // During anthem chorus, add a bright octave-up square/saw shimmer so the hook soars like Initial D!
@@ -813,8 +951,9 @@ export class SoundEngine {
       hg.gain.value = 0.22;
       hi.connect(hg);
       hg.connect(filter);
+      hi.onended = () => { try { hg.disconnect(); } catch {} };
       hi.start(time);
-      hi.stop(time + dur + 0.05);
+      hi.stop(time + safeDur + 0.05);
     }
   }
 
@@ -1035,6 +1174,12 @@ export class SoundEngine {
   dispose() {
     this._disposed = true;
     this.stopMusic();
+    if (typeof document !== 'undefined' && this._onVisibilityChange) {
+      document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    }
+    if (typeof window !== 'undefined' && this._onPageShow) {
+      window.removeEventListener('pageshow', this._onPageShow);
+    }
     try {
       if (this._engineOsc1) this._engineOsc1.stop();
       if (this._engineOsc2) this._engineOsc2.stop();

@@ -295,11 +295,29 @@ export class CarPhysics {
     const lanes = [-6.4, -2.15, 2.15, 6.4];
     let draftingNow = false;
 
+    const curStage = course.getCurrentStage();
     for (const car of cars) {
       car.s += car.speed * safeDt;
 
+      // Seamlessly hand off traffic crossing an uncommitted stage end onto its pre-built branch stage
+      // so cars NEVER clamp or stack up in mid-air at s = 2000 before the player commits!
+      if (
+        !car.previewBranch &&
+        !curStage.committedSide &&
+        !curStage.isFinal &&
+        car.s >= curStage.endGlobalS
+      ) {
+        const side = car.d < 0 ? 'left' : 'right';
+        if (curStage.previewStages?.[side]) {
+          const branchCenter = side === 'right' ? 31.0 : -31.0;
+          car.d = clamp(car.d - branchCenter, -6.4, 6.4);
+          car.targetD = clamp(car.targetD - branchCenter, -6.4, 6.4);
+          car.previewBranch = side;
+        }
+      }
+
       // Keep car smoothly routed around road bounds and Y-forks
-      const samp = course.sample(car.s);
+      const samp = course.sample(car.s, car.previewBranch || null);
       if (samp.forkPhase === 'split') {
         const branchSign = car.targetD >= 0 ? 1 : -1;
         const inner = (samp.wedgeHalfWidth || 0) + 2.4;
@@ -318,6 +336,7 @@ export class CarPhysics {
         let blocked = false;
         for (const other of cars) {
           if (other === car) continue;
+          if ((other.previewBranch || null) !== (car.previewBranch || null)) continue;
           const dz = other.s - car.s;
           if (dz > 0 && dz < 36 && Math.abs(other.d - car.d) < 3.0) {
             blocked = true;
@@ -337,10 +356,18 @@ export class CarPhysics {
       }
       car.d = lerp(car.d, car.targetD, 1 - Math.exp(-3.4 * safeDt));
 
-      // Recycle far-behind cars ahead of player (never spawn inside a Y-fork gore wedge!)
+      // Recycle far-behind cars ahead of player (never spawn inside a Y-fork gore wedge or clamped end!)
       if (car.s < this.s - 35) {
         let nextS = this.s + 260 + Math.random() * 240;
-        let nextSamp = course.sample(nextS);
+        let previewBranch = null;
+        if (!curStage.committedSide && !curStage.isFinal && nextS >= curStage.endGlobalS) {
+          if (curStage.previewStages?.left && curStage.previewStages?.right) {
+            previewBranch = Math.random() < 0.5 ? 'left' : 'right';
+          } else {
+            nextS = Math.min(nextS, curStage.endGlobalS - 32);
+          }
+        }
+        const nextSamp = course.sample(nextS, previewBranch);
         if (nextSamp.forkPhase === 'split') {
           const branchSign = Math.random() < 0.5 ? -1 : 1;
           const inner = (nextSamp.wedgeHalfWidth || 0) + 2.6;
@@ -352,10 +379,13 @@ export class CarPhysics {
         }
         car.s = nextS;
         car.d = car.targetD;
+        car.previewBranch = previewBranch;
         car.nearMissAwarded = false;
       }
 
       if (passive) continue;
+      // Ignore collision checks with cars on an uncommitted preview stage until player enters it
+      if (car.previewBranch) continue;
 
       const dz = car.s - this.s;
       const dx = Math.abs(this.d - car.d);
