@@ -20,8 +20,8 @@ const STORAGE_STATION_KEY = 'sunset_drive_86_station';
 const START_TIME = 64.0;
 
 const CAMERA_MODES = [
-  { id: 'chase', label: 'CHASE', back: 6.4, height: 2.35, lookAhead: 24.0, baseFov: 56 },
-  { id: 'close', label: 'CLOSE', back: 4.5, height: 1.75, lookAhead: 22.0, baseFov: 60 },
+  { id: 'chase', label: 'CHASE', back: 4.35, height: 1.62, lookAhead: 24.0, baseFov: 52 },
+  { id: 'close', label: 'CLOSE', back: 3.65, height: 1.42, lookAhead: 20.0, baseFov: 56 },
   { id: 'bumper', label: 'BUMPER', back: -0.9, height: 1.12, lookAhead: 30.0, baseFov: 66 },
 ];
 
@@ -187,7 +187,7 @@ class Outrun3DGame {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // Animated coastal ocean plane following player on beach / riviera
+    // Animated coastal ocean plane anchored to absolute stage seaLevel (never floods valleys!)
     const oceanGeo = new THREE.PlaneGeometry(1800, 1800);
     oceanGeo.rotateX(-Math.PI / 2);
     this.oceanMat = new THREE.MeshStandardMaterial({
@@ -195,9 +195,13 @@ class Outrun3DGame {
       map: this.textures.water,
       roughness: 0.24,
       metalness: 0.18,
+      transparent: true,
+      opacity: 1.0,
     });
     this.oceanMesh = new THREE.Mesh(oceanGeo, this.oceanMat);
-    this.oceanMesh.position.y = -1.6;
+    this.oceanY = -2.4;
+    this.oceanOpacity = 1.0;
+    this.oceanMesh.position.y = this.oceanY;
     this.oceanMesh.receiveShadow = true;
     this.scene.add(this.oceanMesh);
 
@@ -215,7 +219,26 @@ class Outrun3DGame {
     this.mode = 'title'; // 'title' | 'countdown' | 'playing' | 'paused' | 'finished' | 'gameover'
     this.bestScore = Number(localStorage.getItem(STORAGE_BEST_KEY) || 0);
     const savedSt = localStorage.getItem(STORAGE_STATION_KEY);
-    if (savedSt !== null) this.audio.setStation(Number(savedSt) || 0);
+    if (savedSt !== null) {
+      const parsed = Number(savedSt);
+      const clampedSt = Number.isFinite(parsed)
+        ? clamp(Math.floor(parsed), 0, RADIO_STATIONS.length - 1)
+        : 0;
+      this.audio.setStation(clampedSt);
+    } else {
+      this.audio.setStation(0);
+    }
+
+    // Touch / mobile landscape detection (?mobilePreview=1 enables touch UI on desktop for QA)
+    this.isTouch =
+      'ontouchstart' in window ||
+      (navigator.maxTouchPoints || 0) > 0 ||
+      params.get('mobilePreview') === '1';
+    this.autoGas = this.isTouch;
+    if (this.isTouch) {
+      document.body.classList.add('touch-mode');
+    }
+    this.syncAutoGasUi();
 
     this.camModeIdx = 0;
     this.camPos = new THREE.Vector3(0, 3, 10);
@@ -375,6 +398,9 @@ class Outrun3DGame {
       tcBrake: id('tc-brake'),
       tcDrift: id('tc-drift'),
       tcGas: id('tc-gas'),
+      tcAuto: id('tc-auto'),
+      touchSteerPad: id('touch-steer-pad'),
+      btnDismissRotate: id('btn-dismiss-rotate'),
     };
   }
 
@@ -382,7 +408,7 @@ class Outrun3DGame {
     this.particles = [];
     this.particleGroup = new THREE.Group();
     this.scene.add(this.particleGroup);
-    const maxP = 90;
+    const maxP = 360;
     for (let i = 0; i < maxP; i++) {
       const mat = new THREE.SpriteMaterial({
         map: this.textures.smoke,
@@ -410,31 +436,34 @@ class Outrun3DGame {
     p.vy = vy;
     p.vz = vz;
     p.life = 0;
-    p.maxLife = type === 'spark' ? 0.34 : type === 'firework' ? 0.95 : 0.62;
+    p.maxLife = type === 'spark' ? 0.34 : type === 'firework' ? 0.95 : type === 'smoke' ? 1.15 : 0.62;
     p.sz = sz;
     p.grow = type === 'smoke' ? 2.6 : type === 'sand' ? 2.2 : 0.2;
     p.sprite.material.map = type === 'spark' || type === 'firework' ? this.textures.glow : this.textures.smoke;
     p.sprite.material.blending = type === 'spark' || type === 'firework' ? THREE.AdditiveBlending : THREE.NormalBlending;
     p.sprite.material.color.setHex(
-      type === 'spark' ? 0xffd250 : type === 'sand' ? 0xebc682 : type === 'firework' ? 0xff5b3e : 0xf4f4f8
+      type === 'spark' ? 0xffd250 : type === 'sand' ? 0xebc682 : type === 'firework' ? 0xff5b3e : 0xffffff
     );
     p.sprite.scale.set(sz, sz, 1);
   }
 
   initSkidMarks() {
-    this.maxSkids = 360;
+    this.maxSkids = 560;
     this.skidWrite = 0;
     this.skidGroup = new THREE.Group();
     this.scene.add(this.skidGroup);
-    const geo = new THREE.PlaneGeometry(0.42, 2.2);
+    // Unit quad in XZ plane scaled/oriented per segment to connect prev->curr tire points with ZERO gaps
+    const geo = new THREE.PlaneGeometry(1, 1);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({
-      color: 0x101218,
+      color: 0x0b0d14,
       transparent: true,
-      opacity: 0.44,
+      opacity: 0.24,
+      side: THREE.DoubleSide,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
     });
     this.skidMesh = new THREE.InstancedMesh(geo, mat, this.maxSkids);
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -442,16 +471,37 @@ class Outrun3DGame {
     this.skidMesh.instanceMatrix.needsUpdate = true;
     this.skidMesh.frustumCulled = false;
     this.skidGroup.add(this.skidMesh);
-    this.skidTimer = 0;
+    this.prevSkidL = new THREE.Vector3();
+    this.prevSkidR = new THREE.Vector3();
+    this.hasPrevSkid = false;
   }
 
-  stampSkid(x, y, z, yaw) {
-    const dummy = new THREE.Object3D();
-    dummy.position.set(x, y + 0.065, z);
-    dummy.rotation.set(0, -yaw, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    this.skidMesh.setMatrixAt(this.skidWrite, dummy.matrix);
+  stampSkidSegment(prevPt, currPt, width = 0.34) {
+    const dx = currPt.x - prevPt.x;
+    const dy = currPt.y - prevPt.y;
+    const dz = currPt.z - prevPt.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 0.08 || len > 24.0) return;
+
+    const fwd = new THREE.Vector3(dx, dy, dz).divideScalar(len);
+    const upRef = new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(upRef, fwd);
+    if (right.lengthSq() < 1e-5) return;
+    right.normalize();
+    const realUp = new THREE.Vector3().crossVectors(fwd, right).normalize();
+
+    const mid = new THREE.Vector3(
+      (prevPt.x + currPt.x) * 0.5,
+      (prevPt.y + currPt.y) * 0.5 + 0.025,
+      (prevPt.z + currPt.z) * 0.5
+    );
+    const mat = new THREE.Matrix4().makeBasis(
+      right.multiplyScalar(width),
+      realUp,
+      fwd.multiplyScalar(len + 0.14)
+    );
+    mat.setPosition(mid);
+    this.skidMesh.setMatrixAt(this.skidWrite, mat);
     this.skidWrite = (this.skidWrite + 1) % this.maxSkids;
     this.skidMesh.instanceMatrix.needsUpdate = true;
   }
@@ -460,6 +510,7 @@ class Outrun3DGame {
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < this.maxSkids; i++) this.skidMesh.setMatrixAt(i, hidden);
     this.skidMesh.instanceMatrix.needsUpdate = true;
+    this.hasPrevSkid = false;
   }
 
   initSlipstreamRibbons() {
@@ -559,7 +610,12 @@ class Outrun3DGame {
     this.hemiLight.groundColor.setHex(biome.hemiGround);
     this.ambientLight.intensity = biome.ambient * 0.65;
     this.sunLight.intensity = biome.sunIntensity;
-    this.oceanMesh.visible = biome.coastal;
+    const activeStage = this.course?.stages?.[0];
+    this.oceanY = activeStage ? activeStage.seaLevel : (biome.coastal ? -2.4 : -40);
+    this.oceanOpacity = biome.coastal ? 1.0 : 0.0;
+    this.oceanMesh.position.y = this.oceanY;
+    this.oceanMat.opacity = this.oceanOpacity;
+    this.oceanMesh.visible = this.oceanOpacity > 0.01;
     this.generateEnvMap(biome);
   }
 
@@ -579,10 +635,8 @@ class Outrun3DGame {
     this.hemiLight.color.lerp(c(nextBiome.hemiSky), dt * 1.6);
     this.hemiLight.groundColor.lerp(c(nextBiome.hemiGround), dt * 1.6);
     this.sunLight.intensity = lerp(this.sunLight.intensity, nextBiome.sunIntensity, dt * 1.6);
-    this.oceanMesh.visible = nextBiome.coastal || this.activeBiome.coastal;
     if (this.biomeBlend >= 1) {
       this.activeBiome = nextBiome;
-      this.oceanMesh.visible = nextBiome.coastal;
       this.generateEnvMap(nextBiome);
     }
   }
@@ -590,10 +644,11 @@ class Outrun3DGame {
   // ==================== UI & EVENTS ====================
   buildStationButtons() {
     this.ui.stationButtons.innerHTML = '';
+    const activeIdx = this.audio.getStationIndex();
     RADIO_STATIONS.forEach((st, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'station-btn' + (idx === this.audio.getStation() ? ' selected' : '');
+      btn.className = 'station-btn' + (idx === activeIdx ? ' selected' : '');
       btn.textContent = st.shortName;
       btn.title = `${st.name} — ${st.genre}`;
       btn.addEventListener('click', () => {
@@ -609,12 +664,18 @@ class Outrun3DGame {
   }
 
   syncAudioUi() {
-    const idx = this.audio.getStation();
+    const idx = this.audio.getStationIndex();
     this.ui.hudRadioName.textContent = (RADIO_STATIONS[idx] || RADIO_STATIONS[0]).shortName;
     this.ui.stationButtons.querySelectorAll('.station-btn').forEach((b, i) => b.classList.toggle('selected', i === idx));
     const muted = this.audio.isMuted();
     this.ui.iconSoundOn.classList.toggle('hidden', muted);
     this.ui.iconSoundOff.classList.toggle('hidden', !muted);
+  }
+
+  syncAutoGasUi() {
+    if (!this.ui.tcAuto) return;
+    this.ui.tcAuto.classList.toggle('active', this.autoGas);
+    this.ui.tcAuto.setAttribute('aria-pressed', this.autoGas ? 'true' : 'false');
   }
 
   bindEvents() {
@@ -663,20 +724,107 @@ class Outrun3DGame {
     this.ui.btnRadio.addEventListener('click', () => this.cycleRadio());
     if (this.ui.btnCam) this.ui.btnCam.addEventListener('click', () => this.cycleCamera());
 
-    const bindHold = (el, k) => {
+    if (this.ui.btnDismissRotate) {
+      this.ui.btnDismissRotate.addEventListener('click', () => {
+        document.body.classList.add('rotate-dismissed');
+      });
+    }
+
+    if (this.ui.tcAuto) {
+      this.ui.tcAuto.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.audio.unlock();
+        this.autoGas = !this.autoGas;
+        this.syncAutoGasUi();
+        this.audio.playSfx('ui_click');
+      });
+    }
+
+    // True multi-touch pointer Sets per action so drifting while steering/braking works seamlessly!
+    const activePointers = {
+      left: new Set(),
+      right: new Set(),
+      up: new Set(),
+      down: new Set(),
+      drift: new Set(),
+    };
+    const syncBtnVisual = (el, on) => {
+      if (el) el.classList.toggle('pressed', on);
+    };
+    const setActionPointer = (k, el, pid, down) => {
+      const s = activePointers[k];
+      if (!s) return;
+      if (down) s.add(pid);
+      else s.delete(pid);
+      const isDown = s.size > 0;
+      this.keys[k] = isDown;
+      syncBtnVisual(el, isDown);
+    };
+
+    const bindMultiHold = (el, k) => {
       if (!el) return;
-      const dn = (e) => { e.preventDefault(); this.audio.unlock(); this.keys[k] = true; el.classList.add('pressed'); };
-      const up = (e) => { e.preventDefault(); this.keys[k] = false; el.classList.remove('pressed'); };
+      const dn = (e) => {
+        e.preventDefault();
+        this.audio.unlock();
+        el.setPointerCapture?.(e.pointerId);
+        setActionPointer(k, el, e.pointerId, true);
+      };
+      const up = (e) => {
+        e.preventDefault();
+        setActionPointer(k, el, e.pointerId, false);
+      };
       el.addEventListener('pointerdown', dn);
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
-      el.addEventListener('pointerleave', up);
+      el.addEventListener('lostpointercapture', up);
     };
-    bindHold(this.ui.tcLeft, 'left');
-    bindHold(this.ui.tcRight, 'right');
-    bindHold(this.ui.tcBrake, 'down');
-    bindHold(this.ui.tcDrift, 'drift');
-    bindHold(this.ui.tcGas, 'up');
+    bindMultiHold(this.ui.tcBrake, 'down');
+    bindMultiHold(this.ui.tcDrift, 'drift');
+    bindMultiHold(this.ui.tcGas, 'up');
+
+    // Left-thumb steering pad with fluid slide left <-> right tracking
+    if (this.ui.touchSteerPad) {
+      const steerPad = this.ui.touchSteerPad;
+      const steerTouches = new Map(); // pointerId -> 'left' | 'right'
+      const applySteerState = () => {
+        let l = false;
+        let r = false;
+        for (const dir of steerTouches.values()) {
+          if (dir === 'left') l = true;
+          else if (dir === 'right') r = true;
+        }
+        this.keys.left = l;
+        this.keys.right = r;
+        syncBtnVisual(this.ui.tcLeft, l);
+        syncBtnVisual(this.ui.tcRight, r);
+      };
+      const pickDir = (clientX) => {
+        const rect = steerPad.getBoundingClientRect();
+        return clientX < rect.left + rect.width * 0.5 ? 'left' : 'right';
+      };
+      steerPad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.audio.unlock();
+        steerPad.setPointerCapture?.(e.pointerId);
+        steerTouches.set(e.pointerId, pickDir(e.clientX));
+        applySteerState();
+      });
+      steerPad.addEventListener('pointermove', (e) => {
+        if (!steerTouches.has(e.pointerId)) return;
+        e.preventDefault();
+        steerTouches.set(e.pointerId, pickDir(e.clientX));
+        applySteerState();
+      });
+      const clearSteer = (e) => {
+        if (!steerTouches.has(e.pointerId)) return;
+        e.preventDefault();
+        steerTouches.delete(e.pointerId);
+        applySteerState();
+      };
+      steerPad.addEventListener('pointerup', clearSteer);
+      steerPad.addEventListener('pointercancel', clearSteer);
+      steerPad.addEventListener('lostpointercapture', clearSteer);
+    }
   }
 
   toggleMute() {
@@ -688,7 +836,7 @@ class Outrun3DGame {
   cycleRadio() {
     this.audio.unlock();
     const st = this.audio.nextStation();
-    localStorage.setItem(STORAGE_STATION_KEY, String(this.audio.getStation()));
+    localStorage.setItem(STORAGE_STATION_KEY, String(this.audio.getStationIndex()));
     this.audio.playSfx('ui_click');
     this.syncAudioUi();
     if (this.mode === 'playing') this.showCallout(`FM · ${st.name}`, 'normal', 1.1);
@@ -715,6 +863,19 @@ class Outrun3DGame {
     if (!silent) {
       this.audio.unlock();
       this.audio.playSfx('ui_click');
+      // On real touch devices, politely attempt fullscreen + landscape lock on Start gesture
+      if (this.isTouch && !window.location.search.includes('mobilePreview=1')) {
+        try {
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+          if (screen.orientation?.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        } catch {
+          // Silently ignored on iOS Safari / desktop browsers
+        }
+      }
     }
     this.initCourse(this.initialBiome);
     this.applyBiomeImmediate(BIOMES[this.initialBiome]);
@@ -829,6 +990,8 @@ class Outrun3DGame {
   exposeDebugHook() {
     window.__OUTRUN_DEBUG__ = () => {
       const samp = this.course.sample(this.physics.s);
+      const pw = this.course.worldPos(this.physics.s, this.physics.d, 0.04);
+      const activeStage = this.course.getActiveStage(this.physics.s);
       return {
         mode: this.mode,
         stageIndex: samp.stageIndex,
@@ -836,16 +999,26 @@ class Outrun3DGame {
         route: [...this.routeHistory],
         s: Number(this.physics.s.toFixed(1)),
         d: Number(this.physics.d.toFixed(2)),
+        playerY: Number(pw.y.toFixed(2)),
+        oceanY: Number(this.oceanY.toFixed(2)),
+        oceanOpacity: Number(this.oceanOpacity.toFixed(2)),
+        seaLevel: Number(activeStage.seaLevel.toFixed(2)),
         speedKmh: Math.round(this.physics.speed * MS_TO_KMH),
         score: Math.floor(this.physics.score),
         timeLeft: Number(this.timeLeft.toFixed(1)),
         drifting: this.physics.drifting,
+        driftDir: this.physics.driftDir,
+        driftAngle: Number(this.physics.driftAngle.toFixed(3)),
+        driftIntensity: Number(this.physics.driftIntensity.toFixed(2)),
         driftScore: this.physics.driftScore,
         slipstream: Number(this.physics.slipstream.toFixed(2)),
         boostCharge: Math.round(this.physics.boostCharge),
         boosting: this.physics.boostTimer > 0,
         gear: this.physics.gear,
         cameraMode: CAMERA_MODES[this.camModeIdx].id,
+        autoGas: this.autoGas,
+        isTouch: this.isTouch,
+        station: this.audio.getStation().shortName,
       };
     };
   }
@@ -880,6 +1053,8 @@ class Outrun3DGame {
 
     this.blendBiomeTowards(this.targetBiome, dt);
 
+    const throttleHeld = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
+
     // Update active mode physics
     if (this.mode === 'title') {
       this.updateAttract(dt);
@@ -891,14 +1066,14 @@ class Outrun3DGame {
         this.ui.countdownText.textContent = String(dig);
         this.audio.playSfx('countdown');
       }
-      this.physics.rpm = this.keys.up ? lerp(this.physics.rpm, 0.88, dt * 6) : lerp(this.physics.rpm, 0.2, dt * 4);
+      this.physics.rpm = throttleHeld ? lerp(this.physics.rpm, 0.88, dt * 6) : lerp(this.physics.rpm, 0.2, dt * 4);
       this.audio.updateEngine({ speedRatio: 0.08, rpm: this.physics.rpm, gear: 1, active: true });
       this.physics.stepTraffic(dt, this.traffic, this.course, true);
       if (this.countdownTimer <= 0) {
         this.mode = 'playing';
         this.ui.countdownText.textContent = 'GO!';
         this.audio.playSfx('go');
-        if (this.keys.up) this.physics.speed = 22;
+        if (throttleHeld) this.physics.speed = 22;
         setTimeout(() => this.ui.countdownOverlay.classList.add('hidden'), 500);
       }
     } else if (this.mode === 'finished' || this.mode === 'gameover') {
@@ -924,7 +1099,7 @@ class Outrun3DGame {
       }
 
       const roadSample = this.course.sample(this.physics.s);
-      const physEvents = this.physics.step(dt, this.keys, roadSample);
+      const physEvents = this.physics.step(dt, { ...this.keys, autoGas: this.autoGas }, roadSample);
       const trafEvents = this.physics.stepTraffic(dt, this.traffic, this.course, false);
       this.handleEvents([...physEvents, ...trafEvents]);
 
@@ -1086,12 +1261,17 @@ class Outrun3DGame {
   syncWorldTransforms(dt) {
     // Player world pose from continuous spline
     const pw = this.course.worldPos(this.physics.s, this.physics.d, 0.04);
+    const roadPose = this.course.sample(this.physics.s);
+    const activeStage = this.course.getActiveStage(this.physics.s);
+    const throttleHeld = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
+
     this.player.group.position.set(pw.x, pw.y, pw.z);
     // Align car forward (-Z) to road heading yaw + smooth drift yaw offset
     this.player.group.rotation.order = 'YXZ';
     this.player.group.rotation.y = -pw.yaw + this.physics.driftAngle;
     this.player.group.rotation.x = Math.atan(pw.slope);
     this.player.group.rotation.z = pw.bank;
+    this.player.group.updateMatrixWorld(true);
 
     this.player.update(dt, {
       speed: this.physics.speed,
@@ -1103,7 +1283,7 @@ class Outrun3DGame {
       pitch: pw.slope,
       time: this.globalTime,
       damageFlash: this.physics.damageFlash,
-      accelFactor: this.keys.up ? 1 : 0,
+      accelFactor: throttleHeld ? 1 : 0,
     });
 
     // Slipstream wind tunnel ribbons over car
@@ -1118,42 +1298,109 @@ class Outrun3DGame {
       }
     }
 
-    // Twin 3D rear-tire smoke plumes & persistent skid marks during drift / brake / offroad!
-    const emitRearTires = (type) => {
+    // Massive OutRun 2006 billowing twin white rear-tire smoke contrails & bold skid ribbons!
+    const emitRearTires = (type, puffsPerTire = 1, driftBillow = false) => {
       const tireLocal = [
         new THREE.Vector3(-0.92, 0.24, 1.24),
         new THREE.Vector3(0.92, 0.24, 1.24),
       ];
+      const dd = this.physics.driftDir || 0;
       for (const local of tireLocal) {
-        const wp = local.clone().applyMatrix4(this.player.group.matrixWorld);
-        this.spawnParticle(
-          wp,
-          type,
-          (Math.random() - 0.5) * 1.4,
-          0.9 + Math.random() * 1.2,
-          (Math.random() - 0.5) * 1.4,
-          type === 'smoke' ? 0.95 : 0.72
-        );
+        for (let k = 0; k < puffsPerTire; k++) {
+          const jitter = new THREE.Vector3(
+            local.x + (Math.random() - 0.5) * (driftBillow ? 0.28 : 0.1),
+            local.y + (Math.random() - 0.5) * 0.08,
+            local.z + k * 0.28 + (Math.random() - 0.5) * 0.18
+          );
+          const wp = jitter.applyMatrix4(this.player.group.matrixWorld);
+          if (driftBillow) {
+            this.spawnParticle(
+              wp,
+              'smoke',
+              -roadPose.fx * 6.0 - dd * roadPose.rx * 2.5 + (Math.random() - 0.5) * 1.6,
+              1.1 + Math.random() * 1.3,
+              -roadPose.fz * 6.0 - dd * roadPose.rz * 2.5 + (Math.random() - 0.5) * 1.6,
+              1.15 + Math.random() * 0.4
+            );
+          } else {
+            this.spawnParticle(
+              wp,
+              type,
+              (Math.random() - 0.5) * 1.4,
+              0.9 + Math.random() * 1.2,
+              (Math.random() - 0.5) * 1.4,
+              type === 'smoke' ? 0.95 : 0.72
+            );
+          }
+        }
       }
     };
 
     if (this.mode === 'playing') {
       if (this.physics.drifting) {
-        emitRearTires('smoke');
-        this.skidTimer += dt;
-        if (this.skidTimer >= 0.025) {
-          this.skidTimer = 0;
-          const lW = new THREE.Vector3(-0.92, 0, 1.18).applyMatrix4(this.player.group.matrixWorld);
-          const rW = new THREE.Vector3(0.92, 0, 1.18).applyMatrix4(this.player.group.matrixWorld);
-          const yaw = pw.yaw - this.physics.driftAngle;
-          this.stampSkid(lW.x, pw.y, lW.z, yaw);
-          this.stampSkid(rW.x, pw.y, rW.z, yaw);
+        const lW = new THREE.Vector3(-0.92, 0.03, 1.18).applyMatrix4(this.player.group.matrixWorld);
+        const rW = new THREE.Vector3(0.92, 0.03, 1.18).applyMatrix4(this.player.group.matrixWorld);
+        const dd = this.physics.driftDir || 0;
+
+        if (this.hasPrevSkid) {
+          this.stampSkidSegment(this.prevSkidL, lW, 0.24);
+          this.stampSkidSegment(this.prevSkidR, rW, 0.24);
+
+          // Spawn dense white smoke LOW and trailing BEHIND the rear bumper (keeps taillights & wheels razor-sharp!)
+          const trailBack = new THREE.Vector3(-roadPose.fx * 1.15, 0, -roadPose.fz * 1.15);
+          const pairs = [
+            [this.prevSkidL.clone().add(trailBack), lW.clone().add(trailBack)],
+            [this.prevSkidR.clone().add(trailBack), rW.clone().add(trailBack)],
+          ];
+          for (const [pA, pB] of pairs) {
+            const dist = pA.distanceTo(pB);
+            if (dist < 24.0) {
+              const steps = Math.max(2, Math.min(6, Math.ceil(dist / 0.85)));
+              for (let s = 0; s < steps; s++) {
+                const frac = s / steps;
+                const sp = new THREE.Vector3().lerpVectors(pA, pB, frac);
+                sp.y += 0.14 + Math.random() * 0.10;
+                sp.x += (Math.random() - 0.5) * 0.22;
+                sp.z += (Math.random() - 0.5) * 0.22;
+                this.spawnParticle(
+                  sp,
+                  'smoke',
+                  -roadPose.fx * 6.5 - dd * roadPose.rx * 2.0 + (Math.random() - 0.5) * 1.2,
+                  0.55 + Math.random() * 0.65,
+                  -roadPose.fz * 6.5 - dd * roadPose.rz * 2.0 + (Math.random() - 0.5) * 1.2,
+                  1.05 + Math.random() * 0.35
+                );
+              }
+            }
+          }
+        } else {
+          emitRearTires('smoke', 2, true);
         }
-      } else if (this.keys.down && this.physics.speed > 26 && !this.physics.offroad) {
-        if (Math.random() < 0.7) emitRearTires('smoke');
-      } else if (this.physics.offroad && this.physics.speed > 12) {
-        if (Math.random() < 0.75) emitRearTires('sand');
+
+        // Low outer-front-tire smoke wisp streaming past the rear fender without fogging the red strakes
+        const fWisp = new THREE.Vector3(dd * 1.15, 0.14, -0.35).applyMatrix4(this.player.group.matrixWorld);
+        this.spawnParticle(
+          fWisp,
+          'smoke',
+          -roadPose.fx * 6.0 - dd * roadPose.rx * 1.8 + (Math.random() - 0.5) * 0.6,
+          0.42 + Math.random() * 0.4,
+          -roadPose.fz * 6.0 - dd * roadPose.rz * 1.8 + (Math.random() - 0.5) * 0.6,
+          0.68 + Math.random() * 0.22
+        );
+
+        this.prevSkidL.copy(lW);
+        this.prevSkidR.copy(rW);
+        this.hasPrevSkid = true;
+      } else {
+        this.hasPrevSkid = false;
+        if (this.keys.down && this.physics.speed > 26 && !this.physics.offroad) {
+          if (Math.random() < 0.7) emitRearTires('smoke', 1, false);
+        } else if (this.physics.offroad && this.physics.speed > 12) {
+          if (Math.random() < 0.75) emitRearTires('sand', 1, false);
+        }
       }
+    } else {
+      this.hasPrevSkid = false;
     }
 
     // Update all traffic cars on spline
@@ -1168,11 +1415,22 @@ class Outrun3DGame {
       for (const w of c.mesh.wheels) w.rotation.x += spin;
     }
 
-    // Keep sky dome, ocean & sun shadow frustum smoothly anchored to player!
+    // Anchor sky dome to player; lock ocean Y to absolute stage seaLevel so water NEVER floods downhill valleys!
     this.sky.mesh.position.copy(this.player.group.position);
     this.oceanMesh.position.x = pw.x;
     this.oceanMesh.position.z = pw.z;
-    this.oceanMesh.position.y = pw.y - 1.65;
+    const oceanBlend = 1 - Math.exp(-3.0 * dt);
+    if (activeStage.biome.coastal) {
+      this.oceanY = lerp(this.oceanY, activeStage.seaLevel, oceanBlend);
+      if (this.oceanY > pw.y - 2.0) this.oceanY = activeStage.seaLevel;
+      this.oceanOpacity = lerp(this.oceanOpacity, 1.0, oceanBlend);
+    } else {
+      this.oceanOpacity = lerp(this.oceanOpacity, 0.0, oceanBlend);
+      this.oceanY = Math.min(this.oceanY, pw.y - 4.0);
+    }
+    this.oceanMesh.position.y = this.oceanY;
+    this.oceanMat.opacity = this.oceanOpacity;
+    this.oceanMesh.visible = this.oceanOpacity > 0.01;
 
     // Texel-snapped directional sun shadow camera aligned with visible sky sun direction
     const snap = 2.0;
@@ -1200,7 +1458,9 @@ class Outrun3DGame {
       if (p.type === 'spark' || p.type === 'firework') p.vy -= 9.5 * dt;
       const s = p.sz + p.grow * t;
       p.sprite.scale.set(s, s, 1);
-      p.sprite.material.opacity = (1 - t) * (p.type === 'smoke' ? 0.56 : 0.92);
+      p.sprite.material.opacity = p.type === 'smoke'
+        ? (1 - t) * (1 - t * 0.25) * 0.46
+        : (1 - t) * 0.92;
     }
   }
 
@@ -1222,16 +1482,24 @@ class Outrun3DGame {
     const cm = CAMERA_MODES[this.camModeIdx];
     const speedNorm = clamp(this.physics.speed / TOP_SPEED, 0, 1.3);
     const roadPose = this.course.sample(this.physics.s);
-    const lookPose = this.course.worldPos(this.physics.s + cm.lookAhead, this.physics.d * 0.65, 1.1);
+    const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.physics.d * 0.65, 1.1);
+    const di = this.physics.driftIntensity;
+    const pPos = this.player.group.position;
+    // Pull look target slightly onto the drifting Ferrari so it stays big, heroic, and centered like OutRun 2006!
+    const lookPose = {
+      x: lerp(rawLook.x, pPos.x + roadPose.fx * 8.0, 0.36 * di),
+      y: lerp(rawLook.y, pPos.y + 0.95, 0.25 * di),
+      z: lerp(rawLook.z, pPos.z + roadPose.fz * 8.0, 0.36 * di),
+    };
 
-    // Behind-road offset; drift swings camera slightly outside the powerslide to show gleaming 3/4 flank!
-    const driftSwing = this.physics.drifting ? -this.physics.driftDir * 1.45 : 0;
+    // Swing slightly INSIDE the turn for textbook 45-degree 3/4 OutRun 2006 view showing rear bumper + side strakes + wheels!
+    const driftSwing = this.physics.driftDir * 0.85 * di;
     const attractSwing = this.mode === 'title' ? Math.sin(this.globalTime * 0.45) * 1.6 : 0;
-    const backD = this.physics.d + driftSwing + attractSwing;
+    const backD = clamp(this.physics.d + driftSwing + attractSwing, -(roadPose.halfWidth + 1.2), roadPose.halfWidth + 1.2);
 
-    const desiredBack = cm.back + (this.physics.boostTimer > 0 ? 0.85 : 0);
+    const desiredBack = cm.back - 0.85 * di + (this.physics.boostTimer > 0 ? 0.35 : 0);
     const targetCamX = roadPose.x + roadPose.rx * backD - roadPose.fx * desiredBack;
-    const targetCamY = roadPose.y + cm.height + (this.mode === 'title' ? 0.55 : 0);
+    const targetCamY = roadPose.y + cm.height - 0.14 * di + (this.mode === 'title' ? 0.55 : 0);
     const targetCamZ = roadPose.z + roadPose.rz * backD - roadPose.fz * desiredBack;
 
     if (!this.camInitialized) {
@@ -1239,18 +1507,18 @@ class Outrun3DGame {
       this.camLook.set(lookPose.x, lookPose.y, lookPose.z);
       this.camInitialized = true;
     } else {
-      const k = 1 - Math.exp(-10.5 * dt);
+      const k = 1 - Math.exp(-(di > 0.1 ? 15.0 : 10.5) * dt);
       this.camPos.x = lerp(this.camPos.x, targetCamX, k);
       this.camPos.y = lerp(this.camPos.y, targetCamY, k);
       this.camPos.z = lerp(this.camPos.z, targetCamZ, k);
-      const lk = 1 - Math.exp(-13 * dt);
+      const lk = 1 - Math.exp(-14 * dt);
       this.camLook.x = lerp(this.camLook.x, lookPose.x, lk);
       this.camLook.y = lerp(this.camLook.y, lookPose.y, lk);
       this.camLook.z = lerp(this.camLook.z, lookPose.z, lk);
     }
 
-    // Dynamic FOV rush sensation
-    const targetFov = cm.baseFov + speedNorm * 14 + (this.physics.boostTimer > 0 ? 8 : 0) + this.physics.slipstream * 5;
+    // Dynamic FOV rush sensation (capped cleanly so Ferrari stays heroic in frame)
+    const targetFov = cm.baseFov + speedNorm * 9.0 + (this.physics.boostTimer > 0 ? 4.5 : 0) + this.physics.slipstream * 3.5;
     this.camera.fov = lerp(this.camera.fov, targetFov, 1 - Math.exp(-6.5 * dt));
     this.camera.updateProjectionMatrix();
 
@@ -1262,6 +1530,8 @@ class Outrun3DGame {
     }
     this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
     this.camera.lookAt(this.camLook);
+    // Subtle Dutch horizon tilt leaning into the powerslide!
+    this.camera.rotateZ(this.physics.driftDir * 0.036 * di);
   }
 
   updateRouteMap() {

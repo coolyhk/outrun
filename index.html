@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Sunset Drive '86 — Coastal Arcade Racer</title>
-  <meta name="description" content="A true 3D WebGL OutRun 2006-inspired coastal arcade racer built with Three.js, branching highways, procedural synthwave radio, and silky 60fps gameplay." />
+  <meta name="description" content="A true 3D WebGL OutRun 2006-inspired coastal arcade racer built with Three.js, branching highways, Initial D Eurobeat radio, and mobile landscape controls." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316202a'/%3E%3Ccircle cx='32' cy='28' r='18' fill='%23ffd454'/%3E%3Crect x='14' y='30' width='36' height='3' fill='%23ff5b3e'/%3E%3Crect x='14' y='36' width='36' height='4' fill='%23ff5b3e'/%3E%3Cpath d='M8 52 L26 38 L38 38 L56 52 Z' fill='%232e3b48'/%3E%3Cpath d='M30 52 L31.5 38 L32.5 38 L34 52 Z' fill='%23fff6e6'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,7 +55,7 @@
         <button id="btn-cam" class="hud-pill" type="button" title="Cycle camera (C)">CHASE</button>
         <button id="btn-radio" class="hud-pill" type="button" title="Cycle radio station (T)">
           <span class="pill-dot"></span>
-          <span id="hud-radio-name">BREEZE</span>
+          <span id="hud-radio-name">EUROBEAT</span>
         </button>
         <button id="btn-mute" class="hud-icon-btn" type="button" title="Toggle sound (M)" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-on">
@@ -102,7 +105,7 @@
       <span id="countdown-text" class="countdown-text">3</span>
     </div>
 
-    <!-- Bottom Arcade Gauges -->
+    <!-- Bottom Arcade Gauges & Ergonomic Split-Thumb Mobile Controls -->
     <footer id="hud-bottom" class="hud-bottom hidden">
       <div class="route-map" aria-label="Branching course map">
         <svg viewBox="0 0 180 68" width="180" height="68" id="route-svg">
@@ -123,12 +126,22 @@
         <div class="route-caption" id="map-caption">COCONUT BEACH</div>
       </div>
 
-      <div class="touch-controls" id="touch-controls">
-        <button id="tc-left" class="tc-btn" type="button" aria-label="Steer left">◀</button>
-        <button id="tc-right" class="tc-btn" type="button" aria-label="Steer right">▶</button>
-        <button id="tc-brake" class="tc-btn tc-brake" type="button" aria-label="Brake">BRK</button>
-        <button id="tc-drift" class="tc-btn tc-drift" type="button" aria-label="Drift boost">DRFT</button>
-        <button id="tc-gas" class="tc-btn tc-gas" type="button" aria-label="Accelerate">GAS</button>
+      <!-- Left-thumb steering pad (supports thumb-slide left/right) -->
+      <div class="touch-pad touch-steer-pad" id="touch-steer-pad" aria-label="Steering controls">
+        <button id="tc-left" class="tc-btn tc-steer" type="button" aria-label="Steer left">◀</button>
+        <button id="tc-right" class="tc-btn tc-steer" type="button" aria-label="Steer right">▶</button>
+      </div>
+
+      <!-- Right-thumb action pad -->
+      <div class="touch-pad touch-action-pad" id="touch-action-pad" aria-label="Pedal and drift controls">
+        <div class="tc-row">
+          <button id="tc-drift" class="tc-btn tc-drift" type="button" aria-label="Drift boost">DRFT</button>
+          <button id="tc-auto" class="tc-btn tc-auto active" type="button" aria-label="Toggle auto accelerate" aria-pressed="true">AUTO</button>
+        </div>
+        <div class="tc-row">
+          <button id="tc-brake" class="tc-btn tc-brake" type="button" aria-label="Brake">BRK</button>
+          <button id="tc-gas" class="tc-btn tc-gas" type="button" aria-label="Accelerate">GAS</button>
+        </div>
       </div>
 
       <div class="gauge-cluster dial-cluster" aria-label="Speedometer and tachometer">
@@ -186,6 +199,16 @@
         </div>
       </div>
     </footer>
+
+    <!-- Dismissible Portrait Rotate Hint (mobile portrait only) -->
+    <div id="rotate-hint" class="rotate-hint" role="dialog" aria-live="polite" aria-label="Rotate device to landscape">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">📱↻</div>
+        <h2 class="rotate-title">BEST IN LANDSCAPE</h2>
+        <p class="rotate-copy">Rotate your phone sideways for full widescreen highway action and split-thumb Eurobeat drifting.</p>
+        <button id="btn-dismiss-rotate" class="btn-secondary" type="button">PLAY ANYWAY</button>
+      </div>
+    </div>
 
     <!-- Start / Attract Overlay -->
     <section id="title-screen" class="overlay-screen title-screen" aria-label="Start screen">

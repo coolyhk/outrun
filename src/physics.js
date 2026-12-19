@@ -23,6 +23,7 @@ export class CarPhysics {
     this.drifting = false;
     this.driftDir = 0;      // -1 left, +1 right
     this.driftAngle = 0;    // visual chassis yaw offset (rad)
+    this.driftIntensity = 0; // 0..1 smooth drift camera/effect blend
     this.driftTime = 0;
     this.driftScore = 0;
     this.driftNeutralTime = 0;
@@ -46,7 +47,7 @@ export class CarPhysics {
     this.prevBrakeHeld = false;
   }
 
-  // input: { left, right, up, down, drift }
+  // input: { left, right, up, down, drift, autoGas }
   // roadSample: { curvature, halfWidth, forkPhase, wedgeHalfWidth, stageLength, isFinal }
   step(dt, input, roadSample) {
     const events = [];
@@ -80,7 +81,7 @@ export class CarPhysics {
         events.push({ type: 'drift_start', dir: this.driftDir });
       }
     } else {
-      // Sustain drift smoothly while turning or holding Shift; release neutral to exit with Turbo!
+      // Sustain drift smoothly while turning, counter-steering, or holding drift; release neutral to Turbo Boost!
       this.driftTime += safeDt;
       const speedNorm = clamp(this.speed / TOP_SPEED, 0, 1.3);
       this.driftScore += Math.round(safeDt * 920 * speedNorm);
@@ -91,7 +92,6 @@ export class CarPhysics {
         this.driftNeutralTime += safeDt;
       } else {
         this.driftNeutralTime = 0;
-        // Allow gently shifting drift line if holding drift key
         if (Math.sign(steerInput) === this.driftDir) {
           this.driftTime = Math.min(this.driftTime, 8.0);
         }
@@ -99,8 +99,8 @@ export class CarPhysics {
 
       const endBecauseOffroad = Math.abs(this.d) > (roadSample.halfWidth || 9.0) + 1.4 || this.speed < 20;
       const endBecauseRelease =
-        (!input.drift && this.driftNeutralTime >= 0.22) ||
-        this.driftNeutralTime >= 0.34;
+        (!input.drift && this.driftNeutralTime >= 0.24) ||
+        this.driftNeutralTime >= 0.36;
 
       if (endBecauseOffroad || endBecauseRelease) {
         if (!endBecauseOffroad && this.driftTime >= 0.42 && this.boostCharge >= 25 && this.boostTimer <= 0) {
@@ -134,27 +134,32 @@ export class CarPhysics {
       this.boostTimer = Math.max(0, this.boostTimer - safeDt);
     }
 
-    // Smooth visual drift yaw slip angle
+    // Smooth dramatic OutRun 2006 tail-out drift slip angle (~32°–39°) & intensity blend
+    this.driftIntensity = lerp(
+      this.driftIntensity,
+      this.drifting ? 1 : 0,
+      1 - Math.exp(-(this.drifting ? 7.5 : 6.5) * safeDt)
+    );
+    const deepAngle = 0.56 + 0.12 * (steerInput === this.driftDir ? 1 : 0);
     const targetDriftAngle = this.drifting
-      ? -this.driftDir * (0.34 + 0.10 * (steerInput === this.driftDir ? 1 : 0))
+      ? -this.driftDir * deepAngle
       : -this.steerAngle * 0.045;
     this.driftAngle = lerp(this.driftAngle, targetDriftAngle, 1 - Math.exp(-(this.drifting ? 8.5 : 10.5) * safeDt));
 
-    // 2. Longitudinal Speed & Acceleration
+    // 2. Longitudinal Speed & Acceleration (with optional Auto-Gas for mobile landscape!)
     const slipAdd = this.slipstream * SLIP_BONUS;
     const baseMax = this.boostTimer > 0 ? BOOST_SPEED : TOP_SPEED;
     const maxSpeed = baseMax + slipAdd;
     const speedFrac = clamp(this.speed / Math.max(1, maxSpeed), 0, 1);
+    const throttleHeld = Boolean(input.up || (input.autoGas && !input.down));
 
-    if (input.up || this.boostTimer > 0) {
-      // Crisp 0->295 km/h arcade launch curve
+    if (throttleHeld || this.boostTimer > 0) {
       const accelBase = this.boostTimer > 0 ? 44 : 29 + slipAdd * 0.7;
       const accel = accelBase * (1.15 - 0.68 * speedFrac);
       this.speed += accel * safeDt;
     } else if (input.down) {
       this.speed -= 48 * safeDt;
     } else {
-      // Natural aerodynamic drag / engine coast
       this.speed -= (10.5 + 8.0 * speedFrac) * safeDt;
     }
 

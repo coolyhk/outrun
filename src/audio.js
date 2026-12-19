@@ -2,96 +2,138 @@
 // Zero external audio files. Safe when AudioContext is unavailable or locked.
 
 export const RADIO_STATIONS = [
-  { id: 'breeze', name: 'MAGICAL BREEZE', shortName: 'BREEZE', bpm: 126, genre: 'Coastal Synth' },
-  { id: 'sunset', name: 'SUNSET CRUISER', shortName: 'SUNSET', bpm: 112, genre: 'Dreamwave' },
-  { id: 'turbo', name: 'TURBO HIGHWAY', shortName: 'TURBO', bpm: 138, genre: 'Arcade Rush' },
+  { id: 'touge', name: 'TOUGE OVERDRIVE', shortName: 'EUROBEAT', bpm: 156, genre: 'Super Eurobeat' },
+  { id: 'midnight', name: 'MIDNIGHT DRIFT', shortName: 'NIGHT', bpm: 160, genre: 'Initial Eurobeat' },
+  { id: 'deja', name: 'COASTAL EURO', shortName: 'COAST', bpm: 150, genre: 'Hyper Eurobeat' },
   { id: 'off', name: 'RADIO OFF', shortName: 'OFF', bpm: 0, genre: 'Engine Only' },
 ];
 
 const midiToFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
-// Distinct 4-bar (64 sixteenth-note step) FM/synthwave patterns per station.
-// Chords are MIDI arrays; bass is root MIDI per bar (with octave/syncopation pattern);
-// lead entries are [step, midi, durationInSixteenths] for clear catchy melodies.
+// Distinct 8-bar (128 sixteenth-note step) Initial D Super Eurobeat tracks per station.
+// drumHat values: 0 = rest, 1 = tight closed hat, 2 = sizzling offbeat open hat.
+// lead entries: [step, midi, durationInSixteenths] played on detuned Euro-brass lead.
 const TRACKS = {
-  breeze: {
-    bpm: 126,
+  touge: {
+    bpm: 156,
+    totalSteps: 128,
+    // D minor anthemic Initial D progression: Dm - Bb - C - A7 | Gm - Dm - Bb - A7
     chords: [
-      [53, 57, 60, 64], // Fmaj7
-      [55, 59, 62, 67], // G6
-      [52, 55, 59, 62], // Em7
-      [57, 60, 64, 67], // Am7
+      [50, 53, 57, 62], // Dm
+      [46, 50, 53, 58], // Bb
+      [48, 52, 55, 60], // C
+      [45, 49, 52, 55], // A7
+      [43, 46, 50, 55], // Gm
+      [50, 53, 57, 62], // Dm
+      [46, 50, 53, 58], // Bb
+      [45, 49, 52, 55], // A7
     ],
-    bassRoots: [41, 43, 40, 45], // F2, G2, E2, A2
-    bassPattern: [0, 12, -1, 0, 7, 12, -1, 10, 0, 12, -1, 0, 7, 12, 10, 7],
-    arpOffsets: [0, 1, 2, 3, 2, 1, 3, 2],
-    drumKick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-    drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
-    drumHat: [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1],
-    leadType: 'triangle',
-    leadFmRatio: 2,
-    leadFmDepth: 110,
-    lead: [
-      // Bar 1 (Fmaj7) - sunlit hook
-      [0, 72, 2], [2, 74, 2], [4, 76, 3], [8, 79, 2], [10, 76, 2], [12, 74, 4],
-      // Bar 2 (G)
-      [16, 74, 2], [18, 76, 2], [20, 79, 3], [24, 83, 2], [26, 79, 2], [28, 76, 4],
-      // Bar 3 (Em7)
-      [32, 76, 2], [34, 79, 2], [36, 81, 3], [40, 79, 2], [42, 76, 2], [44, 74, 2], [46, 72, 2],
-      // Bar 4 (Am7)
-      [48, 72, 2], [50, 69, 2], [52, 72, 3], [56, 76, 3], [60, 74, 4],
-    ],
-  },
-
-  sunset: {
-    bpm: 112,
-    chords: [
-      [57, 61, 64, 68], // Amaj7
-      [54, 57, 61, 64], // F#m7
-      [50, 54, 57, 61], // Dmaj7
-      [52, 56, 59, 64], // E6
-    ],
-    bassRoots: [45, 42, 38, 40], // A2, F#2, D2, E2
-    bassPattern: [0, -1, 0, 12, -1, 0, 7, -1, 0, -1, 12, 0, -1, 7, 12, -1],
-    arpOffsets: [0, 2, 1, 3, 2, 3, 1, 2],
-    drumKick: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
-    drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-    drumHat: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
-    leadType: 'sine',
-    leadFmRatio: 3,
-    leadFmDepth: 75,
-    lead: [
-      // Dreamy golden-hour soaring melody
-      [0, 73, 6], [6, 76, 2], [8, 80, 4], [12, 78, 4],
-      [16, 76, 6], [22, 73, 2], [24, 69, 6], [30, 71, 2],
-      [32, 73, 4], [36, 76, 4], [40, 81, 4], [44, 78, 4],
-      [48, 76, 6], [54, 73, 2], [56, 71, 4], [60, 76, 4],
-    ],
-  },
-
-  turbo: {
-    bpm: 138,
-    chords: [
-      [52, 55, 59, 62], // Em7
-      [48, 52, 55, 59], // Cmaj7
-      [50, 54, 57, 62], // D
-      [47, 50, 54, 59], // Bm7
-    ],
-    bassRoots: [40, 36, 38, 35], // E2, C2, D2, B1
+    bassRoots: [38, 34, 36, 33, 31, 38, 34, 33], // D2 Bb1 C2 A1 | G1 D2 Bb1 A1
     bassPattern: [0, 12, 0, 12, 0, 12, 7, 12, 0, 12, 0, 12, 10, 12, 7, 12],
-    arpOffsets: [0, 1, 2, 3, 3, 2, 1, 0],
-    drumKick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
-    drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
-    drumHat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    leadType: 'sawtooth',
-    leadFmRatio: 2,
-    leadFmDepth: 165,
+    arpOffsets: [0, 2, 1, 3, 2, 3, 1, 2],
+    stabPattern: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    drumKick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    drumHat: [1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 1],
     lead: [
-      // Driving arcade rush riff
-      [0, 76, 2], [2, 76, 1], [3, 79, 1], [4, 83, 2], [6, 79, 2], [8, 81, 2], [10, 79, 2], [12, 76, 4],
-      [16, 72, 2], [18, 76, 2], [20, 79, 3], [24, 84, 3], [28, 83, 2], [30, 79, 2],
-      [32, 78, 2], [34, 81, 2], [36, 86, 3], [40, 81, 2], [42, 78, 2], [44, 74, 4],
-      [48, 79, 2], [50, 78, 2], [52, 74, 2], [54, 71, 2], [56, 76, 2], [58, 79, 2], [60, 83, 4],
+      // Bar 1 (Dm) - explosive Euro-brass hook
+      [0, 74, 2], [2, 74, 1], [3, 77, 1], [4, 81, 2], [6, 79, 2], [8, 77, 2], [10, 76, 2], [12, 74, 4],
+      // Bar 2 (Bb)
+      [16, 70, 2], [18, 74, 2], [20, 77, 2], [22, 82, 2], [24, 81, 2], [26, 77, 2], [28, 74, 4],
+      // Bar 3 (C)
+      [32, 72, 2], [34, 76, 2], [36, 79, 2], [38, 84, 2], [40, 82, 2], [42, 79, 2], [44, 76, 2], [46, 79, 2],
+      // Bar 4 (A7) - tension turnaround
+      [48, 81, 3], [51, 79, 1], [52, 76, 2], [54, 73, 2], [56, 76, 2], [58, 79, 2], [60, 81, 4],
+      // Bar 5 (Gm) - soaring chorus climb
+      [64, 79, 2], [66, 82, 2], [68, 86, 3], [72, 84, 2], [74, 82, 2], [76, 79, 2], [78, 74, 2],
+      // Bar 6 (Dm)
+      [80, 77, 2], [82, 81, 2], [84, 86, 2], [86, 84, 2], [88, 81, 2], [90, 79, 2], [92, 77, 2], [94, 74, 2],
+      // Bar 7 (Bb)
+      [96, 82, 2], [98, 81, 2], [100, 79, 2], [102, 77, 2], [104, 74, 2], [106, 77, 2], [108, 82, 4],
+      // Bar 8 (A7) - dramatic brass stab finale into loop
+      [112, 81, 2], [114, 81, 1], [115, 79, 1], [116, 76, 2], [118, 73, 2], [120, 76, 2], [122, 81, 2], [124, 85, 4],
+    ],
+  },
+
+  midnight: {
+    bpm: 160,
+    totalSteps: 128,
+    // F minor relentless midnight touge riff: Fm - Db - Eb - C7 | Bbm - Fm - Db - C7
+    chords: [
+      [53, 56, 60, 65], // Fm
+      [49, 53, 56, 61], // Db
+      [51, 55, 58, 63], // Eb
+      [48, 52, 55, 58], // C7
+      [46, 49, 53, 58], // Bbm
+      [53, 56, 60, 65], // Fm
+      [49, 53, 56, 61], // Db
+      [48, 52, 55, 58], // C7
+    ],
+    bassRoots: [41, 37, 39, 36, 34, 41, 37, 36], // F2 Db2 Eb2 C2 | Bb1 F2 Db2 C2
+    bassPattern: [0, 12, 12, 0, 0, 12, 12, 0, 0, 12, 12, 0, 7, 12, 10, 12],
+    arpOffsets: [0, 3, 2, 1, 3, 2, 1, 0],
+    stabPattern: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+    drumKick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    drumHat: [1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 1],
+    lead: [
+      // Bar 1 (Fm) - staccato razor lead
+      [0, 77, 1], [2, 80, 1], [3, 84, 2], [6, 82, 2], [8, 80, 2], [10, 79, 2], [12, 77, 2], [14, 72, 2],
+      // Bar 2 (Db)
+      [16, 73, 2], [18, 77, 2], [20, 80, 2], [22, 85, 2], [24, 84, 2], [26, 80, 2], [28, 77, 4],
+      // Bar 3 (Eb)
+      [32, 75, 2], [34, 79, 2], [36, 82, 2], [38, 87, 2], [40, 85, 2], [42, 82, 2], [44, 79, 2], [46, 75, 2],
+      // Bar 4 (C7)
+      [48, 84, 2], [50, 82, 2], [52, 79, 2], [54, 76, 2], [56, 79, 2], [58, 82, 2], [60, 84, 4],
+      // Bar 5 (Bbm)
+      [64, 82, 2], [66, 85, 2], [68, 89, 2], [70, 85, 2], [72, 82, 2], [74, 80, 2], [76, 77, 4],
+      // Bar 6 (Fm)
+      [80, 80, 2], [82, 84, 2], [84, 89, 2], [86, 87, 2], [88, 84, 2], [90, 80, 2], [92, 77, 4],
+      // Bar 7 (Db)
+      [96, 85, 2], [98, 84, 2], [100, 80, 2], [102, 77, 2], [104, 80, 2], [106, 85, 2], [108, 84, 2], [110, 82, 2],
+      // Bar 8 (C7)
+      [112, 79, 2], [114, 76, 2], [116, 79, 2], [118, 84, 2], [120, 82, 2], [122, 80, 2], [124, 79, 4],
+    ],
+  },
+
+  deja: {
+    bpm: 150,
+    totalSteps: 128,
+    // E minor sunlit coastal eurobeat: Em - C - D - Bm | Am - Em - C - B7
+    chords: [
+      [52, 55, 59, 64], // Em
+      [48, 52, 55, 60], // C
+      [50, 54, 57, 62], // D
+      [47, 50, 54, 59], // Bm
+      [45, 48, 52, 57], // Am
+      [52, 55, 59, 64], // Em
+      [48, 52, 55, 60], // C
+      [47, 51, 54, 57], // B7
+    ],
+    bassRoots: [40, 36, 38, 35, 33, 40, 36, 35], // E2 C2 D2 B1 | A1 E2 C2 B1
+    bassPattern: [0, 12, -1, 12, 0, 12, 7, 12, 0, 12, -1, 12, 10, 12, 7, 12],
+    arpOffsets: [0, 1, 2, 3, 2, 1, 3, 2],
+    stabPattern: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+    drumKick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    drumHat: [1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 1],
+    lead: [
+      // Bar 1 (Em) - bright anthem riff
+      [0, 76, 2], [2, 76, 1], [3, 79, 1], [4, 83, 3], [8, 81, 2], [10, 79, 2], [12, 76, 4],
+      // Bar 2 (C)
+      [16, 72, 2], [18, 76, 2], [20, 79, 2], [22, 84, 2], [24, 83, 2], [26, 79, 2], [28, 76, 4],
+      // Bar 3 (D)
+      [32, 74, 2], [34, 78, 2], [36, 81, 2], [38, 86, 2], [40, 83, 2], [42, 81, 2], [44, 78, 4],
+      // Bar 4 (Bm)
+      [48, 79, 2], [50, 78, 2], [52, 74, 2], [54, 71, 2], [56, 74, 2], [58, 78, 2], [60, 79, 4],
+      // Bar 5 (Am)
+      [64, 81, 2], [66, 84, 2], [68, 88, 3], [72, 84, 2], [74, 81, 2], [76, 79, 2], [78, 76, 2],
+      // Bar 6 (Em)
+      [80, 79, 2], [82, 83, 2], [84, 88, 2], [86, 86, 2], [88, 83, 2], [90, 79, 2], [92, 76, 4],
+      // Bar 7 (C)
+      [96, 84, 2], [98, 83, 2], [100, 79, 2], [102, 76, 2], [104, 79, 2], [106, 84, 2], [108, 83, 4],
+      // Bar 8 (B7)
+      [112, 83, 2], [114, 81, 2], [116, 78, 2], [118, 75, 2], [120, 78, 2], [122, 81, 2], [124, 83, 4],
     ],
   },
 };
@@ -316,6 +358,10 @@ export class SoundEngine {
     return RADIO_STATIONS[this._stationIndex];
   }
 
+  getStationIndex() {
+    return this._stationIndex;
+  }
+
   nextStation() {
     return this.setStation((this._stationIndex + 1) % RADIO_STATIONS.length);
   }
@@ -353,10 +399,11 @@ export class SoundEngine {
       if (!track) return;
 
       const stepDur = 60 / track.bpm / 4; // 16th note
+      const totalSteps = track.totalSteps || 128;
       while (this._nextStepTime < this._ctx.currentTime + lookaheadSec) {
         this._scheduleStep(track, this._currentStep, this._nextStepTime, stepDur);
         this._nextStepTime += stepDur;
-        this._currentStep = (this._currentStep + 1) % 64;
+        this._currentStep = (this._currentStep + 1) % totalSteps;
       }
     }, intervalMs);
   }
@@ -369,170 +416,195 @@ export class SoundEngine {
   }
 
   _scheduleStep(track, step, time, stepDur) {
-    const bar = Math.floor(step / 16);
+    const bar = Math.floor(step / 16) % track.chords.length;
     const localStep = step % 16;
     const chord = track.chords[bar];
     const bassRoot = track.bassRoots[bar];
 
-    // Drums
-    if (track.drumKick[localStep]) this._playKick(time);
-    if (track.drumSnare[localStep]) this._playSnare(time);
-    if (track.drumHat[localStep]) this._playHat(time, localStep % 4 === 2 ? 0.08 : 0.045);
+    // Driving Eurobeat drums (with snare fill on final beat of bar 8)
+    if (track.drumKick[localStep]) this._playEuroKick(time);
+    const isBar8Fill = bar === track.chords.length - 1 && localStep >= 12;
+    if (track.drumSnare[localStep] || isBar8Fill) this._playClapSnare(time);
+    const hatType = track.drumHat[localStep];
+    if (hatType === 2) this._playOpenHat(time, true);
+    else if (hatType === 1) this._playOpenHat(time, false);
 
-    // Rolling octave synth bass
+    // Galloping 16th-note Eurobeat octave bass
     const bassOffset = track.bassPattern[localStep];
     if (bassOffset !== -1) {
-      this._playBass(midiToFreq(bassRoot + bassOffset), time, stepDur * 0.88);
+      this._playEuroBass(midiToFreq(bassRoot + bassOffset), time, stepDur * 0.86);
     }
 
-    // Lush chord stab / pad on bar downbeat (and mid-bar accent on breeze/turbo)
-    if (localStep === 0) {
-      this._playChordPad(chord, time, stepDur * 15.2, track.bpm < 120 ? 0.085 : 0.06);
+    // Punchy Eurobeat synth-brass chord stabs
+    if (track.stabPattern && track.stabPattern[localStep]) {
+      this._playEuroStab(chord, time, stepDur * 2.2);
     }
 
-    // Sparkling coastal arpeggio
+    // Crisp fast background arpeggio sparkle
     if (localStep % 2 === 0) {
       const arpIdx = track.arpOffsets[(localStep / 2) % track.arpOffsets.length];
       const note = chord[arpIdx] + 12;
-      this._playArp(midiToFreq(note), time, stepDur * 1.4);
+      this._playArp(midiToFreq(note), time, stepDur * 1.15);
     }
 
-    // Upbeat FM lead melody
+    // Iconic Initial D detuned Euro-brass lead riff
     for (const [leadStep, midi, durSteps] of track.lead) {
       if (leadStep === step) {
-        this._playFmLead(
-          midiToFreq(midi),
-          time,
-          stepDur * durSteps * 0.94,
-          track.leadType,
-          track.leadFmRatio,
-          track.leadFmDepth
-        );
+        this._playEuroBrass(midi, time, stepDur * durSteps * 0.94);
       }
     }
   }
 
-  _playKick(time) {
+  _playEuroKick(time) {
     const ctx = this._ctx;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(145, time);
-    osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+    osc.frequency.setValueAtTime(175, time);
+    osc.frequency.exponentialRampToValueAtTime(44, time + 0.075);
 
-    g.gain.setValueAtTime(0.46, time);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.19);
+    g.gain.setValueAtTime(0.56, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.155);
 
     osc.connect(g);
     g.connect(this._musicGain);
     osc.start(time);
-    osc.stop(time + 0.2);
+    osc.stop(time + 0.165);
+
+    // Tight high-frequency beater click for dance-floor punch
+    const click = ctx.createOscillator();
+    const cg = ctx.createGain();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(1400, time);
+    click.frequency.exponentialRampToValueAtTime(220, time + 0.014);
+    cg.gain.setValueAtTime(0.18, time);
+    cg.gain.exponentialRampToValueAtTime(0.001, time + 0.018);
+    click.connect(cg);
+    cg.connect(this._musicGain);
+    click.start(time);
+    click.stop(time + 0.02);
   }
 
-  _playSnare(time) {
+  _playClapSnare(time) {
     const ctx = this._ctx;
-    // Gated 80s white noise burst
-    const src = ctx.createBufferSource();
-    src.buffer = this._noiseBuffer;
+    // Layered triple micro-flam clap burst
+    const offsets = [0, 0.010, 0.020];
+    offsets.forEach((off, idx) => {
+      const src = ctx.createBufferSource();
+      src.buffer = this._noiseBuffer;
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1850;
-    filter.Q.value = 0.85;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1600;
+      filter.Q.value = 1.1;
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.28, time);
-    g.gain.setValueAtTime(0.22, time + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+      const g = ctx.createGain();
+      const peak = idx === 2 ? 0.24 : 0.13;
+      const tail = idx === 2 ? 0.13 : 0.025;
+      g.gain.setValueAtTime(peak, time + off);
+      g.gain.exponentialRampToValueAtTime(0.001, time + off + tail);
 
-    src.connect(filter);
-    filter.connect(g);
-    g.connect(this._musicGain);
-    src.start(time);
-    src.stop(time + 0.15);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(this._musicGain);
+      src.start(time + off);
+      src.stop(time + off + tail + 0.01);
+    });
 
-    // Body tone punch
+    // Snappy snare body tone
     const osc = ctx.createOscillator();
     const og = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(195, time);
-    osc.frequency.exponentialRampToValueAtTime(105, time + 0.07);
-    og.gain.setValueAtTime(0.18, time);
-    og.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+    osc.frequency.setValueAtTime(215, time);
+    osc.frequency.exponentialRampToValueAtTime(108, time + 0.06);
+    og.gain.setValueAtTime(0.22, time);
+    og.gain.exponentialRampToValueAtTime(0.001, time + 0.075);
     osc.connect(og);
     og.connect(this._musicGain);
     osc.start(time);
-    osc.stop(time + 0.09);
+    osc.stop(time + 0.085);
   }
 
-  _playHat(time, volume) {
+  _playOpenHat(time, isOpen) {
     const ctx = this._ctx;
     const src = ctx.createBufferSource();
     src.buffer = this._noiseBuffer;
 
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = 7200;
+    hp.frequency.value = isOpen ? 6800 : 8200;
 
+    const dur = isOpen ? 0.105 : 0.032;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(volume, time);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+    g.gain.setValueAtTime(isOpen ? 0.095 : 0.045, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
     src.connect(hp);
     hp.connect(g);
     g.connect(this._musicGain);
     src.start(time);
-    src.stop(time + 0.05);
+    src.stop(time + dur + 0.01);
   }
 
-  _playBass(freq, time, dur) {
+  _playEuroBass(freq, time, dur) {
     const ctx = this._ctx;
-    const osc = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
     const g = ctx.createGain();
 
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(freq, time);
+    const saw = ctx.createOscillator();
+    saw.type = 'sawtooth';
+    saw.frequency.setValueAtTime(freq, time);
+
+    const sub = ctx.createOscillator();
+    sub.type = 'square';
+    sub.frequency.setValueAtTime(freq * 0.5, time);
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.24;
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(freq * 6.5, time);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(180, freq * 1.8), time + dur);
-    filter.Q.value = 3.2;
+    filter.frequency.setValueAtTime(Math.min(4200, freq * 8.0), time);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(190, freq * 2.1), time + dur);
+    filter.Q.value = 2.8;
 
     g.gain.setValueAtTime(0.24, time);
     g.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
-    osc.connect(filter);
+    saw.connect(filter);
+    sub.connect(subGain);
+    subGain.connect(filter);
     filter.connect(g);
     g.connect(this._musicGain);
-    osc.start(time);
-    osc.stop(time + dur + 0.02);
+    saw.start(time);
+    sub.start(time);
+    saw.stop(time + dur + 0.02);
+    sub.stop(time + dur + 0.02);
   }
 
-  _playChordPad(midiNotes, time, dur, gainPerVoice) {
+  _playEuroStab(midiNotes, time, dur) {
     const ctx = this._ctx;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1600, time);
-    filter.frequency.exponentialRampToValueAtTime(950, time + dur);
+    filter.frequency.setValueAtTime(3800, time);
+    filter.frequency.exponentialRampToValueAtTime(1400, time + dur);
+    filter.Q.value = 1.8;
     filter.connect(this._musicGain);
 
     for (const midi of midiNotes) {
+      const f = midiToFreq(midi + 12);
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(midiToFreq(midi), time);
-      osc.detune.value = (Math.random() - 0.5) * 10;
+      osc.frequency.setValueAtTime(f, time);
+      osc.detune.value = (midi % 2 === 0 ? -5 : 5);
 
       g.gain.setValueAtTime(0.001, time);
-      g.gain.linearRampToValueAtTime(gainPerVoice, time + 0.04);
-      g.gain.setValueAtTime(gainPerVoice * 0.72, time + dur * 0.65);
+      g.gain.linearRampToValueAtTime(0.055, time + 0.006);
       g.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
       osc.connect(g);
       g.connect(filter);
       osc.start(time);
-      osc.stop(time + dur + 0.04);
+      osc.stop(time + dur + 0.02);
     }
   }
 
@@ -544,7 +616,7 @@ export class SoundEngine {
     osc.frequency.setValueAtTime(freq, time);
 
     g.gain.setValueAtTime(0.001, time);
-    g.gain.linearRampToValueAtTime(0.075, time + 0.008);
+    g.gain.linearRampToValueAtTime(0.048, time + 0.005);
     g.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
     osc.connect(g);
@@ -553,42 +625,38 @@ export class SoundEngine {
     osc.stop(time + dur + 0.02);
   }
 
-  _playFmLead(freq, time, dur, carrierType, fmRatio, fmDepth) {
+  _playEuroBrass(midi, time, dur) {
     const ctx = this._ctx;
-    const carrier = ctx.createOscillator();
-    const mod = ctx.createOscillator();
-    const modGain = ctx.createGain();
+    const baseFreq = midiToFreq(midi);
+
     const filter = ctx.createBiquadFilter();
-    const out = ctx.createGain();
-
-    carrier.type = carrierType;
-    carrier.frequency.setValueAtTime(freq, time);
-
-    mod.type = 'sine';
-    mod.frequency.setValueAtTime(freq * fmRatio, time);
-
-    modGain.gain.setValueAtTime(fmDepth * 1.4, time);
-    modGain.gain.exponentialRampToValueAtTime(Math.max(12, fmDepth * 0.25), time + dur * 0.55);
-
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(3400, time);
-    filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(1400, time);
+    filter.frequency.linearRampToValueAtTime(6400, time + 0.022);
+    filter.frequency.exponentialRampToValueAtTime(3400, time + Math.max(0.05, dur));
+    filter.Q.value = 1.9;
 
+    const out = ctx.createGain();
     out.gain.setValueAtTime(0.001, time);
-    out.gain.linearRampToValueAtTime(carrierType === 'sawtooth' ? 0.14 : 0.19, time + 0.015);
-    out.gain.setValueAtTime(carrierType === 'sawtooth' ? 0.1 : 0.14, time + dur * 0.72);
-    out.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.04);
+    out.gain.linearRampToValueAtTime(0.11, time + 0.008);
+    out.gain.setValueAtTime(0.088, time + dur * 0.72);
+    out.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.035);
 
-    mod.connect(modGain);
-    modGain.connect(carrier.frequency);
-    carrier.connect(filter);
     filter.connect(out);
     out.connect(this._musicGain);
 
-    mod.start(time);
-    carrier.start(time);
-    mod.stop(time + dur + 0.06);
-    carrier.stop(time + dur + 0.06);
+    // Trio of detuned sawtooth oscillators (-9 / 0 / +9 cents) with snappy +16Hz brass pitch punch
+    const detunes = [-9, 0, 9];
+    for (const dtCents of detunes) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.detune.value = dtCents;
+      osc.frequency.setValueAtTime(baseFreq + 16, time);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq, time + 0.018);
+      osc.connect(filter);
+      osc.start(time);
+      osc.stop(time + dur + 0.05);
+    }
   }
 
   _playGearBlip(now, isUpshift = true) {

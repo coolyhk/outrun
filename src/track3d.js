@@ -198,6 +198,8 @@ function createStageProfile(biomeId, stageIndex, isFinal) {
   push(160, 0, 0);
 
   // Rhythmic OutRun sweeping corners & rolling rollercoaster hills
+  const biome = BIOMES[biomeId];
+  const isCoastal = Boolean(biome && biome.coastal);
   const maxBody = isFinal ? FINISH_LOCAL_S - 120 : FORK_WIDEN_START - 40;
   let curLen = 160;
   let lastDir = rng() < 0.5 ? 1 : -1;
@@ -209,19 +211,21 @@ function createStageProfile(biomeId, stageIndex, isFinal) {
     if (r < 0.34) {
       // Long sweeping coastal corner
       const l = 180 + Math.floor(rng() * 80);
-      push(l, dir * (0.0044 + rng() * 0.0032), (rng() - 0.5) * 0.08);
+      const sl = isCoastal ? (rng() * 0.042) : (rng() - 0.5) * 0.08;
+      push(l, dir * (0.0044 + rng() * 0.0032), sl);
       curLen += l;
     } else if (r < 0.64) {
-      // Exhilarating S-curve + crest combo
+      // Exhilarating S-curve + crest combo (returns cleanly back down on coastal stages)
       const l1 = 130 + Math.floor(rng() * 35);
       const l2 = 130 + Math.floor(rng() * 35);
-      push(l1, dir * 0.0062, 0.068);
-      push(l2, -dir * 0.0060, -0.068);
+      push(l1, dir * 0.0062, isCoastal ? 0.056 : 0.068);
+      push(l2, -dir * 0.0060, isCoastal ? -0.056 : -0.068);
       curLen += l1 + l2;
     } else {
       // Fast hill straight / gentle bend
       const l = 150 + Math.floor(rng() * 50);
-      push(l, dir * 0.0022, (rng() < 0.5 ? 1 : -1) * 0.062);
+      const sl = isCoastal ? (rng() < 0.5 ? 1 : -1) * 0.045 : (rng() < 0.5 ? 1 : -1) * 0.062;
+      push(l, dir * 0.0022, sl);
       curLen += l;
     }
   }
@@ -274,6 +278,8 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
   const count = Math.round(STAGE_LEN / STEP); // 500 segments -> 501 nodes
 
   const nodes = [];
+  const seaBaseY = startPose.y;
+  const seaLevel = biome.coastal ? seaBaseY - 2.4 : startPose.y - 40;
   let x = startPose.x;
   let y = startPose.y;
   let z = startPose.z;
@@ -281,7 +287,14 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
 
   for (let i = 0; i <= count; i++) {
     const localS = i * STEP;
-    const { curvature, slope } = profile(localS);
+    const { curvature, slope: rawSlope } = profile(localS);
+    // Guarantee coastal road never dips below seaBaseY (and stays capped under +10m scenic overlook)
+    let slope = rawSlope;
+    if (biome.coastal && i < count) {
+      const nextY = y + rawSlope * STEP;
+      if (nextY < seaBaseY) slope = (seaBaseY - y) / STEP;
+      else if (nextY > seaBaseY + 10.0) slope = (seaBaseY + 10.0 - y) / STEP;
+    }
     const bank = clamp(-curvature * 8.5, -0.085, 0.085);
 
     // Widen smoothly before split on non-final stages
@@ -320,6 +333,7 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
       x += fx * STEP;
       z += fz * STEP;
       y += slope * STEP;
+      if (biome.coastal) y = Math.max(seaBaseY, y);
       yaw += curvature * STEP;
     }
   }
@@ -361,6 +375,7 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
     biome,
     stageIndex,
     isFinal,
+    seaLevel,
     startGlobalS,
     endGlobalS: startGlobalS + STAGE_LEN,
     nodes,
@@ -746,7 +761,7 @@ export function buildStageGroup(THREE, stageData, textures) {
   const addTerrain = (nodes, side, isBranchOuter = false) => {
     const isBeachRight = side > 0 && biome.coastal;
     const mat = isBeachRight ? sandMat : hillMat;
-    const stops = isBeachRight ? [4.45, 16, 48] : [4.45, 10, 44, 118, 250];
+    const stops = isBeachRight ? [4.45, 16, 52] : [4.45, 10, 44, 118, 250];
 
     for (let st = 0; st < stops.length - 1; st++) {
       const oA = stops[st];
@@ -767,10 +782,13 @@ export function buildStageGroup(THREE, stageData, textures) {
           if (distOut <= 0.5) return 0;
           const bRamp = boundaryHillScale(nd);
           if (isBeachRight) {
-            return -Math.min(2.6, (distOut / 44) * 2.8) * (0.25 + 0.75 * bRamp);
+            // Slope smoothly from road shoulder (nd.y) down to seafloor beneath absolute stageData.seaLevel
+            const frac = clamp(distOut / (52 - 4.45), 0, 1);
+            const targetWorldY = stageData.seaLevel - 1.4;
+            return (targetWorldY - nd.y) * Math.pow(frac, 0.85);
           }
           const wave = 0.55 + 0.45 * Math.sin(nd.s * 0.014 + (side < 0 ? 0 : 2.1));
-          return Math.pow(distOut / 120, 1.32) * 38 * biome.hillAmp * wave * bRamp;
+          return Math.max(0, Math.pow(distOut / 120, 1.32) * 38 * biome.hillAmp * wave * bRamp);
         },
         null,
         true
@@ -788,7 +806,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     addTerrain(stageData.rightBranch, 1, true);
   }
 
-  // Continuous 3D metallic guardrail ribbons along outer highway shoulder
+  // Continuous solid 3D metallic W-beam guardrails along outer highway shoulder
   const addGuardrail = (nodes, side, isBranchOuter = false) => {
     const railGeo = buildRibbonGeo(
       THREE,
@@ -796,17 +814,40 @@ export function buildStageGroup(THREE, stageData, textures) {
       (nd) => {
         const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
         const off = side * (hw + 4.25);
-        return side < 0 ? [off - 0.16, off + 0.16] : [off - 0.16, off + 0.16];
+        return [off - 0.14, off + 0.14];
       },
-      0.78,
+      0.84,
       () => [0, 1],
       10.0
     );
-    const railMesh = new THREE.Mesh(railGeo, railMat);
-    railMesh.castShadow = false;
-    group.add(railMesh);
+    group.add(new THREE.Mesh(railGeo, railMat));
 
-    // Side vertical strip thickness so beam catches sunlight from behind
+    // Vertical W-beam face so guardrail reads as a solid metallic highway barrier from chase camera
+    const faceMat = new THREE.MeshStandardMaterial({
+      color: 0xc8d4e0,
+      metalness: 0.72,
+      roughness: 0.32,
+      side: THREE.DoubleSide,
+    });
+    const beamFaceGeo = buildRibbonGeo(
+      THREE,
+      nodes,
+      (nd) => {
+        const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+        const off = side * (hw + 4.18);
+        return side < 0 ? [off - 0.01, off + 0.01] : [off - 0.01, off + 0.01];
+      },
+      0.84,
+      () => [0, 1],
+      10.0,
+      (d, nd) => {
+        const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+        const off = side * (hw + 4.18);
+        return d < off ? -0.32 : 0;
+      }
+    );
+    group.add(new THREE.Mesh(beamFaceGeo, faceMat));
+
     const postGeo = new THREE.BoxGeometry(0.18, 0.92, 0.18);
     const postNodes = [];
     for (let i = 0; i < nodes.length; i += 3) {
@@ -882,17 +923,17 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, -(nd.halfWidth + 24 + rng() * 20), createPalmTree(THREE, false, 1.15 + rng() * 0.4), 1.4, rng() * Math.PI);
       }
       if (i % 8 === 1 && rng() < 0.65) {
-        placeOn(nd, nd.halfWidth + 8.5 + rng() * 8, createPalmTree(THREE, false, 0.85 + rng() * 0.35), -0.3, Math.PI + (rng() - 0.5) * 0.6);
+        placeOn(nd, nd.halfWidth + 8.5 + rng() * 8, createPalmTree(THREE, false, 0.85 + rng() * 0.35), lerp(0, stageData.seaLevel - nd.y, 0.14), Math.PI + (rng() - 0.5) * 0.6);
       }
       if (i % 13 === 5 && ls < FORK_WIDEN_START - 40) {
-        placeOn(nd, nd.halfWidth + 14 + rng() * 12, createBeachUmbrella(THREE, rng() < 0.5 ? 0xf24b4b : 0x17a2c4), -0.9);
+        placeOn(nd, nd.halfWidth + 14 + rng() * 12, createBeachUmbrella(THREE, rng() < 0.5 ? 0xf24b4b : 0x17a2c4), lerp(0, stageData.seaLevel - nd.y, 0.32));
       }
       if (i % 28 === 12) {
-        placeOn(nd, nd.halfWidth + 68 + rng() * 38, createSailboat(THREE), -2.2, Math.PI * 0.4 + rng() * 0.4);
+        placeOn(nd, nd.halfWidth + 68 + rng() * 38, createSailboat(THREE), stageData.seaLevel - nd.y, Math.PI * 0.4 + rng() * 0.4);
       }
       if (i === 130 || i === 310) {
         const lh = createLighthouse(THREE, textures);
-        placeOn(nd, nd.halfWidth + 32, lh, -1.5);
+        placeOn(nd, nd.halfWidth + 32, lh, stageData.seaLevel - nd.y);
         if (lh.userData.beamGroup) animated.push(lh.userData.beamGroup);
       }
     } else if (biome.id === 'canyon') {
@@ -916,10 +957,10 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, -(nd.halfWidth + 5.4), createStreetLamp(THREE, textures, -1, false));
       }
       if (i % 12 === 4) {
-        placeOn(nd, nd.halfWidth + 14 + rng() * 12, createBeachUmbrella(THREE, rng() < 0.5 ? 0xf25c54 : 0x21c6be), -0.9);
+        placeOn(nd, nd.halfWidth + 14 + rng() * 12, createBeachUmbrella(THREE, rng() < 0.5 ? 0xf25c54 : 0x21c6be), lerp(0, stageData.seaLevel - nd.y, 0.32));
       }
       if (i % 26 === 14) {
-        placeOn(nd, nd.halfWidth + 68 + rng() * 32, createSailboat(THREE), -2.2, Math.PI * 0.42);
+        placeOn(nd, nd.halfWidth + 68 + rng() * 32, createSailboat(THREE), stageData.seaLevel - nd.y, Math.PI * 0.42);
       }
     } else if (biome.id === 'alpine') {
       if (i % 5 === 0) {

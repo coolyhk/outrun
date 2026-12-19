@@ -82,15 +82,16 @@ export function createPlayerCar(THREE, textures) {
   // Soft ground contact shadow staying flat on road plane
   group.add(createContactShadow(THREE, textures, 2.7, 5.15, 0.74));
 
-  // Signature Rosso Corsa clearcoat paint
+  // Signature Rosso Corsa clearcoat paint (low metalness & envMapIntensity so blue sky never tints it mauve)
   const paintMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdc1420,
-    metalness: 0.32,
-    roughness: 0.16,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-    emissive: 0x180000,
-    emissiveIntensity: 0.15,
+    color: 0xee1618,
+    metalness: 0.12,
+    roughness: 0.20,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 0.42,
+    emissive: 0x260200,
+    emissiveIntensity: 0.22,
   });
 
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.72, metalness: 0.2 });
@@ -487,14 +488,16 @@ export function createPlayerCar(THREE, textures) {
     const spinDelta = -(speed / wheelRadius) * dt;
     for (const w of wheels) w.rotation.x += spinDelta;
 
-    // Physical front-wheel steer angle + cockpit steering wheel turn
-    const targetFrontYaw = -steer * 0.42;
-    frontLeftPivot.rotation.y = targetFrontYaw;
-    frontRightPivot.rotation.y = targetFrontYaw;
-    steeringWheel.rotation.z = -steer * 1.15;
+    // Physical front-wheel steer angle (visibly counter-steers into OutRun 2006 powerslide!) + cockpit steering wheel turn
+    const targetFrontYaw = drifting
+      ? driftDir * 0.52 - steer * 0.10
+      : -steer * 0.42;
+    frontLeftPivot.rotation.y += (targetFrontYaw - frontLeftPivot.rotation.y) * Math.min(1, dt * 14);
+    frontRightPivot.rotation.y += (targetFrontYaw - frontRightPivot.rotation.y) * Math.min(1, dt * 14);
+    steeringWheel.rotation.z = drifting ? driftDir * 0.9 - steer * 0.4 : -steer * 1.15;
 
     // Dynamic chassis suspension roll & pitch
-    const rollTarget = steer * 0.055 + (drifting ? driftDir * 0.042 : 0);
+    const rollTarget = steer * 0.055 + (drifting ? driftDir * 0.088 : 0);
     const pitchTarget = (braking ? -0.042 : accelFactor * 0.024) + pitch * 0.14;
     chassisGroup.rotation.z += (rollTarget - chassisGroup.rotation.z) * Math.min(1, dt * 10);
     chassisGroup.rotation.x += (pitchTarget - chassisGroup.rotation.x) * Math.min(1, dt * 9);
