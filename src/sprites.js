@@ -33,6 +33,8 @@ export const SPRITE_KEYS = {
   NEON_PALM_R: 'neon_palm_r',
   NEON_SIGN: 'neon_sign',
   MILEPOST: 'milepost',
+  SAILBOAT: 'sailboat',
+  LIGHTHOUSE: 'lighthouse',
 
   // Traffic cars
   CAR_CONVERTIBLE: 'car_convertible',
@@ -1318,6 +1320,392 @@ function drawMilepost(ctx, w, h) {
   ctx.fillRect(cx - 4, 22, 4, 10);
 }
 
+function drawSailboat(ctx, w, h) {
+  const cx = w * 0.52;
+  const waterY = h - 30;
+
+  // Turquoise water pool & gentle wake shimmer
+  const waterG = ctx.createRadialGradient(cx - 4, waterY + 4, 10, cx, waterY + 6, 72);
+  waterG.addColorStop(0, 'rgba(34, 211, 238, 0.72)');
+  waterG.addColorStop(0.55, 'rgba(6, 148, 162, 0.56)');
+  waterG.addColorStop(1, 'rgba(0, 108, 130, 0)');
+  ctx.save();
+  ctx.translate(cx, waterY + 6);
+  ctx.scale(1, 0.28);
+  ctx.beginPath();
+  ctx.arc(0, 0, 72, 0, Math.PI * 2);
+  ctx.fillStyle = waterG;
+  ctx.fill();
+  ctx.restore();
+
+  // Dark teal reflection stripe under hull
+  ctx.beginPath();
+  ctx.moveTo(cx - 44, waterY + 3);
+  ctx.quadraticCurveTo(cx + 2, waterY + 13, cx + 52, waterY + 1);
+  ctx.lineTo(cx + 46, waterY + 11);
+  ctx.quadraticCurveTo(cx + 4, waterY + 19, cx - 38, waterY + 9);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(4, 58, 74, 0.55)';
+  ctx.fill();
+
+  // Wake shimmer ribbons
+  ctx.strokeStyle = 'rgba(224, 252, 255, 0.85)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, waterY + 2);
+  ctx.quadraticCurveTo(cx - 26, waterY + 9, cx + 4, waterY + 4);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(180, 246, 255, 0.65)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 64, waterY + 8);
+  ctx.quadraticCurveTo(cx - 32, waterY + 14, cx - 4, waterY + 10);
+  ctx.moveTo(cx + 12, waterY + 7);
+  ctx.quadraticCurveTo(cx + 36, waterY + 11, cx + 60, waterY + 5);
+  ctx.stroke();
+
+  // Wire rigging stays
+  const mastX = cx - 4;
+  const mastTop = 20;
+  const deckY = waterY - 16;
+  ctx.strokeStyle = 'rgba(210, 232, 245, 0.72)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(mastX, mastTop + 6);
+  ctx.lineTo(cx + 50, deckY + 2);
+  ctx.moveTo(mastX, mastTop + 10);
+  ctx.lineTo(cx - 46, deckY + 3);
+  ctx.stroke();
+
+  // Billowing triangular mainsail (aft / left of mast)
+  ctx.beginPath();
+  ctx.moveTo(mastX - 1, mastTop + 4);
+  ctx.quadraticCurveTo(cx - 42, 74, cx - 52, deckY - 14);
+  ctx.quadraticCurveTo(cx - 24, deckY - 8, mastX - 1, deckY - 12);
+  ctx.closePath();
+  const mainSailG = ctx.createLinearGradient(cx - 52, mastTop, mastX, deckY);
+  mainSailG.addColorStop(0, '#ffffff');
+  mainSailG.addColorStop(0.55, '#f0f7ff');
+  mainSailG.addColorStop(1, '#cde6f7');
+  ctx.fillStyle = mainSailG;
+  ctx.fill();
+  ctx.strokeStyle = '#9ac6e3';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // Subtle curved sail battens / sunlit creases
+  ctx.strokeStyle = 'rgba(130, 178, 212, 0.45)';
+  ctx.lineWidth = 1.2;
+  for (const frac of [0.34, 0.58, 0.8]) {
+    const by = mastTop + 8 + (deckY - 22 - mastTop) * frac;
+    ctx.beginPath();
+    ctx.moveTo(mastX - 2, by);
+    ctx.quadraticCurveTo(cx - 16 - frac * 16, by + 3, cx - 10 - frac * 38, by - 2);
+    ctx.stroke();
+  }
+
+  // Billowing triangular jib sail (forward / right of mast)
+  ctx.beginPath();
+  ctx.moveTo(mastX + 2, mastTop + 14);
+  ctx.quadraticCurveTo(cx + 30, 82, cx + 48, deckY - 6);
+  ctx.quadraticCurveTo(cx + 22, deckY - 11, mastX + 2, deckY - 8);
+  ctx.closePath();
+  const jibG = ctx.createLinearGradient(mastX, mastTop + 14, cx + 48, deckY);
+  jibG.addColorStop(0, '#fffdf5');
+  jibG.addColorStop(0.5, '#e8f5ff');
+  jibG.addColorStop(1, '#b5dcf5');
+  ctx.fillStyle = jibG;
+  ctx.fill();
+  ctx.strokeStyle = '#8cc2e6';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // Sunlit rim along leading edge of jib
+  ctx.strokeStyle = 'rgba(255, 252, 232, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(mastX + 2, mastTop + 14);
+  ctx.quadraticCurveTo(cx + 30, 82, cx + 48, deckY - 6);
+  ctx.stroke();
+
+  // Horizontal boom & mast pole
+  const mastG = ctx.createLinearGradient(mastX - 2.5, 0, mastX + 2.5, 0);
+  mastG.addColorStop(0, '#64748b');
+  mastG.addColorStop(0.5, '#f8fafc');
+  mastG.addColorStop(1, '#475569');
+  ctx.fillStyle = mastG;
+  ctx.fillRect(mastX - 2, mastTop, 4, deckY - mastTop + 2);
+  ctx.fillRect(cx - 53, deckY - 14, 52, 3.6);
+
+  // Masthead coral pennant fluttering right
+  ctx.beginPath();
+  ctx.moveTo(mastX + 1, mastTop + 1);
+  ctx.quadraticCurveTo(mastX + 13, mastTop - 2, mastX + 23, mastTop + 4);
+  ctx.lineTo(mastX + 1, mastTop + 8);
+  ctx.closePath();
+  ctx.fillStyle = '#ff4d6d';
+  ctx.fill();
+
+  // Sleek coastal yacht hull
+  ctx.beginPath();
+  ctx.moveTo(cx - 48, deckY + 2);
+  ctx.quadraticCurveTo(cx + 4, deckY - 3, cx + 56, deckY - 3);
+  ctx.quadraticCurveTo(cx + 50, waterY - 1, cx + 38, waterY + 2);
+  ctx.lineTo(cx - 38, waterY + 2);
+  ctx.quadraticCurveTo(cx - 45, waterY - 4, cx - 48, deckY + 2);
+  ctx.closePath();
+  const hullG = ctx.createLinearGradient(0, deckY - 3, 0, waterY + 2);
+  hullG.addColorStop(0, '#ffffff');
+  hullG.addColorStop(0.45, '#e8f1f8');
+  hullG.addColorStop(0.72, '#0c4a6e');
+  hullG.addColorStop(1, '#082f49');
+  ctx.fillStyle = hullG;
+  ctx.fill();
+
+  // Coral accent sheerline stripe along hull
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = '#ff5a5f';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 50, deckY + 5);
+  ctx.quadraticCurveTo(cx + 4, deckY + 2, cx + 56, deckY + 1);
+  ctx.stroke();
+
+  // Glossy sunlit white highlight along gunwale
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(cx - 46, deckY + 2);
+  ctx.quadraticCurveTo(cx + 4, deckY - 2, cx + 53, deckY - 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Cabin coachroof bump on deck
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, deckY);
+  ctx.quadraticCurveTo(cx - 12, deckY - 8, cx + 12, deckY - 7);
+  ctx.lineTo(cx + 22, deckY - 1);
+  ctx.closePath();
+  ctx.fillStyle = '#f8fbff';
+  ctx.fill();
+  ctx.fillStyle = '#1e3a5f';
+  ctx.fillRect(cx - 8, deckY - 4.5, 16, 2.5);
+}
+
+function drawLighthouse(ctx, w, h) {
+  const cx = w * 0.5;
+  const baseY = h - 14;
+
+  // Ground contact shadow under headland
+  drawGroundShadow(ctx, cx, baseY + 2, 62, 11, 0.36);
+
+  // Rocky coastal headland base
+  ctx.beginPath();
+  ctx.moveTo(12, baseY + 2);
+  ctx.lineTo(22, baseY - 24);
+  ctx.lineTo(42, baseY - 42);
+  ctx.lineTo(64, baseY - 46);
+  ctx.lineTo(94, baseY - 44);
+  ctx.lineTo(118, baseY - 30);
+  ctx.lineTo(136, baseY + 2);
+  ctx.closePath();
+  const rockG = ctx.createLinearGradient(16, baseY - 46, 134, baseY);
+  rockG.addColorStop(0, '#334155');
+  rockG.addColorStop(0.45, '#64748b');
+  rockG.addColorStop(0.8, '#94a3b8');
+  rockG.addColorStop(1, '#475569');
+  ctx.fillStyle = rockG;
+  ctx.fill();
+
+  // Sunlit rock facets & deep crevices
+  ctx.beginPath();
+  ctx.moveTo(78, baseY - 44);
+  ctx.lineTo(94, baseY - 44);
+  ctx.lineTo(118, baseY - 30);
+  ctx.lineTo(136, baseY + 2);
+  ctx.lineTo(96, baseY + 2);
+  ctx.lineTo(86, baseY - 24);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255, 240, 214, 0.28)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(12, baseY + 2);
+  ctx.lineTo(22, baseY - 24);
+  ctx.lineTo(42, baseY - 42);
+  ctx.lineTo(50, baseY - 22);
+  ctx.lineTo(42, baseY + 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+  ctx.fill();
+
+  // Coastal grass tufts on headland ledge
+  for (const [gx, gy, rx] of [
+    [38, baseY - 36, 10],
+    [108, baseY - 32, 11],
+    [56, baseY - 42, 12],
+  ]) {
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, rx, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#3f9d5a';
+    ctx.fill();
+  }
+
+  // Tapered cylindrical tower with white-and-coral horizontal bands
+  const towerBottom = baseY - 40;
+  const towerTop = 76;
+  const halfWBot = 30;
+  const halfWTop = 18;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - halfWBot, towerBottom);
+  ctx.lineTo(cx - halfWTop, towerTop);
+  ctx.lineTo(cx + halfWTop, towerTop);
+  ctx.lineTo(cx + halfWBot, towerBottom);
+  ctx.closePath();
+  ctx.clip();
+
+  const stripes = 5;
+  const totalH = towerBottom - towerTop;
+  const stripeH = totalH / stripes;
+  for (let i = 0; i < stripes; i++) {
+    const sy = towerTop + i * stripeH;
+    const isCoral = i % 2 === 0;
+    const sg = ctx.createLinearGradient(cx - halfWBot, 0, cx + halfWBot, 0);
+    if (isCoral) {
+      sg.addColorStop(0, '#8f1f30');
+      sg.addColorStop(0.32, '#e63950');
+      sg.addColorStop(0.72, '#ff6b6b');
+      sg.addColorStop(1, '#c42b40');
+    } else {
+      sg.addColorStop(0, '#94a3b8');
+      sg.addColorStop(0.32, '#eef2f6');
+      sg.addColorStop(0.74, '#fffdf7');
+      sg.addColorStop(1, '#cbd5e1');
+    }
+    ctx.fillStyle = sg;
+    ctx.fillRect(cx - halfWBot - 4, sy - 1, (halfWBot + 4) * 2, stripeH + 2);
+  }
+  ctx.restore();
+
+  // Arched wooden entry door & stacked tower windows
+  roundRect(ctx, cx - 7, towerBottom - 20, 14, 20, 6);
+  ctx.fillStyle = '#3b2416';
+  ctx.fill();
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(cx + 3, towerBottom - 10, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (const wy of [162, 134, 106]) {
+    roundRect(ctx, cx - 4, wy - 6, 8, 12, 3);
+    ctx.fillStyle = '#1e293b';
+    ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(cx - 2, wy - 3.5, 4, 3);
+  }
+
+  // Flared stone gallery corbel deck
+  const galleryY = towerTop;
+  const deckG = ctx.createLinearGradient(cx - 27, 0, cx + 27, 0);
+  deckG.addColorStop(0, '#334155');
+  deckG.addColorStop(0.5, '#cbd5e1');
+  deckG.addColorStop(1, '#475569');
+  ctx.beginPath();
+  ctx.moveTo(cx - 20, galleryY + 4);
+  ctx.lineTo(cx - 27, galleryY - 4);
+  ctx.lineTo(cx + 27, galleryY - 4);
+  ctx.lineTo(cx + 20, galleryY + 4);
+  ctx.closePath();
+  ctx.fillStyle = deckG;
+  ctx.fill();
+
+  // Golden balcony rail
+  const railTop = galleryY - 14;
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 26, railTop);
+  ctx.lineTo(cx + 26, railTop);
+  ctx.stroke();
+  ctx.strokeStyle = '#d4921e';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 26, railTop + 5);
+  ctx.lineTo(cx + 26, railTop + 5);
+  for (let rx = -24; rx <= 24; rx += 8) {
+    ctx.moveTo(cx + rx, railTop);
+    ctx.lineTo(cx + rx, galleryY - 4);
+  }
+  ctx.stroke();
+
+  // Soft beacon light glow behind lantern glass dome
+  const lanternY = galleryY - 29;
+  const beaconGlow = ctx.createRadialGradient(cx, lanternY + 11, 2, cx, lanternY + 11, 34);
+  beaconGlow.addColorStop(0, 'rgba(255, 252, 200, 0.85)');
+  beaconGlow.addColorStop(0.42, 'rgba(255, 214, 102, 0.34)');
+  beaconGlow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+  ctx.beginPath();
+  ctx.arc(cx, lanternY + 11, 34, 0, Math.PI * 2);
+  ctx.fillStyle = beaconGlow;
+  ctx.fill();
+
+  // Lantern glass dome chamber
+  roundRect(ctx, cx - 15, lanternY, 30, 26, 4);
+  const glassG = ctx.createLinearGradient(cx - 15, lanternY, cx + 15, lanternY + 26);
+  glassG.addColorStop(0, '#90e0ef');
+  glassG.addColorStop(0.45, '#fffbeb');
+  glassG.addColorStop(0.75, '#fef08a');
+  glassG.addColorStop(1, '#38bdf8');
+  ctx.fillStyle = glassG;
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Lantern muntin bars
+  ctx.beginPath();
+  ctx.moveTo(cx - 6, lanternY);
+  ctx.lineTo(cx - 6, lanternY + 26);
+  ctx.moveTo(cx + 6, lanternY);
+  ctx.lineTo(cx + 6, lanternY + 26);
+  ctx.stroke();
+
+  // Warm central Fresnel lens core
+  ctx.beginPath();
+  ctx.ellipse(cx, lanternY + 13, 6.5, 8.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#fffef0';
+  ctx.fill();
+
+  // Coral-red cupola dome roof + golden finial
+  ctx.beginPath();
+  ctx.moveTo(cx - 18, lanternY + 1);
+  ctx.quadraticCurveTo(cx - 15, lanternY - 19, cx, lanternY - 21);
+  ctx.quadraticCurveTo(cx + 15, lanternY - 19, cx + 18, lanternY + 1);
+  ctx.closePath();
+  const domeG = ctx.createLinearGradient(cx - 18, 0, cx + 18, 0);
+  domeG.addColorStop(0, '#8f1f30');
+  domeG.addColorStop(0.45, '#e63950');
+  domeG.addColorStop(0.8, '#ff7582');
+  domeG.addColorStop(1, '#a62135');
+  ctx.fillStyle = domeG;
+  ctx.fill();
+
+  // Golden ball finial & lightning spire
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(cx, lanternY - 24, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#d4921e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, lanternY - 27);
+  ctx.lineTo(cx, lanternY - 35);
+  ctx.stroke();
+}
+
 // ============================================================================
 // TRAFFIC CARS (Rear 3/4 / straight-back high-detail arcade art)
 // ============================================================================
@@ -1671,6 +2059,7 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
     wheelPhase = 0,
     damageFlash = 0,
     speedRatio = 0,
+    slipstream = 0,
     time = 0,
   } = state;
 
@@ -1678,18 +2067,34 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  // Subtle uphill/downhill perspective tilt & body roll from steering/drift
+  // Dramatic OutRun 2006 uphill/downhill tilt, body roll & powerslide yaw kickout
   const clampedSteer = Math.max(-1, Math.min(1, steer));
-  const driftYaw = drifting ? (driftDir || Math.sign(clampedSteer) || 1) * 0.085 : clampedSteer * 0.035;
-  const bodyRoll = -clampedSteer * 0.045;
+  const effectiveDriftDir = driftDir || Math.sign(clampedSteer) || 1;
+  const driftYaw = drifting ? effectiveDriftDir * 0.14 : clampedSteer * 0.04;
+  const bodyRoll = -clampedSteer * 0.048;
   const pitchOffset = Math.max(-1, Math.min(1, pitch)) * 10;
-  const bodyOffsetX = clampedSteer * 5 + (drifting ? driftDir * 6 : 0);
+  const bodyOffsetX = clampedSteer * 5 + (drifting ? effectiveDriftDir * 6 : 0);
 
   // Ground contact shadow (stays flat on road plane)
-  drawGroundShadow(ctx, 0, -2, 106, 15, 0.56);
+  drawGroundShadow(ctx, bodyOffsetX * 0.25, -2, 110, 15, 0.56);
 
   // Wide rear tires (bottom of tires touch y = 0)
-  const tireShift = clampedSteer * 2;
+  const tireShift = clampedSteer * 2 + (drifting ? effectiveDriftDir * 5 : 0);
+  const leftTireX = -91 + tireShift * 0.4;
+  const rightTireX = 57 + tireShift * 0.4;
+
+  // Crisp dark oval contact patches directly beneath left & right rear tires
+  for (const tx of [leftTireX + 17, rightTireX + 17]) {
+    ctx.save();
+    ctx.translate(tx, -1);
+    ctx.scale(1, 0.26);
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(5, 8, 14, 0.78)';
+    ctx.fill();
+    ctx.restore();
+  }
+
   const drawRearTire = (tx) => {
     const tw = 34;
     const th = 31;
@@ -1720,13 +2125,17 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
     ctx.restore();
   };
 
-  drawRearTire(-91 + tireShift * 0.4);
-  drawRearTire(57 + tireShift * 0.4);
+  drawRearTire(leftTireX);
+  drawRearTire(rightTireX);
 
-  // Apply dynamic suspension transform to chassis
+  // Apply dynamic suspension & powerslide yaw transform to chassis
   ctx.save();
   ctx.translate(bodyOffsetX, -14 + pitchOffset * 0.15);
-  ctx.rotate(bodyRoll + driftYaw * 0.35);
+  ctx.rotate(bodyRoll + driftYaw * 0.55);
+  if (drifting) {
+    // Subtle perspective shear reinforces 3D rear tail kickout
+    ctx.transform(1, 0, driftYaw * 0.24, 1, 0, 0);
+  }
 
   const deckLift = -pitchOffset * 0.35;
 
@@ -1765,19 +2174,30 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
     ctx.fill();
   }
 
-  // Boost twin blue-gold exhaust flames
+  // Boost twin blue-gold exhaust flames (flickering dynamically via state.time)
   if (boosting) {
-    const flick = 0.85 + Math.sin((time || 0) * 55) * 0.22;
-    for (const ex of [-52, 52]) {
-      const fl = 38 * flick;
+    const tNow = time || 0;
+    const exhaustPairs = [
+      { ex: -52, phase: 0 },
+      { ex: 52, phase: 1.7 },
+    ];
+    for (const { ex, phase } of exhaustPairs) {
+      const flick = 0.84 + Math.sin(tNow * 56 + phase) * 0.18 + Math.cos(tNow * 89 + phase) * 0.1;
+      const fl = 42 * flick;
       const fg = ctx.createRadialGradient(ex, 8, 2, ex, 12, fl);
       fg.addColorStop(0, '#ffffff');
       fg.addColorStop(0.28, '#ffe066');
       fg.addColorStop(0.62, '#00e5ff');
       fg.addColorStop(1, 'rgba(0, 110, 255, 0)');
       ctx.beginPath();
-      ctx.ellipse(ex, 10 + fl * 0.22, 13 * flick, fl * 0.55, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, 10 + fl * 0.24, 13.5 * flick, fl * 0.58, 0, 0, Math.PI * 2);
       ctx.fillStyle = fg;
+      ctx.fill();
+
+      // Inner white-gold core jet
+      ctx.beginPath();
+      ctx.ellipse(ex, 9 + fl * 0.1, 6.2 * flick, fl * 0.28, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 252, 224, 0.9)';
       ctx.fill();
     }
   }
@@ -1803,16 +2223,42 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
   ctx.fillStyle = bodyG;
   ctx.fill();
 
-  // Sky / sunset glossy reflection band across upper fenders
+  // Sky / sunset glossy curved metallic highlight ribbons across rear fenders
   ctx.save();
   ctx.clip();
-  const refl = ctx.createLinearGradient(-95, -48 + deckLift, 95, -30 + deckLift);
-  refl.addColorStop(0, 'rgba(255, 210, 175, 0.35)');
-  refl.addColorStop(0.35, 'rgba(255, 255, 255, 0.62)');
-  refl.addColorStop(0.65, 'rgba(255, 200, 180, 0.25)');
-  refl.addColorStop(1, 'rgba(255, 235, 195, 0.5)');
+  const refl = ctx.createLinearGradient(-95, -50 + deckLift * 0.6, 95, -32 + deckLift * 0.6);
+  refl.addColorStop(0, 'rgba(180, 232, 255, 0.42)');
+  refl.addColorStop(0.28, 'rgba(255, 255, 255, 0.68)');
+  refl.addColorStop(0.52, 'rgba(195, 238, 255, 0.36)');
+  refl.addColorStop(0.78, 'rgba(255, 248, 230, 0.56)');
+  refl.addColorStop(1, 'rgba(165, 224, 255, 0.4)');
+  ctx.beginPath();
+  ctx.moveTo(-98, -36 + deckLift * 0.35);
+  ctx.quadraticCurveTo(-48, -50 + deckLift * 0.72, 0, -46 + deckLift * 0.68);
+  ctx.quadraticCurveTo(48, -50 + deckLift * 0.72, 98, -36 + deckLift * 0.35);
+  ctx.lineTo(96, -29 + deckLift * 0.35);
+  ctx.quadraticCurveTo(46, -42 + deckLift * 0.66, 0, -39 + deckLift * 0.62);
+  ctx.quadraticCurveTo(-46, -42 + deckLift * 0.66, -96, -29 + deckLift * 0.35);
+  ctx.closePath();
   ctx.fillStyle = refl;
-  ctx.fillRect(-100, -48 + deckLift * 0.6, 200, 9);
+  ctx.fill();
+
+  // Sleek sky-blue lower haunch reflection ribbon
+  ctx.beginPath();
+  ctx.moveTo(-94, -12);
+  ctx.quadraticCurveTo(-30, -6, 30, -9);
+  ctx.quadraticCurveTo(68, -11, 95, -7);
+  ctx.strokeStyle = 'rgba(205, 240, 255, 0.28)';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Crisp upper shoulder specular arc
+  ctx.beginPath();
+  ctx.moveTo(-76, -47 + deckLift * 0.65);
+  ctx.quadraticCurveTo(0, -51 + deckLift * 0.74, 76, -47 + deckLift * 0.65);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
 
   // Side fender louver strakes (signature 1986 Testarossa silhouette)
   ctx.fillStyle = 'rgba(40, 2, 8, 0.62)';
@@ -1824,12 +2270,23 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
   ctx.restore();
 
   // Crisp black recessed rear grille panel containing quad taillights
-  roundRect(ctx, -84, -36 + deckLift * 0.35, 168, 22, 4);
+  const grilleY = -36 + deckLift * 0.35;
+  roundRect(ctx, -84, grilleY, 168, 22, 4);
   ctx.fillStyle = '#141217';
   ctx.fill();
   ctx.strokeStyle = '#ff6b75';
   ctx.lineWidth = 1.2;
   ctx.stroke();
+
+  // Glossy curved sky-blue/white highlight ribbon along smoked grille lip
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-80, grilleY + 1.5);
+  ctx.quadraticCurveTo(0, grilleY - 1.2, 80, grilleY + 1.5);
+  ctx.strokeStyle = 'rgba(215, 242, 255, 0.56)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
 
   // Horizontal louvered slats across rear grille
   ctx.strokeStyle = '#2d2833';
@@ -1841,32 +2298,35 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
     ctx.stroke();
   }
 
-  // Quad red / amber taillights
+  // Quad red / amber taillights with continuous ruby bloom
   const lampY = -31 + deckLift * 0.35;
   const lights = [
-    { x: -78, w: 18, c: braking ? '#ff2942' : '#d61327', core: '#ffd0d5' },
-    { x: -57, w: 14, c: braking ? '#ff9d1c' : '#e07a10', core: '#fff1b8' },
-    { x: 43, w: 14, c: braking ? '#ff9d1c' : '#e07a10', core: '#fff1b8' },
-    { x: 60, w: 18, c: braking ? '#ff2942' : '#d61327', core: '#ffd0d5' },
+    { x: -78, w: 18, c: braking ? '#ff2942' : boosting ? '#f21b35' : '#d61327', core: '#ffd0d5', isAmber: false },
+    { x: -57, w: 14, c: braking ? '#ff9d1c' : boosting ? '#f58b16' : '#e07a10', core: '#fff1b8', isAmber: true },
+    { x: 43, w: 14, c: braking ? '#ff9d1c' : boosting ? '#f58b16' : '#e07a10', core: '#fff1b8', isAmber: true },
+    { x: 60, w: 18, c: braking ? '#ff2942' : boosting ? '#f21b35' : '#d61327', core: '#ffd0d5', isAmber: false },
   ];
+  const bloomRadius = braking ? 40 : boosting ? 30 : 22;
+  const bloomCoreAlpha = braking ? 0.94 : boosting ? 0.62 : 0.36;
+  const bloomMidAlpha = braking ? 0.4 : boosting ? 0.25 : 0.14;
   for (const l of lights) {
-    if (braking) {
-      const hg = ctx.createRadialGradient(
-        l.x + l.w / 2,
-        lampY + 6,
-        2,
-        l.x + l.w / 2,
-        lampY + 6,
-        34
-      );
-      hg.addColorStop(0, 'rgba(255, 65, 85, 0.9)');
-      hg.addColorStop(0.5, 'rgba(255, 25, 45, 0.32)');
-      hg.addColorStop(1, 'rgba(255, 0, 20, 0)');
-      ctx.beginPath();
-      ctx.arc(l.x + l.w / 2, lampY + 6, 34, 0, Math.PI * 2);
-      ctx.fillStyle = hg;
-      ctx.fill();
+    const lcx = l.x + l.w / 2;
+    const lcy = lampY + 6;
+    const hg = ctx.createRadialGradient(lcx, lcy, 2, lcx, lcy, bloomRadius);
+    if (l.isAmber && braking) {
+      hg.addColorStop(0, `rgba(255, 165, 58, ${bloomCoreAlpha * 0.9})`);
+      hg.addColorStop(0.5, `rgba(255, 65, 45, ${bloomMidAlpha})`);
+      hg.addColorStop(1, 'rgba(255, 20, 30, 0)');
+    } else {
+      hg.addColorStop(0, `rgba(255, 52, 82, ${bloomCoreAlpha})`);
+      hg.addColorStop(0.5, `rgba(255, 18, 48, ${bloomMidAlpha})`);
+      hg.addColorStop(1, 'rgba(255, 0, 24, 0)');
     }
+    ctx.beginPath();
+    ctx.arc(lcx, lcy, bloomRadius, 0, Math.PI * 2);
+    ctx.fillStyle = hg;
+    ctx.fill();
+
     roundRect(ctx, l.x, lampY, l.w, 12, 2);
     ctx.fillStyle = l.c;
     ctx.fill();
@@ -1940,7 +2400,15 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
   ctx.lineWidth = 2.6;
   ctx.stroke();
 
-  // Driver (left seat) — racing jacket, dark hair, racing shades peek
+  // Glossy curved sky/sun reflection ribbon across windshield top edge
+  ctx.beginPath();
+  ctx.moveTo(-40, -85.5 + deckLift);
+  ctx.quadraticCurveTo(0, -89.5 + deckLift, 40, -85.5 + deckLift);
+  ctx.strokeStyle = 'rgba(232, 248, 255, 0.78)';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Driver (left seat) — racing jacket, dark hair
   const drvX = -23 + clampedSteer * 3;
   const drvY = -74 + deckLift;
   // Shoulders
@@ -1960,16 +2428,25 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
   ctx.fillStyle = '#241812';
   ctx.fill();
 
-  // Blonde passenger (right seat) with fluttering silk scarf!
+  // Blonde passenger (right seat) with multi-wave fluttering silk scarf!
   const paxX = 23 + clampedSteer * 2;
   const paxY = -74 + deckLift;
-  const flutter = Math.sin((time || 0) * (10 + speedRatio * 14)) * (4 + speedRatio * 7);
-  const scarfDir = -clampedSteer * 18 + (speedRatio > 0.1 ? 16 : 6);
+  const tNow = time || 0;
+  const freq = 10 + speedRatio * 14;
+  const amp = 3.5 + speedRatio * 6.5;
+  const flutter1 = Math.sin(tNow * freq) * amp;
+  const flutter2 = Math.sin(tNow * freq * 1.35 + 1.4) * (amp * 0.9);
+  const scarfDir = -clampedSteer * 18 + (speedRatio > 0.1 ? 18 : 7);
 
   // Flowing blonde hair
   ctx.beginPath();
   ctx.moveTo(paxX - 7, paxY - 6);
-  ctx.quadraticCurveTo(paxX + 10 + scarfDir * 0.35, paxY - 2 + flutter * 0.4, paxX + 18 + scarfDir * 0.55, paxY + 8 + flutter * 0.6);
+  ctx.quadraticCurveTo(
+    paxX + 10 + scarfDir * 0.35,
+    paxY - 2 + flutter1 * 0.4,
+    paxX + 18 + scarfDir * 0.55,
+    paxY + 8 + flutter2 * 0.55
+  );
   ctx.quadraticCurveTo(paxX + 4, paxY + 10, paxX - 8, paxY + 6);
   ctx.closePath();
   ctx.fillStyle = '#ffd166';
@@ -1985,18 +2462,56 @@ function drawPlayerCar(ctx, cx, cy, scale = 1, state = {}) {
   ctx.fillStyle = '#ffdf75';
   ctx.fill();
 
-  // Fluttering coral-pink scarf
+  // Multi-wave fluttering coral-pink scarf with highlight thread
   ctx.beginPath();
   ctx.moveTo(paxX - 2, paxY + 6);
-  ctx.quadraticCurveTo(
-    paxX + 14 + scarfDir * 0.4,
-    paxY + 4 - flutter * 0.7,
-    paxX + 26 + scarfDir,
-    paxY + 8 + flutter
+  ctx.bezierCurveTo(
+    paxX + 11 + scarfDir * 0.35,
+    paxY + 3 - flutter1 * 0.85,
+    paxX + 20 + scarfDir * 0.72,
+    paxY + 9 + flutter2 * 0.95,
+    paxX + 31 + scarfDir * 1.08,
+    paxY + 6 - flutter1 * 0.45
   );
   ctx.strokeStyle = '#ff5d8f';
-  ctx.lineWidth = 4.5;
+  ctx.lineWidth = 4.6;
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 214, 228, 0.65)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Subtle cool-white slipstream sheen edge around upper windshield & shoulders
+  if (slipstream > 0.2) {
+    const sAlpha = Math.min(1, (slipstream - 0.2) / 0.8);
+    ctx.save();
+    ctx.strokeStyle = `rgba(220, 246, 255, ${0.42 * sAlpha})`;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-58, -60 + deckLift * 0.85);
+    ctx.quadraticCurveTo(-48, -89 + deckLift, -36, -91 + deckLift);
+    ctx.quadraticCurveTo(0, -95 + deckLift, 36, -91 + deckLift);
+    ctx.quadraticCurveTo(48, -89 + deckLift, 58, -60 + deckLift * 0.85);
+    ctx.stroke();
+
+    // Inner bright rim filament
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 * sAlpha})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-43, -89 + deckLift);
+    ctx.quadraticCurveTo(0, -93 + deckLift, 43, -89 + deckLift);
+    ctx.stroke();
+
+    // Swept shoulder air-stream streaks
+    ctx.strokeStyle = `rgba(200, 240, 255, ${0.32 * sAlpha})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-66, -48 + deckLift * 0.7);
+    ctx.quadraticCurveTo(-84, -36 + deckLift * 0.5, -96, -18);
+    ctx.moveTo(66, -48 + deckLift * 0.7);
+    ctx.quadraticCurveTo(84, -36 + deckLift * 0.5, 96, -18);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Side mirrors (Testarossa "flying mirror")
   for (const side of [-1, 1]) {
@@ -2290,6 +2805,8 @@ export function createSpriteLibrary() {
   register(SPRITE_KEYS.NEON_PALM_R, 190, 230, 222, (c, w, h) => drawNeonPalm(c, w, h, 1));
   register(SPRITE_KEYS.NEON_SIGN, 140, 170, 162, drawNeonSign);
   register(SPRITE_KEYS.MILEPOST, 40, 74, 68, drawMilepost);
+  register(SPRITE_KEYS.SAILBOAT, 156, 190, 166, drawSailboat);
+  register(SPRITE_KEYS.LIGHTHOUSE, 148, 250, 238, drawLighthouse);
 
   // Traffic cars
   register(SPRITE_KEYS.CAR_CONVERTIBLE, 136, 84, 78, drawCarConvertible);

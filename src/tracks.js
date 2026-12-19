@@ -2,8 +2,8 @@
 
 export const SEGMENT_LENGTH = 200;
 export const RUMBLE_LENGTH = 3;
-export const ROAD_WIDTH = 2200;
-export const LANES = 3;
+export const ROAD_WIDTH = 2480;
+export const LANES = 4;
 
 const VALID_SPRITES = new Set([
   'palm_tall',
@@ -33,6 +33,8 @@ const VALID_SPRITES = new Set([
   'neon_palm_r',
   'neon_sign',
   'milepost',
+  'sailboat',
+  'lighthouse',
 ]);
 
 export const BIOMES = {
@@ -40,34 +42,34 @@ export const BIOMES = {
     id: 'beach',
     name: 'Coconut Beach',
     shortName: 'BEACH',
-    subtitle: 'Pacific Coast Highway',
+    subtitle: 'Coast 2 Coast Highway',
     durationBonus: 36,
-    fogDensity: 2.6,
-    fogColor: '#ffdcb0',
+    fogDensity: 2.2,
+    fogColor: '#bfeaff',
     sky: {
-      top: '#146cb8',
-      mid: '#48a4de',
-      horizon: '#ffd29d',
-      sunColor: '#ffd863',
-      sunGlow: 'rgba(255, 198, 96, 0.58)',
-      sunY: 0.86,
-      cloudsColor: 'rgba(255, 245, 232, 0.82)',
+      top: '#0867c9',
+      mid: '#2daeff',
+      horizon: '#c7f0ff',
+      sunColor: '#fff6be',
+      sunGlow: 'rgba(255, 232, 130, 0.72)',
+      sunY: 0.44,
+      cloudsColor: 'rgba(255, 255, 255, 0.96)',
       stars: 0,
     },
     colors: {
       light: {
-        road: '#5c595e',
-        grass: '#5cb356',
-        rumble: '#f24e42',
+        road: '#585b63',
+        grass: '#45b258',
+        rumble: '#f23d32',
         lane: '#fffdf7',
-        shoulder: '#f3d488',
+        shoulder: '#f6d891',
       },
       dark: {
-        road: '#514e53',
-        grass: '#4ea149',
-        rumble: '#fff5e0',
+        road: '#4f525a',
+        grass: '#3ca34f',
+        rumble: '#fffaf0',
         lane: null,
-        shoulder: '#e4c270',
+        shoulder: '#ecc779',
       },
       start: '#ffffff',
       finish: '#f24e42',
@@ -561,19 +563,28 @@ function populateBiomeScenery(segments, biome, rng, forkStartIndex, finishIndex)
 
     // 5. Biome-specific rich roadside scenery
     if (id === 'beach') {
-      if (i % 5 === 0) {
-        addSprite(seg, 'palm_left', -(1.72 + rng() * 0.65), 1.55);
-        addSprite(seg, 'palm_right', 1.72 + rng() * 0.65, 1.55);
+      // Left side: lush asymmetric tropical palm clusters & bushes
+      if (i % 4 === 0 && rng() < 0.85) {
+        addSprite(seg, rng() < 0.72 ? 'palm_left' : 'palm_tall', -(1.58 + rng() * 0.65), 1.55);
       }
-      if (i % 13 === 4 && !rightHasChevron) {
-        addSprite(seg, rng() < 0.5 ? 'umbrella_coral' : 'umbrella_teal', 1.38 + rng() * 0.25, 1.25);
+      if (i % 7 === 3) {
+        addSprite(seg, 'palm_tall', -(2.35 + rng() * 1.4), 1.55);
       }
-      if (i % 11 === 2 && !leftHasChevron) {
+      if (i % 9 === 2 && !leftHasChevron) {
         addSprite(seg, 'bush_beach', -(1.32 + rng() * 0.35), 1.25);
       }
-      if (i % 9 === 6 && rng() < 0.65) {
-        const side = rng() < 0.5 ? -1 : 1;
-        addSprite(seg, 'palm_tall', side * (2.6 + rng() * 1.4), 1.55);
+      // Right side: breezy golden sand beach with umbrellas, occasional leaning palms, sailboats & lighthouse
+      if (i % 7 === 1 && rng() < 0.7) {
+        addSprite(seg, 'palm_right', 1.66 + rng() * 0.45, 1.55);
+      }
+      if (i % 10 === 4 && !rightHasChevron) {
+        addSprite(seg, rng() < 0.5 ? 'umbrella_coral' : 'umbrella_teal', 1.42 + rng() * 0.45, 1.25);
+      }
+      if (i % 26 === 10) {
+        addSprite(seg, 'sailboat', 3.4 + rng() * 1.4, 2.2);
+      }
+      if (i === 92 || i === 248) {
+        addSprite(seg, 'lighthouse', 2.85, 2.0);
       }
     } else if (id === 'canyon') {
       if (i % 6 === 0) {

@@ -130,6 +130,10 @@ class OutrunGame {
     this.shakeMag = 0;
     this.stageFlash = 0;
     this.horizonRoll = 0;
+    this.slipstream = 0;
+    this.slipstreamNotified = false;
+    this.driftScore = 0;
+    this.lastLowTimeSec = 11;
 
     // Parallax scroll offsets
     this.skyOffset = 0;
@@ -216,6 +220,10 @@ class OutrunGame {
       hudGear: id('hud-gear'),
       hudBoostFill: id('hud-boost-fill'),
       hudRpmFill: id('hud-rpm-fill'),
+      hudNeedle: id('hud-needle'),
+      hudRpmArc: id('hud-rpm-arc'),
+      hudBoostArc: id('hud-boost-arc'),
+      hudStatusBadge: id('hud-status-badge'),
       hudSpeed: id('hud-speed'),
       titleScreen: id('title-screen'),
       stationButtons: id('station-buttons'),
@@ -445,29 +453,49 @@ class OutrunGame {
   resetTraffic() {
     this.cars = [];
     const segs = this.stage.segments;
-    for (const s of segs) s.cars = [];
+    for (const s of segs) {
+      s.cars = [];
+      s.skidMarks = [];
+    }
 
     const count = this.stage.trafficDensity || 16;
-    const maxSpawnZ = (this.stage.segmentCount - 45) * SEGMENT_LENGTH;
+    const maxSpawnZ = (this.stage.segmentCount - 48) * SEGMENT_LENGTH;
     const minSpawnZ = 34 * SEGMENT_LENGTH;
+    const laneOffsets = LANES === 4 ? [-0.74, -0.25, 0.25, 0.74] : [-0.66, 0, 0.66];
+    const minGap = 16 * SEGMENT_LENGTH;
+    const laneLastZ = laneOffsets.map(() => -99999);
 
     for (let i = 0; i < count; i++) {
       const sprite = TRAFFIC_KEYS[Math.floor(Math.random() * TRAFFIC_KEYS.length)];
-      const laneIdx = Math.floor(Math.random() * LANES);
-      const laneOffsets = [-0.66, 0, 0.66];
-      const offset = laneOffsets[laneIdx] + (Math.random() - 0.5) * 0.14;
-      const frac = (i + Math.random() * 0.85) / count;
-      const z = minSpawnZ + frac * (maxSpawnZ - minSpawnZ);
+      let laneIdx = i % laneOffsets.length;
+      const frac = (i + 0.15 + Math.random() * 0.7) / count;
+      let z = minSpawnZ + frac * (maxSpawnZ - minSpawnZ);
+      // Ensure clean longitudinal gap inside same lane so traffic never stacks
+      for (let attempt = 0; attempt < laneOffsets.length; attempt++) {
+        const tryLane = (laneIdx + attempt) % laneOffsets.length;
+        if (Math.abs(z - laneLastZ[tryLane]) >= minGap) {
+          laneIdx = tryLane;
+          break;
+        }
+      }
+      if (z < laneLastZ[laneIdx] + minGap) {
+        z = Math.min(maxSpawnZ, laneLastZ[laneIdx] + minGap);
+      }
+      laneLastZ[laneIdx] = z;
+
+      const offset = laneOffsets[laneIdx] + (Math.random() - 0.5) * 0.06;
       const speedRatio = 0.24 + Math.random() * 0.26;
       const car = {
         sprite,
+        laneIdx,
         offset,
         targetOffset: offset,
         z,
         speed: BASE_MAX_SPEED * speedRatio,
+        baseSpeed: BASE_MAX_SPEED * speedRatio,
         passed: false,
         nearMissAwarded: false,
-        widthFactor: sprite === 'car_van' || sprite === 'car_pickup' ? 0.34 : 0.3,
+        widthFactor: sprite === 'car_van' || sprite === 'car_pickup' ? 0.31 : 0.27,
       };
       this.cars.push(car);
       const seg = this.findSegment(car.z);
@@ -727,6 +755,13 @@ class OutrunGame {
     // Active racing physics
     this.elapsedTime += dt;
     this.timeLeft = Math.max(0, this.timeLeft - dt);
+    const wholeSec = Math.ceil(this.timeLeft);
+    if (wholeSec <= 10 && wholeSec >= 1 && wholeSec < this.lastLowTimeSec) {
+      this.lastLowTimeSec = wholeSec;
+      this.audio.playSfx('low_time');
+    } else if (wholeSec > 10) {
+      this.lastLowTimeSec = 11;
+    }
     if (this.timeLeft <= 0) {
       this.finishRace(false);
       return;
@@ -740,36 +775,52 @@ class OutrunGame {
     }
 
     const playerSegment = this.findSegment(this.position + this.playerZ);
-    const speedRatio = clamp(this.speed / BASE_MAX_SPEED, 0, 1.3);
+    const speedRatio = clamp(this.speed / BASE_MAX_SPEED, 0, 1.35);
 
     // Steering input
     const targetSteer = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
     this.steerInput = targetSteer;
     this.steerVisual = lerp(this.steerVisual, targetSteer, dt * 11);
 
-    // Drift & Boost mechanics
+    // Drift & Boost mechanics (OutRun 2006 dramatic powerslide + twin smoke + skid marks!)
     const driftHeld = this.keys.drift;
-    const canDrift = speedRatio > 0.36 && Math.abs(targetSteer) > 0 && !this.offroad;
+    const canDrift = speedRatio > 0.34 && Math.abs(targetSteer) > 0 && !this.offroad;
     if (driftHeld && canDrift) {
       if (!this.drifting) {
         this.drifting = true;
         this.driftDir = targetSteer;
+        this.driftScore = 0;
       }
       this.driftTime += dt;
-      this.boostCharge = Math.min(100, this.boostCharge + dt * 44);
-      if (Math.random() < 0.85) {
-        this.spawnParticle('smoke', -this.driftDir * 28, 0);
-        if (this.driftTime > 0.32 && Math.random() < 0.55) {
-          this.spawnParticle('spark', -this.driftDir * 36, 0);
+      this.driftScore += Math.round(dt * 850 * speedRatio);
+      this.score += dt * 520 * speedRatio;
+      this.boostCharge = Math.min(100, this.boostCharge + dt * 46);
+      // Record twin rubber skid marks right on road segments
+      if (playerSegment.skidMarks && playerSegment.skidMarks.length < 4) {
+        playerSegment.skidMarks.push({
+          leftX: this.playerX - 0.14,
+          rightX: this.playerX + 0.14,
+          alpha: 0.42,
+        });
+      }
+      // Twin billowing tire smoke plumes anchored to left & right rear wheels
+      if (Math.random() < 0.95) {
+        this.spawnParticle('smoke', -52 - this.driftDir * 14, -2);
+        this.spawnParticle('smoke', 52 - this.driftDir * 14, -2);
+        if (this.driftTime > 0.25 && Math.random() < 0.65) {
+          this.spawnParticle('spark', -this.driftDir * 44, -2);
         }
       }
     } else {
       // Release drift to trigger mini-boost if charged enough!
-      if (this.drifting && this.driftTime >= 0.45 && this.boostCharge >= 30 && this.boostTimer <= 0) {
+      if (this.drifting && this.driftTime >= 0.4 && this.boostCharge >= 30 && this.boostTimer <= 0) {
         this.activateBoost();
+      } else if (this.drifting && this.driftScore >= 250) {
+        this.showCallout(`DRIFT +${this.driftScore}`, 'good', 0.75);
       }
       this.drifting = false;
       this.driftTime = 0;
+      this.driftScore = 0;
     }
 
     // Pressing Space/Shift while going straight with charge triggers manual turbo boost!
@@ -782,9 +833,10 @@ class OutrunGame {
       this.boostTimer = Math.max(0, this.boostTimer - dt);
     }
 
-    // Acceleration / Braking
-    const maxSpeed = this.boostTimer > 0 ? BOOST_MAX_SPEED : BASE_MAX_SPEED;
-    const accel = (this.boostTimer > 0 ? 11200 : 7200) * (1 - 0.36 * clamp(this.speed / maxSpeed, 0, 1));
+    // Acceleration / Braking (with Slipstream draft boost!)
+    const slipBonus = this.slipstream * 2800;
+    const maxSpeed = (this.boostTimer > 0 ? BOOST_MAX_SPEED : BASE_MAX_SPEED) + slipBonus;
+    const accel = (this.boostTimer > 0 ? 11400 : 7200 + slipBonus * 1.1) * (1 - 0.34 * clamp(this.speed / maxSpeed, 0, 1));
     if (this.keys.up || this.boostTimer > 0) {
       this.speed += accel * dt;
     } else if (this.keys.down) {
@@ -845,10 +897,15 @@ class OutrunGame {
     this.playerX -= dx * speedRatio * playerSegment.curve * 0.34;
     this.playerX = clamp(this.playerX, -2.55, 2.55);
 
-    // Gentle screen roll into turns
+    // Dynamic screen roll into turns & powerslides
     this.horizonRoll = lerp(
       this.horizonRoll,
-      clamp(-playerSegment.curve * speedRatio * 0.0045 - targetSteer * speedRatio * 0.014, -0.04, 0.04),
+      clamp(
+        -playerSegment.curve * speedRatio * 0.0055 -
+          targetSteer * speedRatio * (this.drifting ? 0.024 : 0.015),
+        -0.055,
+        0.055
+      ),
       dt * 6
     );
 
@@ -857,7 +914,7 @@ class OutrunGame {
 
     // Gear & RPM feel
     const prevGear = this.gear;
-    const normSpeed = clamp(this.speed / BASE_MAX_SPEED, 0, 1.25);
+    const normSpeed = clamp(this.speed / BASE_MAX_SPEED, 0, 1.32);
     this.gear = clamp(Math.floor(normSpeed * 4.9) + 1, 1, 5);
     const gearFloor = (this.gear - 1) / 5;
     this.rpm = clamp((normSpeed - gearFloor) / 0.22, 0.16, 1.0);
@@ -900,13 +957,14 @@ class OutrunGame {
 
     this.updateParticles(dt);
     this.audio.updateEngine({
-      speedRatio: clamp(this.speed / BASE_MAX_SPEED, 0, 1.25),
+      speedRatio: clamp(this.speed / BASE_MAX_SPEED, 0, 1.32),
       rpm: this.rpm,
       gear: this.gear,
       braking: this.keys.down && this.speed > 400,
       drifting: this.drifting,
       offroad: this.offroad && this.speed > 1200,
       boosting: this.boostTimer > 0,
+      slipstream: this.slipstream,
       active: true,
     });
     this.updateHud();
@@ -983,16 +1041,48 @@ class OutrunGame {
   updateTraffic(dt, passive) {
     const maxZ = (this.stage.segmentCount - 12) * SEGMENT_LENGTH;
     const minZ = 18 * SEGMENT_LENGTH;
+    const laneOffsets = LANES === 4 ? [-0.74, -0.25, 0.25, 0.74] : [-0.66, 0, 0.66];
+    let draftingNow = false;
 
     for (const car of this.cars) {
       const oldSeg = this.findSegment(car.z);
       car.z += car.speed * dt;
       if (car.z > maxZ) {
         car.z = minZ + Math.random() * 14 * SEGMENT_LENGTH;
+        car.laneIdx = Math.floor(Math.random() * laneOffsets.length);
+        car.targetOffset = laneOffsets[car.laneIdx];
+        car.offset = car.targetOffset;
         car.nearMissAwarded = false;
         car.passed = false;
       }
+
       const newSeg = this.findSegment(car.z);
+
+      // Gentle overtaking lane selection & fork routing
+      if (newSeg.isFork && newSeg.forkSplit > 0.08) {
+        const branchSign = car.offset >= 0 ? 1 : -1;
+        car.targetOffset = branchSign * (newSeg.forkSplit * 1.1 + 0.12);
+      } else {
+        let blockedAhead = false;
+        for (const other of this.cars) {
+          if (other === car) continue;
+          const oz = other.z - car.z;
+          if (oz > 0 && oz < 10 * SEGMENT_LENGTH && Math.abs(other.offset - car.offset) < 0.34) {
+            blockedAhead = true;
+            if (car.speed > other.speed) {
+              const tryIdx = car.laneIdx === 0 ? 1 : car.laneIdx === laneOffsets.length - 1 ? laneOffsets.length - 2 : car.laneIdx + (other.offset >= car.offset ? -1 : 1);
+              car.targetOffset = laneOffsets[clamp(tryIdx, 0, laneOffsets.length - 1)];
+              car.speed = Math.max(other.speed * 0.96, car.speed - 1400 * dt);
+            }
+            break;
+          }
+        }
+        if (!blockedAhead) {
+          car.speed = lerp(car.speed, car.baseSpeed || car.speed, dt * 1.5);
+        }
+      }
+      car.offset = lerp(car.offset, car.targetOffset, dt * 2.2);
+
       if (oldSeg !== newSeg) {
         const idx = oldSeg.cars.indexOf(car);
         if (idx >= 0) oldSeg.cars.splice(idx, 1);
@@ -1004,6 +1094,17 @@ class OutrunGame {
       const dz = car.z - (this.position + this.playerZ);
       const dx = Math.abs(this.playerX - car.offset);
 
+      // Signature OutRun 2006 SLIPSTREAM draft tunnel behind traffic!
+      if (
+        dz > 220 &&
+        dz < 3200 &&
+        dx < car.widthFactor + 0.3 &&
+        this.speed > BASE_MAX_SPEED * 0.45 &&
+        !this.offroad
+      ) {
+        draftingNow = true;
+      }
+
       // Forgiving arcade collision check
       if (dz > -110 && dz < 165 && dx < car.widthFactor + 0.14 && this.invulnTimer <= 0) {
         const pushDir = this.playerX >= car.offset ? 1 : -1;
@@ -1011,7 +1112,8 @@ class OutrunGame {
         this.speed = Math.max(car.speed * 0.72, this.speed * 0.56);
         this.combo = 1;
         this.comboTimer = 0;
-        this.damageFlash = 0.9;
+        this.slipstream = 0;
+        this.damageFlash = 0.85;
         this.invulnTimer = 0.55;
         this.shake(0.28, 9);
         this.audio.playSfx('bump');
@@ -1033,6 +1135,22 @@ class OutrunGame {
         this.boostCharge = Math.min(100, this.boostCharge + 14);
         this.audio.playSfx('near_miss');
         this.showCallout(`NEAR MISS +${pts}`, 'good', 0.85);
+      }
+    }
+
+    if (!passive) {
+      if (draftingNow) {
+        this.slipstream = Math.min(1, this.slipstream + dt * 1.45);
+        this.boostCharge = Math.min(100, this.boostCharge + dt * 22);
+        this.score += dt * 360 * this.slipstream;
+        if (!this.slipstreamNotified && this.slipstream > 0.35) {
+          this.slipstreamNotified = true;
+          this.audio.playSfx('slipstream');
+          this.showCallout('SLIPSTREAM!', 'good', 0.9);
+        }
+      } else {
+        this.slipstream = Math.max(0, this.slipstream - dt * 1.2);
+        if (this.slipstream < 0.1) this.slipstreamNotified = false;
       }
     }
   }
@@ -1193,9 +1311,36 @@ class OutrunGame {
     const speedKmh = Math.round(this.speed * DISPLAY_KMH_FACTOR);
     this.ui.hudSpeed.textContent = String(speedKmh).padStart(3, '0');
     this.ui.hudGear.textContent = String(this.gear);
-    this.ui.hudBoostFill.style.width = `${this.boostCharge}%`;
-    this.ui.hudBoostFill.classList.toggle('ready', this.boostCharge >= 35 || this.boostTimer > 0);
-    this.ui.hudRpmFill.style.width = `${Math.round(this.rpm * 100)}%`;
+    if (this.ui.hudBoostFill) {
+      this.ui.hudBoostFill.style.width = `${this.boostCharge}%`;
+    }
+    if (this.ui.hudRpmFill) {
+      this.ui.hudRpmFill.style.width = `${Math.round(this.rpm * 100)}%`;
+    }
+    if (this.ui.hudNeedle) {
+      const needleDeg = -90 + clamp(speedKmh / 340, 0, 1.05) * 180;
+      this.ui.hudNeedle.setAttribute('transform', `rotate(${needleDeg.toFixed(1)} 105 106)`);
+    }
+    if (this.ui.hudRpmArc) {
+      const len = 273.3;
+      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (len * (1 - clamp(this.rpm, 0, 1))).toFixed(1));
+    }
+    if (this.ui.hudBoostArc) {
+      const bLen = 210.5;
+      this.ui.hudBoostArc.setAttribute('stroke-dashoffset', (bLen * (1 - clamp(this.boostCharge / 100, 0, 1))).toFixed(1));
+      this.ui.hudBoostArc.classList.toggle('ready', this.boostCharge >= 35 || this.boostTimer > 0);
+    }
+    if (this.ui.hudStatusBadge) {
+      if (this.drifting && this.driftScore > 40) {
+        this.ui.hudStatusBadge.textContent = `DRIFT +${this.driftScore}`;
+        this.ui.hudStatusBadge.className = 'status-badge drift';
+      } else if (this.slipstream > 0.25) {
+        this.ui.hudStatusBadge.textContent = 'SLIPSTREAM';
+        this.ui.hudStatusBadge.className = 'status-badge';
+      } else {
+        this.ui.hudStatusBadge.className = 'status-badge hidden';
+      }
+    }
   }
 
   // ==================== RENDERING ====================
@@ -1230,6 +1375,11 @@ class OutrunGame {
     const speedRatio = this.speed / BASE_MAX_SPEED;
     if ((speedRatio > 0.82 || this.boostTimer > 0) && this.mode !== 'title') {
       this.renderSpeedLines(ctx, W, H, clamp((speedRatio - 0.78) * 3.2 + (this.boostTimer > 0 ? 0.65 : 0), 0, 1));
+    }
+
+    // 3b. Slipstream wind-tunnel draft arcs (OutRun 2006 signature!)
+    if (this.slipstream > 0.15 && this.mode === 'playing') {
+      this.renderSlipstreamArcs(ctx, W, H, this.slipstream);
     }
 
     // 4. Particles (tire smoke, sand, sparks)
@@ -1312,59 +1462,94 @@ class OutrunGame {
     ctx.restore();
     ctx.globalAlpha = 1;
 
-    // Soft coastal clouds (separate subpaths so no diagonal seam lines connect ellipses!)
-    const cloudBase = sky.cloudsColor || 'rgba(255,244,230,0.46)';
-    ctx.fillStyle = cloudBase;
-    for (let i = 0; i < 7; i++) {
-      const cx = ((((i * 0.21 - this.cloudOffset) % 1) + 1) % 1) * (W + 340) - 170;
-      const cy = horizonY * (0.22 + (i % 3) * 0.17);
-      const cw = 72 + (i % 4) * 26;
-      const ch = 14 + (i % 3) * 6;
+    // Subtle lens-flare ghosts along sun -> screen center vector (OutRun 2006 HD feel)
+    if (sky.stars < 0.2) {
+      const fxDirX = W * 0.5 - sunX;
+      const fxDirY = H * 0.55 - sunY;
+      const flares = [
+        { t: 0.35, r: 16, col: 'rgba(255, 240, 175, 0.22)' },
+        { t: 0.68, r: 28, col: 'rgba(130, 226, 255, 0.16)' },
+        { t: 1.05, r: 12, col: 'rgba(255, 210, 150, 0.18)' },
+      ];
+      for (const fl of flares) {
+        ctx.fillStyle = fl.col;
+        ctx.beginPath();
+        ctx.arc(sunX + fxDirX * fl.t, sunY + fxDirY * fl.t, fl.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Crisp seam-free cumulus clouds (cool blue underside pass, then bright white sunlit top pass)
+    const cloudBase = sky.cloudsColor || 'rgba(255,255,255,0.95)';
+    for (let i = 0; i < 6; i++) {
+      const cx = ((((i * 0.22 - this.cloudOffset) % 1) + 1) % 1) * (W + 340) - 170;
+      const cy = horizonY * (0.2 + (i % 3) * 0.16);
+      const cw = 68 + (i % 4) * 24;
+      const ch = 15 + (i % 3) * 6;
+      const puffs = [
+        { dx: -cw * 0.44, dy: 4, rx: cw * 0.46, ry: ch * 0.72 },
+        { dx: cw * 0.42, dy: 4, rx: cw * 0.44, ry: ch * 0.7 },
+        { dx: -cw * 0.08, dy: -ch * 0.5, rx: cw * 0.42, ry: ch * 0.92 },
+        { dx: cw * 0.16, dy: -ch * 0.35, rx: cw * 0.32, ry: ch * 0.75 },
+        { dx: 0, dy: 2, rx: cw * 0.85, ry: ch * 0.78 },
+      ];
+      // Soft cool underside shadow silhouette
+      ctx.fillStyle = sky.stars > 0.3 ? 'rgba(90, 95, 130, 0.36)' : 'rgba(176, 218, 244, 0.72)';
       ctx.beginPath();
-      ctx.ellipse(cx, cy, cw, ch, 0, 0, Math.PI * 2);
+      for (const pf of puffs) {
+        ctx.moveTo(cx + pf.dx + pf.rx, cy + pf.dy + 4);
+        ctx.ellipse(cx + pf.dx, cy + pf.dy + 4, pf.rx, pf.ry, 0, 0, Math.PI * 2);
+      }
       ctx.fill();
+      // Bright sunlit top silhouette (drawn as clean union fill — zero seam overlap!)
+      ctx.fillStyle = cloudBase;
       ctx.beginPath();
-      ctx.ellipse(cx - cw * 0.42, cy + 3, cw * 0.52, ch * 0.85, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx + cw * 0.42, cy + 3, cw * 0.5, ch * 0.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx - cw * 0.1, cy - ch * 0.55, cw * 0.36, ch * 0.85, 0, 0, Math.PI * 2);
+      for (const pf of puffs) {
+        ctx.moveTo(cx + pf.dx + pf.rx, cy + pf.dy);
+        ctx.ellipse(cx + pf.dx, cy + pf.dy, pf.rx, pf.ry, 0, 0, Math.PI * 2);
+      }
       ctx.fill();
     }
 
     // Parallax terrain layers based on biome.parallax.style
     const p = biome.parallax;
-    this.drawMountainLayer(ctx, W, horizonY - 2, p.farColor, this.skyOffset * 0.85, p.style, 0.15, 1.0, 1);
-    this.drawMountainLayer(ctx, W, horizonY + 4, p.midColor, this.hillOffset * 0.65, p.style, 0.095, 1.5, 2);
+    this.drawMountainLayer(ctx, W, horizonY - 2, p.farColor, this.skyOffset * 0.85, p.style, 0.145, 1.0, 1);
+    this.drawMountainLayer(ctx, W, horizonY + 4, p.midColor, this.hillOffset * 0.65, p.style, 0.088, 1.5, 2);
 
-    // Visible shimmering coastal ocean strip for beach/riviera biomes
+    // Coastal hills on left only for beach/riviera, opening right side cleanly to sparkling turquoise ocean!
     if (p.waterColor) {
       const oceanTop = horizonY - 6;
-      const oceanH = 26;
+      const oceanH = 34;
       const oceanGrad = ctx.createLinearGradient(0, oceanTop, 0, oceanTop + oceanH);
-      oceanGrad.addColorStop(0, p.waterColor);
-      oceanGrad.addColorStop(1, mixHex(p.waterColor, '#0d6f85', 0.35));
+      oceanGrad.addColorStop(0, '#0eb8da');
+      oceanGrad.addColorStop(0.55, p.waterColor);
+      oceanGrad.addColorStop(1, '#08799e');
       ctx.fillStyle = oceanGrad;
       ctx.fillRect(-40, oceanTop, W + 80, oceanH);
       // Golden sun shimmer waves on ocean
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 7; i++) {
         const y = oceanTop + 3 + i * 3.8;
-        const w = 160 - i * 16 + Math.sin(this.globalTime * 4.2 + i * 1.1) * 18;
-        ctx.fillStyle = `rgba(255, 234, 150, ${0.65 - i * 0.08})`;
-        ctx.fillRect(sunX - w / 2, y, w, 2);
+        const w = 150 - i * 14 + Math.sin(this.globalTime * 4.5 + i * 1.1) * 18;
+        ctx.fillStyle = `rgba(255, 245, 190, ${0.72 - i * 0.08})`;
+        ctx.fillRect(sunX - w / 2, y, w, 2.2);
       }
-      // Subtle turquoise whitecaps
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-      for (let i = 0; i < 10; i++) {
-        const wx = ((((i * 0.13 - this.hillOffset * 0.25) % 1) + 1) % 1) * W;
-        const wy = oceanTop + 6 + (i % 3) * 6;
-        ctx.fillRect(wx, wy, 22 + (i % 3) * 10, 1.5);
+      // Sparkling whitecaps drifting gently
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+      for (let i = 0; i < 14; i++) {
+        const wx = ((((i * 0.095 - this.hillOffset * 0.28) % 1) + 1) % 1) * W;
+        const wy = oceanTop + 5 + (i % 4) * 5.8;
+        ctx.fillRect(wx, wy, 20 + (i % 3) * 12, 1.6);
       }
+      // Draw lush headland silhouette only across the left side of horizon
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-40, 0, W * 0.56, H);
+      ctx.clip();
+      this.drawMountainLayer(ctx, W, horizonY + 12, p.nearColor, this.hillOffset * 1.15, p.style, 0.056, 2.2, 3);
+      ctx.restore();
+    } else {
+      this.drawMountainLayer(ctx, W, horizonY + 14, p.nearColor, this.hillOffset * 1.15, p.style, 0.052, 2.2, 3);
     }
-
-    this.drawMountainLayer(ctx, W, horizonY + 14, p.nearColor, this.hillOffset * 1.15, p.style, 0.052, 2.2, 3);
   }
 
   drawMountainLayer(ctx, W, baseY, color, scroll, style, ampFactor, freq, seed) {
@@ -1479,7 +1664,7 @@ class OutrunGame {
       const fogFactor = Math.exp(-Math.pow((n / DRAW_DISTANCE) * (biome.fogDensity * 0.56), 2));
       this.drawRoadSegment(ctx, W, seg, fogFactor, biome);
       drawList.push(seg);
-      maxy = seg.p2.screen.y;
+      maxy = Math.round(seg.p2.screen.y);
     }
 
     // Back-to-front pass for sprites, gantries, and traffic cars
@@ -1524,8 +1709,9 @@ class OutrunGame {
         ctx.restore();
       }
 
-      // Traffic cars on this segment
-      for (const car of seg.cars) {
+      // Traffic cars on this segment (sorted back-to-front so nearer cars cleanly overlap)
+      const sortedCars = seg.cars.length > 1 ? [...seg.cars].sort((a, b) => b.z - a.z) : seg.cars;
+      for (const car of sortedCars) {
         const entry = this.sprites.get(car.sprite);
         if (!entry) continue;
         const pct = (car.z % SEGMENT_LENGTH) / SEGMENT_LENGTH;
@@ -1575,14 +1761,76 @@ class OutrunGame {
     const p1 = seg.p1.screen;
     const p2 = seg.p2.screen;
     const c = seg.color;
-    // Exact integer vertical bounds avoid both subpixel cracks AND rumble bleeding onto the near segment's asphalt
-    const y1 = Math.ceil(p1.y);
-    const y2 = Math.floor(p2.y);
-    if (y2 >= y1) return;
+    // Exact integer vertical bounds avoid both cracks AND overwriting the nearer segment's asphalt
+    const y1 = Math.round(p1.y);
+    const y2 = Math.round(p2.y);
+    const h = y1 - y2;
+    if (h <= 0) return;
 
-    // Ground strip (horizon-wide)
+    const isCoastal = biome.id === 'beach' || biome.id === 'riviera';
+    const isAlt = c.road === biome.colors.dark.road;
+
+    // 1. Paint ground strictly OUTSIDE the road shoulders so zero green lines ever bleed across asphalt!
+    const outerLeft1 = seg.isFork && seg.forkSplit > 0.04 ? p1.x - seg.forkSplit * p1.w * 1.1 - p1.w * 1.2 : p1.x - p1.w * 1.38;
+    const outerLeft2 = seg.isFork && seg.forkSplit > 0.04 ? p2.x - seg.forkSplit * p2.w * 1.1 - p2.w * 1.2 : p2.x - p2.w * 1.38;
+    const outerRight1 = seg.isFork && seg.forkSplit > 0.04 ? p1.x + seg.forkSplit * p1.w * 1.1 + p1.w * 1.2 : p1.x + p1.w * 1.38;
+    const outerRight2 = seg.isFork && seg.forkSplit > 0.04 ? p2.x + seg.forkSplit * p2.w * 1.1 + p2.w * 1.2 : p2.x + p2.w * 1.38;
+
+    // Left terrain (lush tropical verge / canyon floor / alpine meadow)
     ctx.fillStyle = c.grass;
-    ctx.fillRect(-40, y2, W + 80, y1 - y2 + 1);
+    ctx.beginPath();
+    ctx.moveTo(-60, y1);
+    ctx.lineTo(-60, y2);
+    ctx.lineTo(outerLeft2 + 2, y2);
+    ctx.lineTo(outerLeft1 + 2, y1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right terrain: on beach/riviera, golden sandy beach fading into sparkling turquoise ocean!
+    if (isCoastal) {
+      const sandEnd1 = outerRight1 + p1.w * 1.75;
+      const sandEnd2 = outerRight2 + p2.w * 1.75;
+      // Golden sand band
+      ctx.fillStyle = isAlt ? '#eac374' : '#f7d894';
+      ctx.beginPath();
+      ctx.moveTo(outerRight1 - 2, y1);
+      ctx.lineTo(outerRight2 - 2, y2);
+      ctx.lineTo(sandEnd2 + 2, y2);
+      ctx.lineTo(sandEnd1 + 2, y1);
+      ctx.closePath();
+      ctx.fill();
+
+      // White foaming shoreline surf strip
+      const foamW1 = p1.w * 0.24;
+      const foamW2 = p2.w * 0.24;
+      ctx.fillStyle = isAlt ? '#9cebf7' : '#e8fbff';
+      ctx.beginPath();
+      ctx.moveTo(sandEnd1 - 2, y1);
+      ctx.lineTo(sandEnd2 - 2, y2);
+      ctx.lineTo(sandEnd2 + foamW2, y2);
+      ctx.lineTo(sandEnd1 + foamW1, y1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sparkling turquoise ocean stretching to the right horizon
+      ctx.fillStyle = isAlt ? '#0893bd' : '#0db8da';
+      ctx.beginPath();
+      ctx.moveTo(sandEnd1 + foamW1 - 2, y1);
+      ctx.lineTo(sandEnd2 + foamW2 - 2, y2);
+      ctx.lineTo(W + 60, y2);
+      ctx.lineTo(W + 60, y1);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = c.grass;
+      ctx.beginPath();
+      ctx.moveTo(outerRight1 - 2, y1);
+      ctx.lineTo(outerRight2 - 2, y2);
+      ctx.lineTo(W + 60, y2);
+      ctx.lineTo(W + 60, y1);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     const drawRibbon = (x1, w1, x2, w2) => {
       // Shoulder (sand/dirt outer apron)
@@ -1595,16 +1843,21 @@ class OutrunGame {
       const r1 = w1 * 1.14;
       const r2 = w2 * 1.14;
       this.drawTrap(ctx, x1, y1, r1, x2, y2, r2, c.rumble);
-      // Road surface (expand 0.5px vertically on road only so asphalt edges stay velvety seamless)
-      this.drawTrap(ctx, x1, y1 + 0.5, w1 + 0.5, x2, y2 - 0.5, w2 + 0.5, c.road);
-      // Subtle center sheen / lane dashes
+      // Road surface (0.6px vertical overlap seals Canvas2D AA cracks so background never shines through)
+      this.drawTrap(ctx, x1, y1 + 0.6, w1 + 0.5, x2, y2 - 0.6, w2 + 0.5, c.road);
+
+      // Subtle glossy center highlight on asphalt for HD Coast 2 Coast road texture
+      const sheenCol = isAlt ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.055)';
+      this.drawTrap(ctx, x1, y1, w1 * 0.42, x2, y2, w2 * 0.42, sheenCol);
+
+      // Crisp 4-lane dashed markings (left, center, right)
       if (c.lane) {
-        const laneW1 = w1 * 0.022;
-        const laneW2 = w2 * 0.022;
-        const offsets = [-w1 * 0.34, w1 * 0.34];
-        const offsets2 = [-w2 * 0.34, w2 * 0.34];
-        this.drawTrap(ctx, x1 + offsets[0], y1, laneW1, x2 + offsets2[0], y2, laneW2, c.lane);
-        this.drawTrap(ctx, x1 + offsets[1], y1, laneW1, x2 + offsets2[1], y2, laneW2, c.lane);
+        const laneW1 = w1 * 0.018;
+        const laneW2 = w2 * 0.018;
+        const laneFracs = LANES === 4 ? [-0.5, 0, 0.5] : [-0.34, 0.34];
+        for (const f of laneFracs) {
+          this.drawTrap(ctx, x1 + w1 * f, y1, laneW1, x2 + w2 * f, y2, laneW2, c.lane);
+        }
       }
       // Start/finish/checkpoint painted road strip
       if (seg.isStart || seg.isFinish || seg.isCheckpoint) {
@@ -1616,17 +1869,47 @@ class OutrunGame {
     if (seg.isFork && seg.forkSplit > 0.04) {
       const split1 = seg.forkSplit * p1.w * 1.1;
       const split2 = seg.forkSplit * p2.w * 1.1;
+      // Fill median island between the two diverging branches
+      ctx.fillStyle = isCoastal ? (isAlt ? '#eac374' : '#f7d894') : c.grass;
+      ctx.beginPath();
+      ctx.moveTo(p1.x - split1, y1);
+      ctx.lineTo(p2.x - split2, y2);
+      ctx.lineTo(p2.x + split2, y2);
+      ctx.lineTo(p1.x + split1, y1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Painted chevron gore wedge right at the split nose
+      if (seg.forkSplit > 0.16 && seg.forkSplit < 0.72) {
+        const wedgeCol = isAlt ? '#f23d32' : '#fffaf0';
+        this.drawTrap(ctx, p1.x, y1, split1 * 0.28, p2.x, y2, split2 * 0.28, wedgeCol);
+      }
       drawRibbon(p1.x - split1, p1.w * 0.86, p2.x - split2, p2.w * 0.86);
       drawRibbon(p1.x + split1, p1.w * 0.86, p2.x + split2, p2.w * 0.86);
     } else {
       drawRibbon(p1.x, p1.w, p2.x, p2.w);
     }
 
+    // Persistent twin rubber skid marks painted onto asphalt from powerslides!
+    if (seg.skidMarks && seg.skidMarks.length > 0) {
+      const skidW1 = Math.max(2, p1.w * 0.042);
+      const skidW2 = Math.max(1.5, p2.w * 0.042);
+      for (const sm of seg.skidMarks) {
+        const lx1 = p1.x + (sm.leftX - 0) * p1.w * 0.92;
+        const lx2 = p2.x + (sm.leftX - 0) * p2.w * 0.92;
+        const rx1 = p1.x + (sm.rightX - 0) * p1.w * 0.92;
+        const rx2 = p2.x + (sm.rightX - 0) * p2.w * 0.92;
+        const col = `rgba(22, 22, 28, ${sm.alpha})`;
+        this.drawTrap(ctx, lx1, y1, skidW1, lx2, y2, skidW2, col);
+        this.drawTrap(ctx, rx1, y1, skidW1, rx2, y2, skidW2, col);
+      }
+    }
+
     // Distance atmospheric fog blend
     if (fogFactor < 0.985) {
       ctx.fillStyle = biome.fogColor || 'rgba(255, 224, 196, 1)';
-      ctx.globalAlpha = clamp(1 - fogFactor, 0, 0.82);
-      ctx.fillRect(-40, y2, W + 80, y1 - y2 + 1);
+      ctx.globalAlpha = clamp(1 - fogFactor, 0, 0.78);
+      ctx.fillRect(-60, y2, W + 120, h);
       ctx.globalAlpha = 1;
     }
   }
@@ -1640,6 +1923,26 @@ class OutrunGame {
     ctx.lineTo(x1 + w1, y1);
     ctx.closePath();
     ctx.fill();
+  }
+
+  renderSlipstreamArcs(ctx, W, H, strength) {
+    ctx.save();
+    const cx = W * 0.5;
+    const baseY = H * 0.88;
+    const apexY = H * 0.58;
+    ctx.strokeStyle = `rgba(210, 248, 255, ${0.42 * strength})`;
+    ctx.lineWidth = 2.6;
+    for (let i = 0; i < 4; i++) {
+      const t = ((this.globalTime * 4.5 + i * 0.25) % 1);
+      const y = lerp(apexY, baseY, t);
+      const span = lerp(24, 155, t);
+      ctx.globalAlpha = (1 - t) * strength * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(cx - span, y);
+      ctx.quadraticCurveTo(cx, y - 22 * (1 - t * 0.4), cx + span, y);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   renderPlayerCar(ctx, W, H) {
@@ -1665,8 +1968,9 @@ class OutrunGame {
       wheelPhase: this.wheelPhase,
       damageFlash: this.damageFlash,
       offroad: this.offroad,
-      speedRatio: clamp(this.speed / BASE_MAX_SPEED, 0, 1.25),
-      sunAngle: 0.5,
+      speedRatio: clamp(this.speed / BASE_MAX_SPEED, 0, 1.32),
+      slipstream: this.slipstream,
+      time: this.globalTime,
     });
   }
 

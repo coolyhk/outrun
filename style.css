@@ -497,6 +497,79 @@ body {
   justify-content: flex-end;
 }
 
+.status-badge {
+  padding: 6px 12px;
+  border-radius: 8px;
+  transform: skewX(-10deg);
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--cream);
+  background: linear-gradient(135deg, #00b8d9, #0077b6);
+  box-shadow: 0 4px 16px rgba(0, 184, 217, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  animation: popIn 0.16s ease-out;
+}
+
+.status-badge.drift {
+  background: linear-gradient(135deg, #ff8f2e, #e63928);
+  box-shadow: 0 4px 16px rgba(255, 92, 50, 0.55);
+}
+
+.dial-cluster {
+  padding: 6px 14px 4px;
+  border-radius: 20px 20px 14px 14px;
+  border-color: rgba(255, 246, 230, 0.34);
+  background: linear-gradient(180deg, rgba(12, 22, 34, 0.86) 0%, rgba(16, 26, 38, 0.92) 100%);
+}
+
+.analog-dial {
+  position: relative;
+  width: 210px;
+  height: 120px;
+}
+
+.dial-svg {
+  display: block;
+}
+
+#hud-needle {
+  transition: transform 0.06s linear;
+}
+
+#hud-boost-arc.ready {
+  filter: drop-shadow(0 0 6px rgba(255, 198, 60, 0.85));
+}
+
+.dial-readout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.dial-gear {
+  min-width: 26px;
+  height: 20px;
+  box-shadow: 0 2px 8px rgba(217, 56, 33, 0.55);
+}
+
+.dial-speed {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.dial-speed .speed-num {
+  font-size: 30px;
+  line-height: 1;
+}
+
 .speed-num {
   font-size: 40px;
   font-weight: 800;

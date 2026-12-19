@@ -111,6 +111,9 @@ export class SoundEngine {
     this._screechFilter = null;
     this._offroadGain = null;
     this._offroadFilter = null;
+    this._windGain = null;
+    this._windFilter = null;
+    this._windSrc = null;
 
     this._muted = false;
     this._stationIndex = 0;
@@ -247,6 +250,26 @@ export class SoundEngine {
 
     this._screechSrc = screechSrc;
     this._offroadSrc = offroadSrc;
+
+    // Continuous filtered noise wind-rush / slipstream loop
+    const windSrc = ctx.createBufferSource();
+    windSrc.buffer = this._noiseBuffer;
+    windSrc.loop = true;
+
+    this._windFilter = ctx.createBiquadFilter();
+    this._windFilter.type = 'bandpass';
+    this._windFilter.frequency.value = 650;
+    this._windFilter.Q.value = 1.1;
+
+    this._windGain = ctx.createGain();
+    this._windGain.gain.value = 0;
+
+    windSrc.connect(this._windFilter);
+    this._windFilter.connect(this._windGain);
+    this._windGain.connect(this._sfxGain);
+    windSrc.start();
+
+    this._windSrc = windSrc;
   }
 
   unlock() {
@@ -568,6 +591,40 @@ export class SoundEngine {
     carrier.stop(time + dur + 0.06);
   }
 
+  _playGearBlip(now, isUpshift = true) {
+    const ctx = this._ctx;
+    if (!ctx || !this._sfxGain) return;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isUpshift ? 185 : 150, now);
+    osc.frequency.exponentialRampToValueAtTime(isUpshift ? 115 : 240, now + 0.065);
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(g);
+    g.connect(this._sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.08);
+
+    if (this._noiseBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = this._noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = isUpshift ? 950 : 1250;
+      filter.Q.value = 1.6;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.065, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      src.connect(filter);
+      filter.connect(ng);
+      ng.connect(this._sfxGain);
+      src.start(now);
+      src.stop(now + 0.065);
+    }
+  }
+
   updateEngine(params = {}) {
     if (!this._ctx || !this._engineGain || this._ctx.state !== 'running') return;
     const {
@@ -578,6 +635,7 @@ export class SoundEngine {
       drifting = false,
       offroad = false,
       boosting = false,
+      slipstream = 0,
       active = false,
     } = params;
 
@@ -586,13 +644,18 @@ export class SoundEngine {
       this._engineGain.gain.setTargetAtTime(0, now, 0.08);
       this._screechGain.gain.setTargetAtTime(0, now, 0.06);
       this._offroadGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this._windGain) this._windGain.gain.setTargetAtTime(0, now, 0.08);
       return;
     }
 
     const clampedRpm = Math.max(0, Math.min(1.25, rpm || speedRatio));
     const clampedSpeed = Math.max(0, Math.min(1.3, speedRatio));
+    const clampedSlip = Math.max(0, Math.min(1, slipstream || 0));
 
-    if (gear !== this._lastGear && clampedSpeed > 0.12) {
+    if (gear !== this._lastGear) {
+      if (clampedSpeed > 0.12) {
+        this._playGearBlip(now, gear > this._lastGear);
+      }
       this._lastGear = gear;
     }
 
@@ -619,6 +682,18 @@ export class SoundEngine {
     const offroadAmt = offroad && clampedSpeed > 0.08 ? 0.16 * Math.min(1, clampedSpeed * 1.2) : 0;
     this._offroadGain.gain.setTargetAtTime(offroadAmt, now, 0.05);
     this._offroadFilter.frequency.setTargetAtTime(180 + clampedSpeed * 220, now, 0.05);
+
+    // Wind-rush & slipstream drafting surge
+    if (this._windGain && this._windFilter) {
+      const windBase = Math.max(0, clampedSpeed - 0.18) * 0.075;
+      const slipSurge = clampedSlip * (0.14 + clampedSpeed * 0.09);
+      const windVol = Math.min(0.32, windBase + slipSurge);
+      const windFreq = 420 + clampedSpeed * 1100 + clampedSlip * 1450;
+      const windQ = 0.9 + clampedSlip * 2.1;
+      this._windGain.gain.setTargetAtTime(windVol, now, 0.05);
+      this._windFilter.frequency.setTargetAtTime(windFreq, now, 0.05);
+      this._windFilter.Q.setTargetAtTime(windQ, now, 0.06);
+    }
   }
 
   playSfx(type) {
@@ -661,6 +736,15 @@ export class SoundEngine {
     switch (type) {
       case 'countdown':
         tone(523.25, 523.25, 0.16, 'square', 0.16);
+        break;
+      case 'low_time':
+        tone(1046.5, 1396.9, 0.075, 'square', 0.15, 0);
+        tone(1567.98, 1567.98, 0.055, 'triangle', 0.12, 0.045);
+        break;
+      case 'slipstream':
+        noise(0.28, 'bandpass', 1800, 0.16, 0);
+        tone(587.33, 1174.66, 0.18, 'sine', 0.14, 0);
+        tone(880, 1760, 0.22, 'triangle', 0.11, 0.045);
         break;
       case 'go':
         tone(783.99, 783.99, 0.12, 'sawtooth', 0.2, 0);
@@ -728,6 +812,7 @@ export class SoundEngine {
       if (this._engineOsc2) this._engineOsc2.stop();
       if (this._screechSrc) this._screechSrc.stop();
       if (this._offroadSrc) this._offroadSrc.stop();
+      if (this._windSrc) this._windSrc.stop();
       if (this._ctx) this._ctx.close().catch(() => {});
     } catch {
       // Ignore shutdown errors on already-stopped nodes.

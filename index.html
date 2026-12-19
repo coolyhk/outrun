@@ -23,6 +23,7 @@
           <span id="hud-score" class="hud-value mono">000000</span>
         </div>
         <div id="hud-combo" class="combo-tag hidden">×2</div>
+        <div id="hud-status-badge" class="status-badge hidden">SLIPSTREAM</div>
       </div>
 
       <div class="hud-cluster hud-center">
@@ -124,22 +125,58 @@
         <button id="tc-gas" class="tc-btn tc-gas" type="button" aria-label="Accelerate">GAS</button>
       </div>
 
-      <div class="gauge-cluster">
-        <div class="boost-block">
-          <div class="boost-head">
-            <span class="hud-label">TURBO</span>
-            <span id="hud-gear" class="gear-chip">1</span>
+      <div class="gauge-cluster dial-cluster" aria-label="Speedometer and tachometer">
+        <div class="analog-dial">
+          <svg viewBox="0 0 210 124" width="210" height="124" class="dial-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="rpmGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#33e6c8" />
+                <stop offset="62%" stop-color="#ffd454" />
+                <stop offset="84%" stop-color="#ff7a33" />
+                <stop offset="100%" stop-color="#ff3030" />
+              </linearGradient>
+              <linearGradient id="boostGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#21c6be" />
+                <stop offset="65%" stop-color="#ffd454" />
+                <stop offset="100%" stop-color="#ff5b3e" />
+              </linearGradient>
+            </defs>
+            <!-- Outer dial face arc -->
+            <path d="M 18 106 A 87 87 0 0 1 192 106" fill="rgba(10,18,28,0.52)" stroke="rgba(255,246,230,0.2)" stroke-width="11" stroke-linecap="round"/>
+            <!-- RPM colored arc -->
+            <path id="hud-rpm-arc" d="M 18 106 A 87 87 0 0 1 192 106" fill="none" stroke="url(#rpmGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="273.3" stroke-dashoffset="273.3"/>
+            <!-- Redline tick highlight -->
+            <path d="M 164 38 A 87 87 0 0 1 192 106" fill="none" stroke="rgba(255,56,56,0.45)" stroke-width="3" stroke-linecap="round"/>
+            <!-- Inner Turbo boost track + live arc -->
+            <path d="M 38 106 A 67 67 0 0 1 172 106" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" stroke-linecap="round"/>
+            <path id="hud-boost-arc" d="M 38 106 A 67 67 0 0 1 172 106" fill="none" stroke="url(#boostGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="210.5" stroke-dashoffset="210.5"/>
+            <!-- Tick marks -->
+            <g stroke="rgba(255,246,230,0.72)" stroke-width="2" stroke-linecap="round">
+              <line x1="29" y1="106" x2="36" y2="106" />
+              <line x1="39" y1="68" x2="45" y2="71" />
+              <line x1="67" y1="39" x2="70" y2="45" />
+              <line x1="105" y1="29" x2="105" y2="36" />
+              <line x1="143" y1="39" x2="140" y2="45" />
+              <line x1="171" y1="68" x2="165" y2="71" />
+              <line x1="181" y1="106" x2="174" y2="106" />
+            </g>
+            <!-- Sweeping needle -->
+            <g id="hud-needle" transform="rotate(-90 105 106)">
+              <polygon points="102,106 108,106 105,28" fill="#ff5b3e" />
+              <circle cx="105" cy="106" r="7" fill="#fff6e6" stroke="#16202a" stroke-width="2.5" />
+            </g>
+            <text x="58" y="118" fill="rgba(255,246,230,0.58)" font-size="8" font-weight="800" font-family="Barlow Semi Condensed, sans-serif" letter-spacing="1">TURBO</text>
+          </svg>
+          <div class="dial-readout">
+            <span id="hud-gear" class="gear-chip dial-gear">1</span>
+            <div class="dial-speed">
+              <span id="hud-speed" class="speed-num mono">000</span>
+              <span class="speed-unit">KM/H</span>
+            </div>
           </div>
-          <div class="boost-bar">
-            <div id="hud-boost-fill" class="boost-fill"></div>
-          </div>
-          <div class="rpm-bar">
-            <div id="hud-rpm-fill" class="rpm-fill"></div>
-          </div>
-        </div>
-        <div class="speed-plate">
-          <span id="hud-speed" class="speed-num mono">000</span>
-          <span class="speed-unit">KM/H</span>
+          <!-- Hidden legacy bar IDs kept synced cleanly for fallback scripts -->
+          <div id="hud-boost-fill" class="hidden"></div>
+          <div id="hud-rpm-fill" class="hidden"></div>
         </div>
       </div>
     </footer>
