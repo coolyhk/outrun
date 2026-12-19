@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sunset Drive '86 — Coastal Arcade Racer</title>
+  <meta name="description" content="A vibrant 1986 OutRun-inspired pseudo-3D coastal arcade racer with branching highways, procedural synthwave radio, and silky 60fps canvas gameplay." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316202a'/%3E%3Ccircle cx='32' cy='28' r='18' fill='%23ffd454'/%3E%3Crect x='14' y='30' width='36' height='3' fill='%23ff5b3e'/%3E%3Crect x='14' y='36' width='36' height='4' fill='%23ff5b3e'/%3E%3Cpath d='M8 52 L26 38 L38 38 L56 52 Z' fill='%232e3b48'/%3E%3Cpath d='M30 52 L31.5 38 L32.5 38 L34 52 Z' fill='%23fff6e6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-shell" aria-label="Sunset Drive '86 Arcade Game">
+    <canvas id="game-canvas" aria-label="Game viewport"></canvas>
+
+    <!-- Top Arcade HUD (active gameplay) -->
+    <header id="hud-top" class="hud hidden" aria-live="off">
+      <div class="hud-cluster hud-left">
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value mono">000000</span>
+        </div>
+        <div id="hud-combo" class="combo-tag hidden">×2</div>
+      </div>
+
+      <div class="hud-cluster hud-center">
+        <div class="timer-plate" id="timer-plate">
+          <span class="hud-label">TIME</span>
+          <span id="hud-time" class="hud-timer mono">60.0</span>
+        </div>
+        <div class="stage-track">
+          <div class="stage-meta">
+            <span id="hud-stage-label" class="stage-name">STG 1 · COCONUT BEACH</span>
+            <span id="hud-dist-label" class="mono">0.0 KM</span>
+          </div>
+          <div class="progress-rail">
+            <div id="hud-progress-fill" class="progress-fill"></div>
+            <div id="hud-progress-car" class="progress-marker"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-cluster hud-right">
+        <button id="btn-radio" class="hud-pill" type="button" title="Cycle radio station (T)">
+          <span class="pill-dot"></span>
+          <span id="hud-radio-name">BREEZE</span>
+        </button>
+        <button id="btn-mute" class="hud-icon-btn" type="button" title="Toggle sound (M)" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-on">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-off" class="hidden">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="btn-pause" class="hud-icon-btn" type="button" title="Pause (P)" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <rect x="6" y="4" width="4.5" height="16" rx="1"></rect>
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1"></rect>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Fork Directional Banner -->
+    <div id="fork-banner" class="fork-banner hidden" aria-live="polite">
+      <div class="fork-option fork-left">
+        <span class="fork-arrow">←</span>
+        <div>
+          <div class="fork-kicker">LEFT ROUTE</div>
+          <div id="fork-left-name" class="fork-name">REDWOOD CANYON</div>
+        </div>
+      </div>
+      <div class="fork-divider">FORK</div>
+      <div class="fork-option fork-right">
+        <div>
+          <div class="fork-kicker">RIGHT ROUTE</div>
+          <div id="fork-right-name" class="fork-name">PALM RIVIERA</div>
+        </div>
+        <span class="fork-arrow">→</span>
+      </div>
+    </div>
+
+    <!-- Floating Event Callout (Checkpoint, Near Miss, Go, Boost!) -->
+    <div id="callout" class="callout hidden" aria-live="assertive"></div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdown-overlay" class="countdown-overlay hidden">
+      <span id="countdown-text" class="countdown-text">3</span>
+    </div>
+
+    <!-- Bottom Arcade Gauges -->
+    <footer id="hud-bottom" class="hud-bottom hidden">
+      <div class="route-map" aria-label="Branching course map">
+        <svg viewBox="0 0 180 68" width="180" height="68" id="route-svg">
+          <line x1="22" y1="34" x2="78" y2="34" stroke="rgba(255,255,255,0.28)" stroke-width="3" stroke-linecap="round"/>
+          <line x1="78" y1="34" x2="118" y2="16" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="78" y1="34" x2="118" y2="52" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="118" y1="16" x2="160" y2="16" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="118" y1="16" x2="160" y2="52" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="118" y1="52" x2="160" y2="16" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="118" y1="52" x2="160" y2="52" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" stroke-linecap="round"/>
+          <circle id="map-beach" cx="22" cy="34" r="5" class="map-node active"/>
+          <circle id="map-canyon" cx="118" cy="16" r="4.5" class="map-node"/>
+          <circle id="map-riviera" cx="118" cy="52" r="4.5" class="map-node"/>
+          <circle id="map-alpine" cx="160" cy="16" r="4.5" class="map-node"/>
+          <circle id="map-neon" cx="160" cy="52" r="4.5" class="map-node"/>
+          <circle id="map-player" cx="22" cy="34" r="3" fill="#ffdf5d"/>
+        </svg>
+        <div class="route-caption" id="map-caption">COCONUT BEACH</div>
+      </div>
+
+      <div class="touch-controls" id="touch-controls">
+        <button id="tc-left" class="tc-btn" type="button" aria-label="Steer left">◀</button>
+        <button id="tc-right" class="tc-btn" type="button" aria-label="Steer right">▶</button>
+        <button id="tc-brake" class="tc-btn tc-brake" type="button" aria-label="Brake">BRK</button>
+        <button id="tc-drift" class="tc-btn tc-drift" type="button" aria-label="Drift boost">DRFT</button>
+        <button id="tc-gas" class="tc-btn tc-gas" type="button" aria-label="Accelerate">GAS</button>
+      </div>
+
+      <div class="gauge-cluster">
+        <div class="boost-block">
+          <div class="boost-head">
+            <span class="hud-label">TURBO</span>
+            <span id="hud-gear" class="gear-chip">1</span>
+          </div>
+          <div class="boost-bar">
+            <div id="hud-boost-fill" class="boost-fill"></div>
+          </div>
+          <div class="rpm-bar">
+            <div id="hud-rpm-fill" class="rpm-fill"></div>
+          </div>
+        </div>
+        <div class="speed-plate">
+          <span id="hud-speed" class="speed-num mono">000</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Start / Attract Overlay -->
+    <section id="title-screen" class="overlay-screen title-screen" aria-label="Start screen">
+      <div class="title-hero">
+        <p class="eyebrow">COASTAL GRAND PRIX · 1986</p>
+        <h1 class="game-title">SUNSET DRIVE <span class="title-year">'86</span></h1>
+        <p class="title-tagline">Chase the golden horizon across three branching coastal highways.</p>
+
+        <div class="station-picker" role="group" aria-label="Select radio station">
+          <span class="picker-label">FM RADIO</span>
+          <div id="station-buttons" class="station-buttons"></div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-play" class="btn-primary" type="button">
+            <span>START RACE</span>
+            <span class="btn-arrow">→</span>
+          </button>
+          <span id="title-best" class="best-badge mono">BEST 000000</span>
+        </div>
+
+        <div class="controls-strip">
+          <span><kbd>↑</kbd><kbd>W</kbd> Gas</span>
+          <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Steer</span>
+          <span><kbd>↓</kbd><kbd>S</kbd> Brake</span>
+          <span><kbd>Shift</kbd> / <kbd>Space</kbd> Drift &amp; Boost</span>
+          <span><kbd>T</kbd> Radio</span>
+          <span><kbd>M</kbd> Mute</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pause-screen" class="overlay-screen modal-screen hidden" aria-label="Paused">
+      <div class="modal-card">
+        <p class="eyebrow">PIT STOP</p>
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART</button>
+          <button id="btn-quit" class="btn-ghost" type="button">TITLE SCREEN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Finish / Game Over Overlay -->
+    <section id="result-screen" class="overlay-screen modal-screen hidden" aria-label="Race results">
+      <div class="modal-card result-card">
+        <p id="result-eyebrow" class="eyebrow">FINISH LINE</p>
+        <h2 id="result-title" class="modal-title">SUNSET CLEAR!</h2>
+        <p id="result-route" class="result-route">Coconut Beach → Palm Riviera → Sunset Strip</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="res-score" class="stat-value mono">000000</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">HIGH SCORE</span>
+            <span id="res-best" class="stat-value mono">000000</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TOTAL TIME</span>
+            <span id="res-time" class="stat-value mono">00:00.0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TOP SPEED</span>
+            <span id="res-topspeed" class="stat-value mono">0 KM/H</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">NEAR MISSES</span>
+            <span id="res-nearmiss" class="stat-value mono">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">DISTANCE</span>
+            <span id="res-distance" class="stat-value mono">0.0 KM</span>
+          </div>
+        </div>
+
+        <div id="res-newbest" class="new-best-banner hidden">NEW RECORD!</div>
+
+        <div class="modal-actions">
+          <button id="btn-race-again" class="btn-primary" type="button">
+            <span>RACE AGAIN</span>
+            <span class="btn-arrow">→</span>
+          </button>
+          <button id="btn-back-title" class="btn-ghost" type="button">TITLE SCREEN</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
