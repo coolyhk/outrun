@@ -20,8 +20,8 @@ const STORAGE_STATION_KEY = 'sunset_drive_86_station';
 const START_TIME = 64.0;
 
 const CAMERA_MODES = [
-  { id: 'chase', label: 'CHASE', back: 4.35, height: 1.62, lookAhead: 24.0, baseFov: 52 },
-  { id: 'close', label: 'CLOSE', back: 3.65, height: 1.42, lookAhead: 20.0, baseFov: 56 },
+  { id: 'chase', label: 'CHASE', back: 6.2, height: 2.02, lookAhead: 24.0, baseFov: 54 },
+  { id: 'close', label: 'CLOSE', back: 4.8, height: 1.70, lookAhead: 22.0, baseFov: 56 },
   { id: 'bumper', label: 'BUMPER', back: -0.9, height: 1.12, lookAhead: 30.0, baseFov: 66 },
 ];
 
@@ -1480,45 +1480,57 @@ class Outrun3DGame {
 
   updateCamera(dt) {
     const cm = CAMERA_MODES[this.camModeIdx];
+    const isBumper = cm.id === 'bumper';
     const speedNorm = clamp(this.physics.speed / TOP_SPEED, 0, 1.3);
     const roadPose = this.course.sample(this.physics.s);
-    const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.physics.d * 0.65, 1.1);
-    const di = this.physics.driftIntensity;
+    const di = isBumper ? 0 : this.physics.driftIntensity;
     const pPos = this.player.group.position;
-    // Pull look target slightly onto the drifting Ferrari so it stays big, heroic, and centered like OutRun 2006!
-    const lookPose = {
-      x: lerp(rawLook.x, pPos.x + roadPose.fx * 8.0, 0.36 * di),
-      y: lerp(rawLook.y, pPos.y + 0.95, 0.25 * di),
-      z: lerp(rawLook.z, pPos.z + roadPose.fz * 8.0, 0.36 * di),
-    };
 
-    // Swing slightly INSIDE the turn for textbook 45-degree 3/4 OutRun 2006 view showing rear bumper + side strakes + wheels!
-    const driftSwing = this.physics.driftDir * 0.85 * di;
-    const attractSwing = this.mode === 'title' ? Math.sin(this.globalTime * 0.45) * 1.6 : 0;
-    const backD = clamp(this.physics.d + driftSwing + attractSwing, -(roadPose.halfWidth + 1.2), roadPose.halfWidth + 1.2);
-
-    const desiredBack = cm.back - 0.85 * di + (this.physics.boostTimer > 0 ? 0.35 : 0);
-    const targetCamX = roadPose.x + roadPose.rx * backD - roadPose.fx * desiredBack;
-    const targetCamY = roadPose.y + cm.height - 0.14 * di + (this.mode === 'title' ? 0.55 : 0);
-    const targetCamZ = roadPose.z + roadPose.rz * backD - roadPose.fz * desiredBack;
+    // Smooth ONLY spline-relative offsets (never world-space longitudinal s!), so camera NEVER rubber-bands far behind at 300+ km/h!
+    const driftSwing = isBumper ? 0 : this.physics.driftDir * 0.95 * di;
+    const attractSwing = this.mode === 'title' ? Math.sin(this.globalTime * 0.45) * 1.4 : 0;
+    const targetLatD = clamp(this.physics.d + driftSwing + attractSwing, -(roadPose.halfWidth + 1.2), roadPose.halfWidth + 1.2);
+    const targetBack = isBumper
+      ? cm.back
+      : cm.back - 0.35 * di + (this.physics.boostTimer > 0 ? 0.32 : 0);
+    const targetHeight = cm.height - 0.12 * di + (this.mode === 'title' ? 0.45 : 0);
+    const targetLookD = this.physics.d * (isBumper ? 0.92 : 0.68);
+    const targetLookYOff = isBumper ? 1.05 : 1.12;
 
     if (!this.camInitialized) {
-      this.camPos.set(targetCamX, targetCamY, targetCamZ);
-      this.camLook.set(lookPose.x, lookPose.y, lookPose.z);
+      this.camLatD = targetLatD;
+      this.camBackDist = targetBack;
+      this.camHeight = targetHeight;
+      this.camLookD = targetLookD;
+      this.camLookYOff = targetLookYOff;
       this.camInitialized = true;
     } else {
-      const k = 1 - Math.exp(-(di > 0.1 ? 15.0 : 10.5) * dt);
-      this.camPos.x = lerp(this.camPos.x, targetCamX, k);
-      this.camPos.y = lerp(this.camPos.y, targetCamY, k);
-      this.camPos.z = lerp(this.camPos.z, targetCamZ, k);
-      const lk = 1 - Math.exp(-14 * dt);
-      this.camLook.x = lerp(this.camLook.x, lookPose.x, lk);
-      this.camLook.y = lerp(this.camLook.y, lookPose.y, lk);
-      this.camLook.z = lerp(this.camLook.z, lookPose.z, lk);
+      const kLat = 1 - Math.exp(-10.5 * dt);
+      const kDist = 1 - Math.exp(-8.5 * dt);
+      const kLook = 1 - Math.exp(-12.0 * dt);
+      this.camLatD = lerp(this.camLatD, targetLatD, kLat);
+      this.camBackDist = lerp(this.camBackDist, targetBack, kDist);
+      this.camHeight = lerp(this.camHeight, targetHeight, kDist);
+      this.camLookD = lerp(this.camLookD, targetLookD, kLook);
+      this.camLookYOff = lerp(this.camLookYOff, targetLookYOff, kLook);
     }
 
-    // Dynamic FOV rush sensation (capped cleanly so Ferrari stays heroic in frame)
-    const targetFov = cm.baseFov + speedNorm * 9.0 + (this.physics.boostTimer > 0 ? 4.5 : 0) + this.physics.slipstream * 3.5;
+    // Exact world camera position anchored to player's longitudinal s (0m rubber-band lag at any speed!)
+    this.camPos.set(
+      roadPose.x + roadPose.rx * this.camLatD - roadPose.fx * this.camBackDist,
+      roadPose.y + this.camHeight,
+      roadPose.z + roadPose.rz * this.camLatD - roadPose.fz * this.camBackDist
+    );
+
+    const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.camLookD, this.camLookYOff);
+    this.camLook.set(
+      lerp(rawLook.x, pPos.x + roadPose.fx * 8.0, 0.34 * di),
+      lerp(rawLook.y, pPos.y + 0.95, 0.25 * di),
+      lerp(rawLook.z, pPos.z + roadPose.fz * 8.0, 0.34 * di)
+    );
+
+    // Dynamic FOV rush sensation (tightly capped so Ferrari stays bold & close at top speed)
+    const targetFov = cm.baseFov + speedNorm * 6.5 + (this.physics.boostTimer > 0 ? 3.5 : 0) + this.physics.slipstream * 2.5;
     this.camera.fov = lerp(this.camera.fov, targetFov, 1 - Math.exp(-6.5 * dt));
     this.camera.updateProjectionMatrix();
 
@@ -1531,7 +1543,7 @@ class Outrun3DGame {
     this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
     this.camera.lookAt(this.camLook);
     // Subtle Dutch horizon tilt leaning into the powerslide!
-    this.camera.rotateZ(this.physics.driftDir * 0.036 * di);
+    this.camera.rotateZ(this.physics.driftDir * 0.034 * di);
   }
 
   updateRouteMap() {

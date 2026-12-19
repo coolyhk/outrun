@@ -1238,14 +1238,8 @@ body.touch-mode .route-map {
     display: none;
   }
   .dial-cluster {
-    position: fixed;
-    left: 50%;
-    bottom: max(4px, env(safe-area-inset-bottom));
-    transform: translateX(-50%) scale(0.68);
-    transform-origin: bottom center;
-    pointer-events: none;
-    background: rgba(12, 22, 34, 0.72);
-    border-radius: 20px 20px 14px 14px;
+    transform: scale(0.74);
+    transform-origin: bottom right;
   }
   .title-screen {
     padding: max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
@@ -1297,9 +1291,30 @@ body.touch-mode .controls-strip {
   display: none;
 }
 
+body.touch-mode .dial-cluster {
+  position: fixed;
+  left: 50%;
+  bottom: max(2px, env(safe-area-inset-bottom));
+  transform: translateX(-50%) scale(0.58);
+  transform-origin: bottom center;
+  pointer-events: none;
+  background: rgba(12, 22, 34, 0.72);
+  border-radius: 20px 20px 14px 14px;
+}
+
 @media (pointer: coarse) {
   .controls-strip {
     display: none;
+  }
+  .dial-cluster {
+    position: fixed;
+    left: 50%;
+    bottom: max(2px, env(safe-area-inset-bottom));
+    transform: translateX(-50%) scale(0.58);
+    transform-origin: bottom center;
+    pointer-events: none;
+    background: rgba(12, 22, 34, 0.72);
+    border-radius: 20px 20px 14px 14px;
   }
 }
 
