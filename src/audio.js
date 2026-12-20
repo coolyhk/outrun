@@ -1063,6 +1063,41 @@ export class SoundEngine {
     }
   }
 
+  // Synthesize crisp metallic 1986 Sega OutRun arcade bell chime (auto-routed through _sfxGain / mute)
+  _playBellChime(ctx, freq, startTime, decay = 0.23, vol = 0.20) {
+    const partials = [
+      { mult: 1.0, gain: vol, dur: decay },
+      { mult: 2.0, gain: vol * 0.44, dur: decay * 0.65 },
+      { mult: 3.01, gain: vol * 0.22, dur: decay * 0.46 },
+      { mult: 2.756, gain: vol * 0.16, dur: 0.055 },
+    ];
+    for (const p of partials) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * p.mult, startTime);
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(p.gain, startTime + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0008, startTime + p.dur);
+      osc.connect(g);
+      g.connect(this._sfxGain);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          g.disconnect();
+        } catch {
+          // Ignore cleanup errors on already-disconnected nodes.
+        }
+      };
+      osc.start(startTime);
+      osc.stop(startTime + p.dur + 0.03);
+    }
+  }
+
+  playPreCheckpointBell() {
+    this.playSfx('pre_checkpoint');
+  }
+
   playSfx(type) {
     const ctx = this._ensureContext();
     if (!ctx || ctx.state !== 'running') return;
@@ -1117,12 +1152,49 @@ export class SoundEngine {
         tone(783.99, 783.99, 0.12, 'sawtooth', 0.2, 0);
         tone(1046.5, 1046.5, 0.36, 'sawtooth', 0.24, 0.06);
         break;
+      case 'pre_checkpoint':
+        this._playBellChime(ctx, 987.77, now + 0.0, 0.22, 0.22);
+        this._playBellChime(ctx, 987.77, now + 0.185, 0.22, 0.22);
+        this._playBellChime(ctx, 1318.51, now + 0.370, 0.28, 0.24);
+        break;
       case 'checkpoint':
         tone(523.25, 523.25, 0.09, 'square', 0.16, 0);
         tone(659.25, 659.25, 0.09, 'square', 0.16, 0.07);
         tone(783.99, 783.99, 0.1, 'square', 0.18, 0.14);
         tone(1046.5, 1046.5, 0.28, 'triangle', 0.22, 0.22);
+        this._playBellChime(ctx, 1046.5, now + 0.20, 0.24, 0.16);
+        this._playBellChime(ctx, 1567.98, now + 0.29, 0.34, 0.18);
         break;
+      case 'pass': {
+        const src = ctx.createBufferSource();
+        src.buffer = this._noiseBuffer;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.Q.value = 1.6;
+        f.frequency.setValueAtTime(1350, now);
+        f.frequency.exponentialRampToValueAtTime(3600, now + 0.15);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        src.connect(f);
+        f.connect(g);
+        g.connect(this._sfxGain);
+        src.onended = () => {
+          try {
+            src.disconnect();
+            f.disconnect();
+            g.disconnect();
+          } catch {
+            // Ignore cleanup errors.
+          }
+        };
+        src.start(now);
+        src.stop(now + 0.18);
+        tone(1318.51, 1318.51, 0.075, 'triangle', 0.14, 0);
+        this._playBellChime(ctx, 1760.0, now + 0.045, 0.16, 0.14);
+        break;
+      }
       case 'near_miss':
         tone(620, 1240, 0.12, 'sine', 0.18, 0);
         noise(0.11, 'bandpass', 2400, 0.11, 0);

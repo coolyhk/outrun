@@ -2,29 +2,28 @@
 // Pure math (`BIOMES`, `RoadCourse`, `buildStageData`) is 100% Node.js testable with zero DOM/Three.js!
 
 import {
-  createPalmTree,
-  createPineTree,
-  createCactus,
-  createMesaRock,
-  createBeachUmbrella,
-  createSailboat,
+  buildInstancedPropLayers,
+  getBiomePropTemplates,
+  createCanyonArch,
+  createCliffOverpass,
+  createDesertNeonSign,
+  createViaductTower,
   createLighthouse,
   createBillboard,
   createChevronSign,
-  createStreetLamp,
   createOverheadGantry,
   createForkGantry,
   createImpactBarrels,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
-export const STAGE_LEN = 2000.0;       // meters per stage (500 steps)
+export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
 export const BASE_HALF_W = 9.0;        // 18m total width -> 4 generous 4.5m lanes
-export const FORK_WIDEN_START = 1640;  // 120m widen: [1640, 1760]
-export const FORK_SPLIT_START = 1760;  // 240m split: [1760, 2000]
-export const FORK_COMMIT_S = 1792;     // commit branch seamlessly BEFORE gore barrels!
-export const CHECKPOINT_LOCAL_S = 1992;
-export const FINISH_LOCAL_S = 1800;
+export const FORK_WIDEN_START = 3240;  // 120m widen: [3240, 3360]
+export const FORK_SPLIT_START = 3360;  // 240m split: [3360, 3600]
+export const FORK_COMMIT_S = 3392;     // commit branch seamlessly BEFORE gore barrels!
+export const CHECKPOINT_LOCAL_S = 3592;
+export const FINISH_LOCAL_S = 3400;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -33,13 +32,18 @@ const smoothstep = (t) => {
   return c * c * (3 - 2 * c);
 };
 
+// Complete 5-Stage Branching Grand Prix Route Graph:
+// Stage 1: Coconut Beach -> Fork 1: Redwood Canyon (L) | Palm Riviera (R)
+// -> Stage 3 (Converge): Golden Cliffside -> Fork 2: Mirage Desert (L) | Bayfront Viaduct (R)
+// -> Stage 5 (Finale): Sunset Strip
 export const BIOMES = {
   beach: {
     id: 'beach',
     name: 'Coconut Beach',
     shortName: 'BEACH',
-    timeBonus: 36,
+    timeBonus: 52,
     coastal: true,
+    seaDrop: 2.4,
     sky: {
       top: 0x0966c8,
       mid: 0x38b6ff,
@@ -61,12 +65,13 @@ export const BIOMES = {
     ambient: 0.65,
     nextLeft: 'canyon',
     nextRight: 'riviera',
+    nextStage: null,
   },
   canyon: {
     id: 'canyon',
     name: 'Redwood Canyon',
     shortName: 'CANYON',
-    timeBonus: 34,
+    timeBonus: 52,
     coastal: false,
     sky: {
       top: 0x205b9e,
@@ -87,15 +92,17 @@ export const BIOMES = {
     hemiSky: 0xffc692,
     hemiGround: 0x7d4222,
     ambient: 0.6,
-    nextLeft: 'alpine',
-    nextRight: 'neon',
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'cliffside',
   },
   riviera: {
     id: 'riviera',
     name: 'Palm Riviera',
     shortName: 'RIVIERA',
-    timeBonus: 34,
+    timeBonus: 52,
     coastal: true,
+    seaDrop: 2.4,
     sky: {
       top: 0x1f59a6,
       mid: 0xff9670,
@@ -115,14 +122,106 @@ export const BIOMES = {
     hemiSky: 0xffcba4,
     hemiGround: 0x4c6e44,
     ambient: 0.62,
-    nextLeft: 'alpine',
-    nextRight: 'neon',
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'cliffside',
+  },
+  cliffside: {
+    id: 'cliffside',
+    name: 'Golden Cliffside',
+    shortName: 'CLIFFSIDE',
+    timeBonus: 50,
+    coastal: true,
+    isCliff: true,
+    seaDrop: 7.5,
+    sky: {
+      top: 0x181f54,
+      mid: 0xd44a38,
+      horizon: 0xffa652,
+      sunColor: 0xffdf94,
+      sunElev: 0.14,
+      sunAzim: 0.22,
+      stars: 0.25,
+    },
+    fogColor: 0xe68452,
+    fogNear: 130,
+    fogFar: 500,
+    groundColor: 0x9b543c,
+    shoulderColor: 0xc29e7d,
+    hillAmp: 2.05,
+    sunIntensity: 1.9,
+    hemiSky: 0xff9d6c,
+    hemiGround: 0x5c3024,
+    ambient: 0.58,
+    nextLeft: 'desert',
+    nextRight: 'viaduct',
+    nextStage: null,
+  },
+  desert: {
+    id: 'desert',
+    name: 'Mirage Desert',
+    shortName: 'DESERT',
+    timeBonus: 48,
+    coastal: false,
+    sky: {
+      top: 0x120f3c,
+      mid: 0x762b78,
+      horizon: 0xf27b72,
+      sunColor: 0xffc688,
+      sunElev: 0.06,
+      sunAzim: -0.16,
+      stars: 0.68,
+    },
+    fogColor: 0xa84d72,
+    fogNear: 125,
+    fogFar: 480,
+    groundColor: 0x9a644e,
+    shoulderColor: 0xc99672,
+    hillAmp: 0.65,
+    sunIntensity: 1.5,
+    hemiSky: 0xc76ca0,
+    hemiGround: 0x4e2d2c,
+    ambient: 0.56,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'neon',
+  },
+  viaduct: {
+    id: 'viaduct',
+    name: 'Bayfront Viaduct',
+    shortName: 'VIADUCT',
+    timeBonus: 48,
+    coastal: true,
+    isViaduct: true,
+    seaDrop: 12.0,
+    sky: {
+      top: 0x0a1438,
+      mid: 0x2d3b74,
+      horizon: 0xe07a68,
+      sunColor: 0xffc882,
+      sunElev: 0.05,
+      sunAzim: 0.18,
+      stars: 0.72,
+    },
+    fogColor: 0x544b74,
+    fogNear: 125,
+    fogFar: 480,
+    groundColor: 0x262c3d,
+    shoulderColor: 0x707b8f,
+    hillAmp: 0.2,
+    sunIntensity: 1.45,
+    hemiSky: 0x7a8ec8,
+    hemiGround: 0x1e2840,
+    ambient: 0.58,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'neon',
   },
   alpine: {
     id: 'alpine',
     name: 'Alpine Pass',
     shortName: 'ALPINE',
-    timeBonus: 32,
+    timeBonus: 48,
     coastal: false,
     sky: {
       top: 0x162a59,
@@ -145,34 +244,36 @@ export const BIOMES = {
     ambient: 0.58,
     nextLeft: null,
     nextRight: null,
+    nextStage: null,
   },
   neon: {
     id: 'neon',
     name: 'Sunset Strip',
     shortName: 'STRIP',
-    timeBonus: 32,
+    timeBonus: 46,
     coastal: false,
     sky: {
-      top: 0x151c3d,
-      mid: 0x7a366e,
-      horizon: 0xff8863,
-      sunColor: 0xffd266,
-      sunElev: 0.15,
-      sunAzim: -0.05,
-      stars: 0.85,
+      top: 0x06081a,
+      mid: 0x34134e,
+      horizon: 0xb8385c,
+      sunColor: 0xffa852,
+      sunElev: -0.05,
+      sunAzim: -0.04,
+      stars: 1.0,
     },
-    fogColor: 0x9e5078,
+    fogColor: 0x2a143a,
     fogNear: 115,
     fogFar: 460,
-    groundColor: 0x32374a,
-    shoulderColor: 0x5c6074,
-    hillAmp: 0.75,
-    sunIntensity: 1.45,
-    hemiSky: 0xc26c9a,
-    hemiGround: 0x26293a,
-    ambient: 0.62,
+    groundColor: 0x1d1f33,
+    shoulderColor: 0x454a60,
+    hillAmp: 0.72,
+    sunIntensity: 1.15,
+    hemiSky: 0x7c48a8,
+    hemiGround: 0x1a1a32,
+    ambient: 0.58,
     nextLeft: null,
     nextRight: null,
+    nextStage: null,
   },
 };
 
@@ -184,9 +285,9 @@ function makeRng(seed) {
   };
 }
 
-// Cosine-eased stage profile generator (guaranteed zero curvature/slope kinks!)
-function createStageProfile(biomeId, stageIndex, isFinal) {
-  const rng = makeRng(biomeId.charCodeAt(0) * 9973 + stageIndex * 313 + 86);
+// Cosine-eased stage profile generator (guaranteed zero curvature/slope kinks across 3.8km!)
+function createStageProfile(biomeId, stageIndex, isFinal, hasFork) {
+  const rng = makeRng(biomeId.charCodeAt(0) * 9973 + biomeId.charCodeAt(biomeId.length - 1) * 419 + stageIndex * 313 + 86);
   const segs = [];
 
   const push = (len, curv, slope) => {
@@ -194,49 +295,65 @@ function createStageProfile(biomeId, stageIndex, isFinal) {
     segs.push({ start, end: start + len, curv, slope });
   };
 
-  // Gentle dramatic start straight (240m on stage 2+ so pre-mounted left/right candidates run strictly parallel past the fork!)
+  // Smooth straight entry (240m on stage 2+ so pre-mounted stages align strictly past forks & checkpoints)
   const startStraight = stageIndex > 0 ? 240 : 160;
   push(startStraight, 0, 0);
 
-  // Rhythmic OutRun sweeping corners & rolling rollercoaster hills
   const biome = BIOMES[biomeId];
   const isCoastal = Boolean(biome && biome.coastal);
-  const maxBody = isFinal ? FINISH_LOCAL_S - 120 : FORK_WIDEN_START - 40;
+  const isViaduct = Boolean(biome && biome.isViaduct);
+  const isDesert = biomeId === 'desert';
+  const maxBody = hasFork ? FORK_WIDEN_START - 40 : isFinal ? FINISH_LOCAL_S - 120 : STAGE_LEN - 260;
+
   let curLen = startStraight;
   let lastDir = rng() < 0.5 ? 1 : -1;
-  while (curLen < maxBody - 100) {
+  let phaseIdx = 0;
+
+  while (curLen < maxBody - 120) {
     const r = rng();
     const dir = -lastDir;
     lastDir = dir;
+    phaseIdx++;
 
-    if (r < 0.34) {
-      // Long sweeping coastal corner
-      const l = 180 + Math.floor(rng() * 80);
-      const sl = isCoastal ? (rng() * 0.042) : (rng() - 0.5) * 0.08;
-      push(l, dir * (0.0044 + rng() * 0.0032), sl);
+    if (phaseIdx % 4 === 0) {
+      // High-speed overtake straightaway + rolling crest (gives turbo/slipstream breathing room!)
+      const l = 200 + Math.floor(rng() * 70);
+      const slAmp = isViaduct ? 0.022 : isCoastal ? 0.044 : isDesert ? 0.036 : 0.060;
+      const sl = (rng() < 0.5 ? 1 : -1) * slAmp;
+      push(l, dir * (0.0010 + rng() * 0.0012), sl);
       curLen += l;
-    } else if (r < 0.64) {
-      // Exhilarating S-curve + crest combo (returns cleanly back down on coastal stages)
-      const l1 = 130 + Math.floor(rng() * 35);
-      const l2 = 130 + Math.floor(rng() * 35);
-      push(l1, dir * 0.0062, isCoastal ? 0.056 : 0.068);
-      push(l2, -dir * 0.0060, isCoastal ? -0.056 : -0.068);
+    } else if (r < 0.34) {
+      // Long sweeping coastal / expressway corner
+      const l = 200 + Math.floor(rng() * 90);
+      const cMag = isViaduct ? (0.0032 + rng() * 0.0022) : (0.0044 + rng() * 0.0032);
+      const sl = isViaduct ? (rng() - 0.5) * 0.026 : isCoastal ? (rng() * 0.046) : (rng() - 0.5) * 0.078;
+      push(l, dir * cMag, sl);
+      curLen += l;
+    } else if (r < 0.68) {
+      // Exhilarating S-curve + crest/dip combo (returns cleanly on coastal stages)
+      const l1 = 140 + Math.floor(rng() * 45);
+      const l2 = 140 + Math.floor(rng() * 45);
+      const cMag = isViaduct ? 0.0042 : 0.0062;
+      const slMag = isViaduct ? 0.028 : isCoastal ? 0.056 : 0.068;
+      push(l1, dir * cMag, slMag);
+      push(l2, -dir * (cMag * 0.96), -slMag);
       curLen += l1 + l2;
     } else {
-      // Fast hill straight / gentle bend
-      const l = 150 + Math.floor(rng() * 50);
-      const sl = isCoastal ? (rng() < 0.5 ? 1 : -1) * 0.045 : (rng() < 0.5 ? 1 : -1) * 0.062;
-      push(l, dir * 0.0022, sl);
+      // Dramatic technical double-sweep / scenic crest bend
+      const l = 170 + Math.floor(rng() * 60);
+      const cMag = isViaduct ? 0.0036 : isDesert ? 0.0048 : 0.0068;
+      const sl = isViaduct ? (rng() - 0.5) * 0.022 : isCoastal ? (rng() < 0.5 ? 0.042 : -0.036) : (rng() - 0.5) * 0.072;
+      push(l, dir * cMag, sl);
       curLen += l;
     }
   }
 
-  // Smooth calm entry into Y-fork or finish line
-  const calmTarget = isFinal ? STAGE_LEN : FORK_WIDEN_START;
+  // Smooth calm straight into Y-fork, Checkpoint Gate, or Finish Line
+  const calmTarget = hasFork ? FORK_WIDEN_START : STAGE_LEN;
   if (calmTarget > curLen) {
     push(calmTarget - curLen, 0, 0);
   }
-  if (!isFinal) {
+  if (hasFork) {
     // Perfectly flat, straight fork zone for unmistakable readability & zero overlap
     push(STAGE_LEN - FORK_WIDEN_START, 0, 0);
   }
@@ -271,43 +388,62 @@ function forkOffsetAndAngle(t, side) {
 }
 
 // Pure C¹ spline builder for a single stage starting at exact world pose `startPose`
-export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isFinal, entryFromSide = null, prevBiome = null, prevSeaLevel = null) {
+export function buildStageData(
+  biomeId,
+  stageIndex,
+  startGlobalS,
+  startPose,
+  isFinal,
+  entryFromSide = null,
+  prevBiome = null,
+  prevSeaLevel = null,
+  hasForkOverride = null
+) {
   const biome = BIOMES[biomeId];
   if (!biome) throw new Error(`Unknown biome: ${biomeId}`);
 
-  const profile = createStageProfile(biomeId, stageIndex, isFinal);
-  const count = Math.round(STAGE_LEN / STEP); // 500 segments -> 501 nodes
+  const hasFork = hasForkOverride !== null
+    ? Boolean(hasForkOverride)
+    : (!isFinal && Boolean(biome.nextLeft && biome.nextRight));
+
+  const profile = createStageProfile(biomeId, stageIndex, isFinal, hasFork);
+  const count = Math.round(STAGE_LEN / STEP); // 950 segments -> 951 nodes
 
   const nodes = [];
   const seaBaseY = startPose.y;
-  const seaLevel = biome.coastal ? seaBaseY - 2.4 : startPose.y - 40;
+  const seaDrop = biome.seaDrop ?? 2.4;
+  const seaLevel = biome.coastal ? seaBaseY - seaDrop : startPose.y - 40;
   let x = startPose.x;
   let y = startPose.y;
   let z = startPose.z;
   let yaw = startPose.yaw;
 
+  const returnEndS = hasFork ? FORK_WIDEN_START : STAGE_LEN - 80;
+  const maxCoastalRise = biome.isViaduct ? 4.5 : biome.isCliff ? 12.5 : 10.0;
+
   for (let i = 0; i <= count; i++) {
     const localS = i * STEP;
     const { curvature, slope: rawSlope } = profile(localS);
-    // Guarantee coastal road never dips below seaBaseY (and stays capped under +10m scenic overlook)
+    // Guarantee coastal road never dips below seaBaseY (and returns cleanly to seaBaseY before stage transitions!)
     let slope = rawSlope;
     if (biome.coastal && i < count) {
-      // Gently return coastal road to seaBaseY before the Y-fork so consecutive coastal stages share identical seaLevel!
-      if (!isFinal && localS >= FORK_WIDEN_START - 200 && localS < FORK_WIDEN_START) {
-        const rem = Math.max(STEP, FORK_WIDEN_START - localS);
+      if (!isFinal && localS >= returnEndS - 220 && localS < returnEndS) {
+        const rem = Math.max(STEP, returnEndS - localS);
         slope = clamp((seaBaseY - y) / rem, -0.055, 0.055);
+      } else if (!isFinal && localS >= returnEndS) {
+        slope = 0;
       } else {
         const nextY = y + rawSlope * STEP;
         if (nextY < seaBaseY) slope = (seaBaseY - y) / STEP;
-        else if (nextY > seaBaseY + 10.0) slope = (seaBaseY + 10.0 - y) / STEP;
+        else if (nextY > seaBaseY + maxCoastalRise) slope = (seaBaseY + maxCoastalRise - y) / STEP;
       }
     }
     const bank = clamp(-curvature * 8.5, -0.085, 0.085);
 
-    // Widen smoothly before split on non-final stages
+    // Widen smoothly before split ONLY on forking stages
     let halfWidth = BASE_HALF_W;
     let forkPhase = 'none';
-    if (!isFinal) {
+    if (hasFork) {
       if (localS >= FORK_WIDEN_START && localS < FORK_SPLIT_START) {
         const tw = smoothstep((localS - FORK_WIDEN_START) / (FORK_SPLIT_START - FORK_WIDEN_START));
         halfWidth = BASE_HALF_W + BASE_HALF_W * tw; // 9m -> 18m
@@ -374,8 +510,8 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
     return bNodes;
   };
 
-  const leftBranch = !isFinal ? buildBranch('left') : null;
-  const rightBranch = !isFinal ? buildBranch('right') : null;
+  const leftBranch = hasFork ? buildBranch('left') : null;
+  const rightBranch = hasFork ? buildBranch('right') : null;
 
   return {
     biomeId,
@@ -384,6 +520,8 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
     prevSeaLevel,
     stageIndex,
     isFinal,
+    hasFork,
+    nextStageId: !isFinal && !hasFork ? (biome.nextStage || null) : null,
     entryFromSide,
     seaLevel,
     startGlobalS,
@@ -421,14 +559,16 @@ function interpNodes(arr, localIdxFloat) {
 }
 
 // ============================================================================
-// CONTINUOUS MULTI-STAGE ROAD COURSE (PURE MATH)
+// CONTINUOUS 5-STAGE BRANCHING ROAD COURSE (PURE MATH)
 // ============================================================================
 export class RoadCourse {
-  constructor(initialBiome = 'beach', previewSingle = false) {
+  constructor(initialBiome = 'beach', previewSingle = false, initialStageIndex = 0) {
     this.stages = [];
     this.previewSingle = previewSingle;
-    const isFinal = previewSingle || (!BIOMES[initialBiome].nextLeft && !BIOMES[initialBiome].nextRight);
-    const stage0 = buildStageData(initialBiome, 0, 0, { x: 0, y: 0, z: 0, yaw: 0 }, isFinal, null, null, null);
+    const b = BIOMES[initialBiome];
+    const hasNext = Boolean((b.nextLeft && b.nextRight) || b.nextStage);
+    const isFinal = previewSingle || !hasNext;
+    const stage0 = buildStageData(initialBiome, initialStageIndex, 0, { x: 0, y: 0, z: 0, yaw: 0 }, isFinal, null, null, null);
     this.stages.push(stage0);
   }
 
@@ -447,7 +587,7 @@ export class RoadCourse {
   // so ZERO road void or pop-in occurs when approaching or entering the next stage!
   ensurePreviewStage(stageIndex, side) {
     const st = this.stages.find((x) => x.stageIndex === stageIndex);
-    if (!st || st.isFinal) return null;
+    if (!st || st.isFinal || !st.hasFork) return null;
     if (st.previewStages[side]) return st.previewStages[side];
 
     const chosenArr = side === 'left' ? st.leftBranch : st.rightBranch;
@@ -455,7 +595,7 @@ export class RoadCourse {
     const nextBiomeId = side === 'left' ? st.biome.nextLeft : st.biome.nextRight;
     if (!nextBiomeId || !BIOMES[nextBiomeId]) return null;
     const nextBiome = BIOMES[nextBiomeId];
-    const nextIsFinal = !nextBiome.nextLeft && !nextBiome.nextRight;
+    const nextIsFinal = !nextBiome.nextLeft && !nextBiome.nextRight && !nextBiome.nextStage;
 
     const preview = buildStageData(
       nextBiomeId,
@@ -471,10 +611,42 @@ export class RoadCourse {
     return preview;
   }
 
+  // Seamlessly append the converging single next stage (e.g. Canyon/Riviera -> Golden Cliffside, Desert/Viaduct -> Sunset Strip)
+  commitLinearStage(stageIndex) {
+    const st = this.stages.find((x) => x.stageIndex === stageIndex);
+    if (!st || st.isFinal || st.hasFork || st.committedSide || !st.nextStageId) return null;
+    const nextBiomeId = st.nextStageId;
+    const nextBiome = BIOMES[nextBiomeId];
+    if (!nextBiome) return null;
+
+    const endNode = st.nodes[st.nodes.length - 1];
+    const nextIsFinal = !nextBiome.nextLeft && !nextBiome.nextRight && !nextBiome.nextStage;
+    const nextStage = buildStageData(
+      nextBiomeId,
+      st.stageIndex + 1,
+      st.endGlobalS,
+      { x: endNode.x, y: endNode.y, z: endNode.z, yaw: endNode.yaw },
+      nextIsFinal,
+      null,
+      st.biome,
+      st.seaLevel
+    );
+    st.committedSide = 'linear';
+    this.stages.push(nextStage);
+    return {
+      oldStage: st,
+      nextStage,
+      chosenBiomeId: nextBiomeId,
+      checkpointS: st.startGlobalS + CHECKPOINT_LOCAL_S,
+      timeBonus: nextBiome.timeBonus,
+    };
+  }
+
   sample(globalS, branchHint = null) {
     let st = this.getActiveStage(globalS);
     // Allow ahead traffic on uncommitted fork branches to flow smoothly onto pre-built next stages
     if (
+      st.hasFork &&
       !st.committedSide &&
       !st.isFinal &&
       globalS > st.endGlobalS + 0.001 &&
@@ -488,7 +660,7 @@ export class RoadCourse {
     const idxF = localS / STEP;
 
     let pose;
-    if (st.committedSide && localS >= FORK_SPLIT_START) {
+    if (st.hasFork && st.committedSide && localS >= FORK_SPLIT_START) {
       const bArr = st.committedSide === 'left' ? st.leftBranch : st.rightBranch;
       const bIdxF = (localS - FORK_SPLIT_START) / STEP;
       pose = interpNodes(bArr, bIdxF);
@@ -496,7 +668,7 @@ export class RoadCourse {
       pose.wedgeHalfWidth = 0;
     } else {
       pose = interpNodes(st.nodes, idxF);
-      if (!st.isFinal && localS >= FORK_SPLIT_START) {
+      if (st.hasFork && !st.isFinal && localS >= FORK_SPLIT_START) {
         const t = (localS - FORK_SPLIT_START) / (STAGE_LEN - FORK_SPLIT_START);
         const { center } = forkOffsetAndAngle(t, 'right'); // positive
         pose.wedgeHalfWidth = Math.max(0, center - BASE_HALF_W);
@@ -510,6 +682,7 @@ export class RoadCourse {
     pose.biome = st.biome;
     pose.stageIndex = st.stageIndex;
     pose.isFinal = st.isFinal;
+    pose.hasFork = st.hasFork;
     pose.fx = Math.sin(pose.yaw);
     pose.fz = -Math.cos(pose.yaw);
     pose.rx = Math.cos(pose.yaw);
@@ -530,10 +703,10 @@ export class RoadCourse {
     };
   }
 
-  // Returns commit info when crossing FORK_COMMIT_S on an uncommitted non-final stage
+  // Returns commit info when crossing FORK_COMMIT_S on an uncommitted forking stage
   checkForkCommit(playerS, playerD) {
     const st = this.getCurrentStage();
-    if (st.isFinal || st.committedSide) return null;
+    if (st.isFinal || !st.hasFork || st.committedSide) return null;
     const localS = playerS - st.startGlobalS;
     if (localS < FORK_COMMIT_S) return null;
 
@@ -543,7 +716,7 @@ export class RoadCourse {
 
   commitFork(stageIndex, side, playerS, playerD) {
     const st = this.stages.find((x) => x.stageIndex === stageIndex);
-    if (!st || st.committedSide || st.isFinal) return null;
+    if (!st || st.committedSide || st.isFinal || !st.hasFork) return null;
 
     const localS = clamp(playerS - st.startGlobalS, FORK_SPLIT_START, STAGE_LEN);
     const t = (localS - FORK_SPLIT_START) / (STAGE_LEN - FORK_SPLIT_START);
@@ -791,20 +964,34 @@ export function buildStageGroup(THREE, stageData, textures) {
     }
   };
 
-  // Build single pre-split road
+  const cliffMat = new THREE.MeshStandardMaterial({
+    map: textures.cliffRock || textures.canyonRock,
+    roughnessMap: textures.cliffRockRoughness || textures.canyonRockRoughness,
+    bumpMap: textures.cliffRockBump || textures.canyonRockBump,
+    bumpScale: 0.085,
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.94,
+  });
+  const viaductDeckMat = new THREE.MeshStandardMaterial({
+    color: 0x5c6678,
+    roughness: 0.82,
+    metalness: 0.16,
+  });
+
+  // Build single pre-split road (full length for linear converging & final stages; up to split for forking stages)
   const splitIdx = Math.round(FORK_SPLIT_START / STEP);
-  const mainNodes = stageData.isFinal ? stageData.nodes : stageData.nodes.slice(0, splitIdx + 1);
+  const mainNodes = stageData.hasFork ? stageData.nodes.slice(0, splitIdx + 1) : stageData.nodes;
   addRoadAndCurbs(mainNodes, (nd) => nd.halfWidth, false, 0);
 
   // Build diverging Left & Right Y-fork branches with SEAMLESS inner curbs, shoulders, guardrails & landscaped median!
-  const innerCurbStartOffset = 11; // localS = 1804 (right behind impact barrels where inner clearance > 1.25m)
-  const innerRailStartOffset = 18; // localS = 1832 (where inner median opens > 4.65m per branch -> full curb + shoulder + guardrail!)
-  if (!stageData.isFinal && stageData.leftBranch && stageData.rightBranch) {
+  const innerCurbStartOffset = 11; // localS = FORK_SPLIT_START + 44 (right behind impact barrels)
+  const innerRailStartOffset = 18; // localS = FORK_SPLIT_START + 72 (full curb + shoulder + guardrail!)
+  if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
     addRoadAndCurbs(stageData.leftBranch, () => BASE_HALF_W, true, 1);
     addRoadAndCurbs(stageData.rightBranch, () => BASE_HALF_W, true, -1);
 
-    // Add seamless inner curbs & tapered inner shoulders on BOTH branches from localS = 1804 -> 2000
-    // so the branch highway flows unbroken into Stage N+1's curbs, shoulders & guardrails!
+    // Add seamless inner curbs & tapered inner shoulders on BOTH branches into Stage N+1!
     const curbW = 1.25;
     for (const [bNodes, innerSign] of [[stageData.leftBranch, 1], [stageData.rightBranch, -1]]) {
       const innerCurbNodes = bNodes.slice(innerCurbStartOffset);
@@ -843,7 +1030,7 @@ export function buildStageGroup(THREE, stageData, textures) {
       group.add(innerShMesh);
     }
 
-    // Crisp chevron gore triangle ONLY at the split nose (localS = 1760..1832) behind the crash barrels
+    // Crisp chevron gore triangle ONLY at the split nose behind the crash barrels
     const goreNodes = stageData.nodes.slice(splitIdx, splitIdx + innerRailStartOffset + 1);
     const goreGeo = buildRibbonGeo(
       THREE,
@@ -862,7 +1049,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     goreMesh.receiveShadow = true;
     group.add(goreMesh);
 
-    // Natural landscaped center median island (localS = 1832..2000) seamlessly joining Stage N+1's blended ground!
+    // Natural landscaped center median island seamlessly joining Stage N+1's blended ground!
     const medianNodes = stageData.nodes.slice(splitIdx + innerRailStartOffset);
     const medianGeo = buildRibbonGeo(
       THREE,
@@ -886,7 +1073,7 @@ export function buildStageGroup(THREE, stageData, textures) {
       true,
       groundColorFn
     );
-    const medianMesh = new THREE.Mesh(medianGeo, hillMat);
+    const medianMesh = new THREE.Mesh(medianGeo, biome.isCliff ? cliffMat : hillMat);
     medianMesh.receiveShadow = true;
     group.add(medianMesh);
 
@@ -907,19 +1094,53 @@ export function buildStageGroup(THREE, stageData, textures) {
     return startRamp * endRamp;
   };
 
-  // Sculpted watertight rounded-ridge terrain ribbons (bell curve returning to y=0 at outer edge -> ZERO open cliff rims or waves!)
+  // Sculpted watertight rounded-ridge terrain ribbons (plus viaduct box-girder & coastal cliff plunge!)
   const innerSide = stageData.entryFromSide === 'left' ? 1 : stageData.entryFromSide === 'right' ? -1 : 0;
   const addTerrain = (nodes, side, isBranchOuter = false) => {
-    const isBeachRight = side > 0 && biome.coastal;
-    const mat = isBeachRight ? sandMat : hillMat;
-    // Rounded mountain ridge bell curve: rises smoothly to crest at ~56m then slopes back down to ground at 112m!
-    const stops = isBeachRight ? [4.45, 16, 52] : [4.45, 10, 28, 56, 86, 118];
+    // Bayfront Viaduct: elevated bridge box-girder lip above open reflective twilight bay water on BOTH sides!
+    if (biome.isViaduct) {
+      const girderGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + 5.2), -(hw + 4.45)] : [hw + 4.45, hw + 5.2];
+        },
+        0.02,
+        () => [0, 1],
+        12.0,
+        (d, nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return Math.abs(d) > hw + 4.85 ? -2.2 : 0;
+        },
+        null,
+        true
+      );
+      const girderMesh = new THREE.Mesh(girderGeo, viaductDeckMat);
+      girderMesh.receiveShadow = true;
+      group.add(girderMesh);
+      return;
+    }
+
+    const isBeachRight = side > 0 && biome.coastal && !biome.isCliff;
+    const isCliffRight = side > 0 && biome.isCliff;
+    const isDesert = biome.id === 'desert';
+    const mat = isBeachRight
+      ? sandMat
+      : (biome.isCliff ? cliffMat : (isDesert ? hillMat : hillMat));
+
+    const stops = isBeachRight
+      ? [4.45, 16, 52]
+      : isCliffRight
+        ? [4.45, 9, 22, 46]
+        : [4.45, 10, 28, 56, 86, 118];
+
     const blendFromCoastalRight =
       stageData.stageIndex > 0 &&
       side > 0 &&
       !biome.coastal &&
       Boolean(stageData.prevBiome?.coastal) &&
-      stageData.entryFromSide === 'right';
+      (stageData.entryFromSide === 'right' || stageData.entryFromSide === null);
     const prevSeaY = stageData.prevSeaLevel ?? -2.4;
 
     for (let st = 0; st < stops.length - 1; st++) {
@@ -941,18 +1162,22 @@ export function buildStageGroup(THREE, stageData, textures) {
           if (distOut <= 0.5) return 0;
           const bRamp = boundaryHillScale(nd);
           if (isBeachRight) {
-            // Slope smoothly from road shoulder (nd.y) down to seafloor beneath absolute stageData.seaLevel
             const frac = clamp(distOut / (52 - 4.45), 0, 1);
             const targetWorldY = stageData.seaLevel - 1.4;
             return (targetWorldY - nd.y) * Math.pow(frac, 0.85);
           }
-          // Natural rounded ridge profile returning smoothly to y=0 at distOut=112m (never forms open-backface wave/shark-fin!)
+          if (isCliffRight) {
+            // Dramatic rocky cliff plunge right from the coastal parapet into deep-orange ocean!
+            const frac = clamp(distOut / (46 - 4.45), 0, 1);
+            const targetWorldY = stageData.seaLevel - 2.2;
+            return (targetWorldY - nd.y) * Math.pow(frac, 0.58);
+          }
+          // Natural rounded ridge profile returning smoothly to y=0 at distOut=112m
           const u = clamp(distOut / 112, 0, 1);
           const ridge = Math.pow(Math.sin(u * Math.PI), 1.15);
           const wave = 0.60 + 0.40 * Math.sin(nd.s * 0.013 + (side < 0 ? 0 : 2.1));
           let h = Math.min(44, Math.max(0, ridge * 28 * biome.hillAmp * wave * bRamp));
 
-          // When continuing from coastal outer beach (e.g. Riviera -> Neon), smoothly lift seafloor slope up to inland level!
           if (blendFromCoastalRight && nd.localS < 240) {
             const coastFade = 1 - smoothstep(nd.localS / 240);
             const beachFrac = clamp(distOut / (52 - 4.45), 0, 1);
@@ -973,59 +1198,99 @@ export function buildStageGroup(THREE, stageData, textures) {
 
   addTerrain(mainNodes, -1, false);
   addTerrain(mainNodes, 1, false);
-  if (!stageData.isFinal && stageData.leftBranch && stageData.rightBranch) {
+  if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
     addTerrain(stageData.leftBranch, -1, true);
     addTerrain(stageData.rightBranch, 1, true);
   }
 
-  // Continuous solid 3D metallic W-beam guardrails along outer & inner highway shoulders
+  // Biome-specific barriers (timber + stone in Canyon, concrete coastal parapet in Cliffside, desert timber in Desert, concrete expressway wall on Viaduct, cream rail in Riviera, steel W-beam elsewhere)
+  const isCanyon = biome.id === 'canyon';
+  const isRiviera = biome.id === 'riviera';
+  const isCliff = biome.id === 'cliffside';
+  const isDesert = biome.id === 'desert';
+  const isViaduct = biome.id === 'viaduct';
+
+  const barrierRailMat = isCanyon
+    ? new THREE.MeshStandardMaterial({ color: 0x7c4f2e, roughness: 0.88, metalness: 0.05 })
+    : isCliff
+      ? new THREE.MeshStandardMaterial({ color: 0xd4c6b4, roughness: 0.90, metalness: 0.04 })
+      : isDesert
+        ? new THREE.MeshStandardMaterial({ color: 0x6f5038, roughness: 0.90, metalness: 0.06 })
+        : isViaduct
+          ? new THREE.MeshStandardMaterial({ color: 0x9ea8b8, roughness: 0.62, metalness: 0.28 })
+          : isRiviera
+            ? new THREE.MeshStandardMaterial({ color: 0xe8e4dc, metalness: 0.42, roughness: 0.36 })
+            : railMat;
+  const barrierFaceMat = isCanyon
+    ? new THREE.MeshStandardMaterial({ color: 0x6f4426, roughness: 0.90, metalness: 0.04, side: THREE.DoubleSide })
+    : isCliff
+      ? new THREE.MeshStandardMaterial({ color: 0xc2b29e, roughness: 0.92, metalness: 0.04, side: THREE.DoubleSide })
+      : isDesert
+        ? new THREE.MeshStandardMaterial({ color: 0x624630, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide })
+        : isViaduct
+          ? new THREE.MeshStandardMaterial({ color: 0x8692a6, roughness: 0.68, metalness: 0.24, side: THREE.DoubleSide })
+          : isRiviera
+            ? new THREE.MeshStandardMaterial({ color: 0xddd7cc, metalness: 0.38, roughness: 0.38, side: THREE.DoubleSide })
+            : new THREE.MeshStandardMaterial({ color: 0xc8d4e0, metalness: 0.72, roughness: 0.32, side: THREE.DoubleSide });
+  const barrierPostMat = isCanyon
+    ? new THREE.MeshStandardMaterial({ color: 0xb97a54, roughness: 0.95, metalness: 0.04 })
+    : isCliff
+      ? new THREE.MeshStandardMaterial({ color: 0xbaa894, roughness: 0.94, metalness: 0.04 })
+      : isViaduct
+        ? new THREE.MeshStandardMaterial({ color: 0x525d72, roughness: 0.72, metalness: 0.35 })
+        : barrierRailMat;
+  const barrierPostGeo = isCliff
+    ? new THREE.BoxGeometry(0.54, 1.02, 0.54)
+    : isCanyon
+      ? new THREE.BoxGeometry(0.46, 0.98, 0.46)
+      : isViaduct
+        ? new THREE.BoxGeometry(0.36, 1.04, 0.36)
+        : new THREE.BoxGeometry(0.18, 0.92, 0.18);
+
   const addGuardrail = (nodes, side, isBranchOuter = false, targetGroup = group) => {
+    const railTopY = isCliff || isViaduct ? 0.92 : 0.84;
+    const railHalfW = isCliff || isViaduct ? 0.24 : 0.14;
     const railGeo = buildRibbonGeo(
       THREE,
       nodes,
       (nd) => {
         const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
         const off = side * (hw + 4.25);
-        return [off - 0.14, off + 0.14];
+        return [off - railHalfW, off + railHalfW];
       },
-      0.84,
+      railTopY,
       () => [0, 1],
       10.0
     );
-    targetGroup.add(new THREE.Mesh(railGeo, railMat));
+    targetGroup.add(new THREE.Mesh(railGeo, barrierRailMat));
 
-    // Vertical W-beam face so guardrail reads as a solid metallic highway barrier from chase camera
-    const faceMat = new THREE.MeshStandardMaterial({
-      color: 0xc8d4e0,
-      metalness: 0.72,
-      roughness: 0.32,
-      side: THREE.DoubleSide,
-    });
+    // Vertical barrier face so guardrail reads as a solid highway barrier from chase camera
+    const faceDrop = isCliff || isViaduct ? -0.78 : -0.32;
     const beamFaceGeo = buildRibbonGeo(
       THREE,
       nodes,
       (nd) => {
         const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
         const off = side * (hw + 4.18);
-        return side < 0 ? [off - 0.01, off + 0.01] : [off - 0.01, off + 0.01];
+        return [off - 0.01, off + 0.01];
       },
-      0.84,
+      railTopY,
       () => [0, 1],
       10.0,
       (d, nd) => {
         const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
         const off = side * (hw + 4.18);
-        return d < off ? -0.32 : 0;
+        return d < off ? faceDrop : 0;
       }
     );
-    targetGroup.add(new THREE.Mesh(beamFaceGeo, faceMat));
+    targetGroup.add(new THREE.Mesh(beamFaceGeo, barrierFaceMat));
 
-    const postGeo = new THREE.BoxGeometry(0.18, 0.92, 0.18);
     const postNodes = [];
     for (let i = 0; i < nodes.length; i += 3) {
       postNodes.push(nodes[i]);
     }
-    const inst = new THREE.InstancedMesh(postGeo, railMat, postNodes.length);
+    const inst = new THREE.InstancedMesh(barrierPostGeo, barrierPostMat, postNodes.length);
+    inst.frustumCulled = false;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < postNodes.length; i++) {
       const nd = postNodes[i];
@@ -1033,7 +1298,7 @@ export function buildStageGroup(THREE, stageData, textures) {
       const rx = Math.cos(nd.yaw);
       const rz = Math.sin(nd.yaw);
       const off = side * (hw + 4.35);
-      dummy.position.set(nd.x + rx * off, nd.y + 0.44, nd.z + rz * off);
+      dummy.position.set(nd.x + rx * off, nd.y + (isCanyon || isCliff || isViaduct ? 0.49 : 0.44), nd.z + rz * off);
       dummy.rotation.set(0, -nd.yaw, 0);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
@@ -1045,15 +1310,12 @@ export function buildStageGroup(THREE, stageData, textures) {
   addGuardrail(mainNodes, -1, false);
   addGuardrail(mainNodes, 1, false);
   const stubs = { left: null, right: null };
-  if (!stageData.isFinal && stageData.leftBranch && stageData.rightBranch) {
+  if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
     addGuardrail(stageData.leftBranch, -1, true);
     addGuardrail(stageData.rightBranch, 1, true);
-    // Seamless inner guardrails starting cleanly at localS = 1832 -> 2000 into Stage N+1's guardrail!
     addGuardrail(stageData.leftBranch.slice(innerRailStartOffset), 1, true);
     addGuardrail(stageData.rightBranch.slice(innerRailStartOffset), -1, true);
 
-    // Compact 48m continuation road stubs past BOTH checkpoints before commit
-    // (exits camera FOV naturally before you reach the checkpoint so unchosen stub never cuts across Stage 2 grass!)
     const buildForkStub = (branchArr, side) => {
       const stubGroup = new THREE.Group();
       const end = branchArr[branchArr.length - 1];
@@ -1101,9 +1363,8 @@ export function buildStageGroup(THREE, stageData, textures) {
   // Animated landmark tracker (e.g. rotating lighthouse beams)
   const animated = [];
 
-  // Place roadside scenery, billboards, chevrons, lamps, umbrellas, sailboats & lighthouse
+  // Place standalone hero landmarks, signs, billboards & gantries
   const placeOn = (nd, sideOffset, obj, extraY = 0, yawAdd = 0) => {
-    // Keep wide props out of the unchosen 48m fork stub corridor right at stage entry
     if (innerSide !== 0 && nd.localS < 72 && sideOffset * innerSide > 20) {
       disposeObjectTree(THREE, obj);
       return;
@@ -1115,120 +1376,428 @@ export function buildStageGroup(THREE, stageData, textures) {
     group.add(obj);
   };
 
+  // Instanced prop transform buckets (flushed once per biome template -> dramatically fewer draw calls!)
+  const tpl = getBiomePropTemplates(THREE, textures);
+  const buckets = {
+    palm: [],
+    neonPalm: [],
+    umbrella: [],
+    lifeguard: [],
+    sailboat: [],
+    redwood: [],
+    canyonMesa: [],
+    alpineRock: [],
+    pine: [],
+    cactus: [],
+    sunbeam: [],
+    resortVilla: [],
+    marinaPost: [],
+    streetLampLeftLit: [],
+    streetLampRightLit: [],
+    lightPool: [],
+    neonTower: [],
+    cliffBoulder: [],
+    coastalCypress: [],
+    desertMesa: [],
+    joshuaTree: [],
+    desertMarker: [],
+    viaductPier: [],
+    viaductBollard: [],
+  };
+
+  const pushProp = (key, nd, sideOffset, opts = {}) => {
+    if (innerSide !== 0 && nd.localS < 72 && sideOffset * innerSide > 20) return;
+    const rx = Math.cos(nd.yaw);
+    const rz = Math.sin(nd.yaw);
+    const sc = opts.scale ?? 1;
+    buckets[key].push({
+      x: nd.x + rx * sideOffset,
+      y: nd.y + (opts.y || 0),
+      z: nd.z + rz * sideOffset,
+      rx: opts.rx || 0,
+      ry: -nd.yaw + (opts.yawAdd || 0),
+      rz: opts.rz || 0,
+      sx: opts.sx ?? sc,
+      sy: opts.sy ?? sc,
+      sz: opts.sz ?? sc,
+      color: opts.color,
+    });
+  };
+
   const boardTitles = [
     ['COAST 2 COAST', 'SUNSET EXPRESS', '#ff5b3e'],
     ['PACIFIC PIER', 'OPEN 24 HOURS', '#21c6be'],
     ['TURBO RESORT', 'ROUTE 86 WEST', '#ff9c2a'],
     ['DRIVE-IN', 'MIDNIGHT SYNTH', '#ff4d7e'],
   ];
+  const desertSignTitles = [
+    ['MIRAGE MOTEL', 'VACANCY · POOL', '#ff4db8'],
+    ['STARLIGHT DINER', 'OPEN 24 HOURS', '#38e8ff'],
+    ['SUNSET GAS', 'LAST STOP 80 MI', '#ff9e2c'],
+    ['MOJAVE LOUNGE', 'COCKTAILS · 86', '#ff5b5b'],
+    ['ROUTE 86 INN', 'COLOR TV · A/C', '#c864ff'],
+  ];
+  const neonBoardTitles = [
+    ['STARLIGHT CLUB', 'OPEN TILL DAWN', '#ff3ea5'],
+    ['SYNTHWAVE 86', 'FM STEREO LIVE', '#21f0e6'],
+    ['TURBO ARCADE', 'INSERT COIN', '#ff9e2c'],
+    ['NEON PALMS', 'MOTEL & LOUNGE', '#ff4d7e'],
+    ['PACIFIC NIGHTS', 'COASTAL EXPRESS', '#6e8bff'],
+    ['OUTRUN MOTEL', 'VACANCY · 24H', '#ff6438'],
+  ];
+
+  const umbrellaColors = [0xf24b4b, 0x17a2c4, 0xf7b825, 0xff6f61];
+  const mesaColors = [0xc96a42, 0xb85838, 0xd4834e, 0xa84e34];
+  const cliffColors = [0xa85b42, 0x8f4938, 0xc26e4a, 0x7b3e30];
+  const desertMesaColors = [0xa65d58, 0x8c4c58, 0xb86d54, 0x7d4554];
+  const villaColors = [0xfae6d2, 0xffb8a8, 0xc7ebd8, 0xffd2b8, 0xf2e8c9];
+  const alpineRockColors = [0x7d8d9e, 0x677586, 0x8e9cac];
+  const towerTints = [0xffffff, 0xffe4f2, 0xd8f4ff];
+
+  const hillHeightAt = (nd, distOut, side) => {
+    if (distOut <= 0.5) return 0;
+    const bRamp = boundaryHillScale(nd);
+    const u = clamp(distOut / 112, 0, 1);
+    const ridge = Math.pow(Math.sin(u * Math.PI), 1.15);
+    const wave = 0.60 + 0.40 * Math.sin(nd.s * 0.013 + (side < 0 ? 0 : 2.1));
+    return Math.min(44, Math.max(0, ridge * 28 * biome.hillAmp * wave * bRamp));
+  };
+
+  const propEndS = stageData.hasFork
+    ? FORK_WIDEN_START - 80
+    : stageData.isFinal
+      ? FINISH_LOCAL_S - 80
+      : STAGE_LEN - 120;
 
   for (let i = 3; i < mainNodes.length - 4; i++) {
     const nd = mainNodes[i];
     const ls = nd.localS;
+    const hw = nd.halfWidth;
 
     // Curve chevron signs automatically on outer edge of sharp bends
     if (Math.abs(nd.curvature) >= 0.0044 && i % 5 === 0) {
       const outerSide = nd.curvature > 0 ? -1 : 1;
       const chev = createChevronSign(THREE, nd.curvature > 0 ? 1 : -1);
-      placeOn(nd, outerSide * (nd.halfWidth + 5.6), chev);
+      placeOn(nd, outerSide * (hw + 5.6), chev);
     }
 
-    // Periodic crisp retro billboards
-    if (ls > 120 && ls < FORK_WIDEN_START - 120 && i % 46 === 18) {
-      const side = (i / 46) % 2 < 1 ? -1 : 1;
-      const [t, s, c] = boardTitles[Math.floor(i / 46) % boardTitles.length];
-      placeOn(nd, side * (nd.halfWidth + 11.5), createBillboard(THREE, textures, t, s, c), 0, 0);
+    // Periodic crisp retro billboards (Mojave neon pole signs in Desert, dense neon boards on Strip, skip on Viaduct)
+    if (biome.id === 'neon') {
+      if (ls > 80 && ls < propEndS && i % 40 === 16) {
+        const idx = Math.floor(i / 40);
+        const side = idx % 2 === 0 ? -1 : 1;
+        const [t, s, c] = neonBoardTitles[idx % neonBoardTitles.length];
+        placeOn(nd, side * (hw + 11.8), createBillboard(THREE, textures, t, s, c, true), 0, side * -0.18);
+      }
+    } else if (biome.id === 'desert') {
+      if (ls > 100 && ls < propEndS && i % 54 === 20) {
+        const idx = Math.floor(i / 54);
+        const side = idx % 2 === 0 ? -1 : 1;
+        const [t, s, c] = desertSignTitles[idx % desertSignTitles.length];
+        placeOn(nd, side * (hw + 10.2), createDesertNeonSign(THREE, textures, t, s, c), 0, side * -0.22);
+      }
+    } else if (!biome.isViaduct && ls > 120 && ls < propEndS && i % 62 === 22) {
+      const idx = Math.floor(i / 62);
+      const side = biome.isCliff ? -1 : (idx % 2 === 0 ? -1 : 1);
+      const [t, s, c] = boardTitles[idx % boardTitles.length];
+      placeOn(nd, side * (hw + 11.5), createBillboard(THREE, textures, t, s, c, false), 0, side * -0.12);
     }
 
     // Biome-specific rich 3D scenery
     if (biome.id === 'beach') {
-      if (i % 5 === 0 && rng() < 0.88) {
-        placeOn(nd, -(nd.halfWidth + 8.5 + rng() * 14), createPalmTree(THREE, false, 0.9 + rng() * 0.45), 0.3, rng() * Math.PI);
+      if (i % 5 === 0 && rng() < 0.90) {
+        pushProp('palm', nd, -(hw + 8.5 + rng() * 14), { y: 0.3, scale: 0.92 + rng() * 0.45, yawAdd: (rng() - 0.5) * 0.7 });
       }
       if (i % 9 === 3) {
-        placeOn(nd, -(nd.halfWidth + 24 + rng() * 20), createPalmTree(THREE, false, 1.15 + rng() * 0.4), 1.4, rng() * Math.PI);
+        pushProp('palm', nd, -(hw + 24 + rng() * 20), { y: 1.4, scale: 1.15 + rng() * 0.4, yawAdd: (rng() - 0.5) * 0.9 });
       }
-      if (i % 8 === 1 && rng() < 0.65) {
-        placeOn(nd, nd.halfWidth + 8.5 + rng() * 8, createPalmTree(THREE, false, 0.85 + rng() * 0.35), lerp(0, stageData.seaLevel - nd.y, 0.14), Math.PI + (rng() - 0.5) * 0.6);
+      if (i % 8 === 1 && rng() < 0.70) {
+        pushProp('palm', nd, hw + 8.5 + rng() * 8, { y: lerp(0, stageData.seaLevel - nd.y, 0.14), scale: 0.85 + rng() * 0.35, yawAdd: Math.PI + (rng() - 0.5) * 0.6 });
       }
-      if (i % 13 === 5 && ls < FORK_WIDEN_START - 40) {
-        placeOn(nd, nd.halfWidth + 14 + rng() * 12, createBeachUmbrella(THREE, rng() < 0.5 ? 0xf24b4b : 0x17a2c4), lerp(0, stageData.seaLevel - nd.y, 0.32));
+      if (i % 13 === 5 && ls < propEndS) {
+        pushProp('umbrella', nd, hw + 14 + rng() * 12, {
+          y: lerp(0, stageData.seaLevel - nd.y, 0.30),
+          scale: 0.95 + rng() * 0.25,
+          yawAdd: rng() * Math.PI * 2,
+          color: umbrellaColors[Math.floor(rng() * umbrellaColors.length)],
+        });
       }
-      if (i % 28 === 12) {
-        placeOn(nd, nd.halfWidth + 68 + rng() * 38, createSailboat(THREE), stageData.seaLevel - nd.y, Math.PI * 0.4 + rng() * 0.4);
+      if (i % 64 === 24 && ls < propEndS) {
+        pushProp('lifeguard', nd, hw + 19, {
+          y: lerp(0, stageData.seaLevel - nd.y, 0.24),
+          yawAdd: -Math.PI * 0.35,
+          scale: 1.0,
+        });
       }
-      if (i === 130 || i === 310) {
+      if (i % 32 === 12) {
+        pushProp('sailboat', nd, hw + 68 + rng() * 38, {
+          y: stageData.seaLevel - nd.y,
+          yawAdd: Math.PI * 0.4 + rng() * 0.4,
+          scale: 0.95 + rng() * 0.35,
+        });
+      }
+      if (i === 130 || i === 420 || i === 700) {
         const lh = createLighthouse(THREE, textures);
-        placeOn(nd, nd.halfWidth + 32, lh, stageData.seaLevel - nd.y);
+        placeOn(nd, hw + 32, lh, stageData.seaLevel - nd.y);
         if (lh.userData.beamGroup) animated.push(lh.userData.beamGroup);
       }
     } else if (biome.id === 'canyon') {
       if (i % 6 === 0) {
-        placeOn(nd, -(nd.halfWidth + 14 + rng() * 24), createMesaRock(THREE, 1.2 + rng() * 1.4, 0xb85e3c), 0.5, rng() * Math.PI);
+        const sx = 1.2 + rng() * 1.4;
+        pushProp('canyonMesa', nd, -(hw + 14 + rng() * 24), {
+          y: 0.4,
+          sx: sx * (0.9 + rng() * 0.35),
+          sy: sx * (1.0 + rng() * 0.45),
+          sz: sx * (0.9 + rng() * 0.35),
+          yawAdd: rng() * Math.PI * 2,
+          color: mesaColors[Math.floor(rng() * mesaColors.length)],
+        });
       }
       if (i % 7 === 3) {
-        placeOn(nd, nd.halfWidth + 14 + rng() * 24, createMesaRock(THREE, 1.1 + rng() * 1.2, 0xc76d44), 0.5, rng() * Math.PI);
+        const sx = 1.1 + rng() * 1.25;
+        pushProp('canyonMesa', nd, hw + 14 + rng() * 24, {
+          y: 0.4,
+          sx: sx * (0.9 + rng() * 0.35),
+          sy: sx * (0.95 + rng() * 0.45),
+          sz: sx * (0.9 + rng() * 0.35),
+          yawAdd: rng() * Math.PI * 2,
+          color: mesaColors[Math.floor(rng() * mesaColors.length)],
+        });
       }
-      if (i % 9 === 2) {
-        placeOn(nd, (rng() < 0.5 ? -1 : 1) * (nd.halfWidth + 8 + rng() * 10), createCactus(THREE, 0.9 + rng() * 0.4), 0.1, rng() * Math.PI);
+      if (i % 9 === 4) {
+        const rwSide = (i % 18 === 4) ? -1 : 1;
+        pushProp('redwood', nd, rwSide * (hw + 10.5 + rng() * 14), {
+          y: 0.15,
+          scale: 0.95 + rng() * 0.55,
+          yawAdd: rng() * Math.PI * 2,
+        });
       }
-      if (i % 10 === 5) {
-        placeOn(nd, (rng() < 0.5 ? -1 : 1) * (nd.halfWidth + 11 + rng() * 16), createPineTree(THREE, 0.95 + rng() * 0.5, 0x2d6e44), 0.2, rng() * Math.PI);
+      if (i % 11 === 2) {
+        pushProp('cactus', nd, (rng() < 0.5 ? -1 : 1) * (hw + 7.5 + rng() * 10), {
+          y: 0.1,
+          scale: 0.9 + rng() * 0.42,
+          yawAdd: rng() * Math.PI,
+        });
+      }
+      // Dramatic natural terracotta rock arches spaced across the 3.8km canyon
+      if (i === 55 || i === 260 || i === 510 || i === 740) {
+        placeOn(nd, 0, createCanyonArch(THREE, textures, 31));
+      }
+      // Angled warm sunbeam / god-ray planes slanting from left canyon crest across the road
+      if (i % 72 === 34 && ls > 100 && ls < propEndS) {
+        pushProp('sunbeam', nd, -4.0, {
+          y: 18.0,
+          rz: 0.58,
+          scale: 1.0,
+        });
       }
     } else if (biome.id === 'riviera') {
+      if (i % 24 === 6 && ls < propEndS) {
+        const vOff = 18.5;
+        pushProp('resortVilla', nd, -(hw + vOff), {
+          y: hillHeightAt(nd, vOff - 4.45, -1) - 0.5,
+          scale: 0.95 + rng() * 0.30,
+          color: villaColors[Math.floor(rng() * villaColors.length)],
+        });
+      }
       if (i % 6 === 0) {
-        placeOn(nd, -(nd.halfWidth + 9 + rng() * 14), createPalmTree(THREE, false, 0.95 + rng() * 0.4), 0.4, rng() * Math.PI);
+        pushProp('palm', nd, -(hw + 8.8 + rng() * 8), { y: 0.3, scale: 0.95 + rng() * 0.4, yawAdd: (rng() - 0.5) * 0.7 });
       }
       if (i % 10 === 0) {
-        placeOn(nd, -(nd.halfWidth + 5.4), createStreetLamp(THREE, textures, -1, false));
+        pushProp('streetLampLeftLit', nd, -(hw + 5.2));
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
       }
-      if (i % 12 === 4) {
-        placeOn(nd, nd.halfWidth + 14 + rng() * 12, createBeachUmbrella(THREE, rng() < 0.5 ? 0xf25c54 : 0x21c6be), lerp(0, stageData.seaLevel - nd.y, 0.32));
+      if (i % 14 === 2 && ls < propEndS) {
+        pushProp('marinaPost', nd, hw + 14.5, { y: lerp(0, stageData.seaLevel - nd.y, 0.25) });
       }
-      if (i % 26 === 14) {
-        placeOn(nd, nd.halfWidth + 68 + rng() * 32, createSailboat(THREE), stageData.seaLevel - nd.y, Math.PI * 0.42);
+      if (i % 13 === 4 && ls < propEndS) {
+        pushProp('umbrella', nd, hw + 14 + rng() * 12, {
+          y: lerp(0, stageData.seaLevel - nd.y, 0.32),
+          scale: 0.92 + rng() * 0.25,
+          yawAdd: rng() * Math.PI * 2,
+          color: umbrellaColors[Math.floor(rng() * umbrellaColors.length)],
+        });
+      }
+      if (i % 30 === 14) {
+        pushProp('sailboat', nd, hw + 68 + rng() * 32, {
+          y: stageData.seaLevel - nd.y,
+          yawAdd: Math.PI * 0.42 + rng() * 0.3,
+          scale: 0.95 + rng() * 0.35,
+        });
+      }
+    } else if (biome.id === 'cliffside') {
+      // Golden Cliffside (Stage 3): Crimson sunset cliffs, coastal cypresses, concrete gallery overpasses & deep-orange sea drop-off!
+      if (i % 6 === 0) {
+        const off = 11.5 + rng() * 20;
+        const sc = 1.05 + rng() * 1.35;
+        pushProp('cliffBoulder', nd, -(hw + off), {
+          y: hillHeightAt(nd, off - 4.45, -1) - 0.8,
+          sx: sc * (0.9 + rng() * 0.4),
+          sy: sc * (1.0 + rng() * 0.55),
+          sz: sc * (0.9 + rng() * 0.4),
+          yawAdd: rng() * Math.PI * 2,
+          color: cliffColors[Math.floor(rng() * cliffColors.length)],
+        });
+      }
+      if (i % 8 === 3) {
+        const off = 9.0 + rng() * 12;
+        pushProp('coastalCypress', nd, -(hw + off), {
+          y: hillHeightAt(nd, off - 4.45, -1) - 0.2,
+          scale: 0.95 + rng() * 0.55,
+          yawAdd: (rng() - 0.5) * 0.6,
+        });
+      }
+      // Sea stacks & crag boulders poking out of the shimmering deep-orange ocean drop-off
+      if (i % 15 === 5 && ls < propEndS) {
+        pushProp('cliffBoulder', nd, hw + 38 + rng() * 28, {
+          y: stageData.seaLevel - nd.y - 0.8,
+          scale: 1.4 + rng() * 1.4,
+          yawAdd: rng() * Math.PI * 2,
+          color: cliffColors[Math.floor(rng() * cliffColors.length)],
+        });
+      }
+      if (i % 34 === 16) {
+        pushProp('sailboat', nd, hw + 78 + rng() * 38, {
+          y: stageData.seaLevel - nd.y,
+          yawAdd: Math.PI * 0.42 + rng() * 0.3,
+          scale: 0.95 + rng() * 0.3,
+        });
+      }
+      // Occasional dramatic short coastal rock/concrete gallery overpasses (PCH / Big Sur style)
+      if ((i === 90 || i === 360 || i === 650) && ls < propEndS - 60) {
+        placeOn(nd, 0, createCliffOverpass(THREE, textures, 28));
+      }
+      if (i === 230 || i === 540) {
+        const lh = createLighthouse(THREE, textures);
+        placeOn(nd, hw + 34, lh, stageData.seaLevel - nd.y + 1.2);
+        if (lh.userData.beamGroup) animated.push(lh.userData.beamGroup);
+      }
+    } else if (biome.id === 'desert') {
+      // Mirage Desert (Stage 4 Left): Violet dusk flat-topped mesas, Joshua trees, saguaro cacti & wooden mile markers!
+      if (i % 9 === 0) {
+        const sc = 1.25 + rng() * 1.6;
+        const side = i % 18 === 0 ? -1 : 1;
+        const off = 22 + rng() * 36;
+        pushProp('desertMesa', nd, side * (hw + off), {
+          y: hillHeightAt(nd, off - 4.45, side) - 0.6,
+          sx: sc * (1.1 + rng() * 0.45),
+          sy: sc * (0.9 + rng() * 0.45),
+          sz: sc * (1.0 + rng() * 0.4),
+          yawAdd: rng() * Math.PI * 2,
+          color: desertMesaColors[Math.floor(rng() * desertMesaColors.length)],
+        });
+      }
+      if (i % 7 === 2) {
+        const side = rng() < 0.5 ? -1 : 1;
+        const off = 8.5 + rng() * 18;
+        pushProp('joshuaTree', nd, side * (hw + off), {
+          y: hillHeightAt(nd, off - 4.45, side) - 0.1,
+          scale: 0.88 + rng() * 0.48,
+          yawAdd: rng() * Math.PI * 2,
+        });
+      }
+      if (i % 9 === 5) {
+        const side = rng() < 0.5 ? -1 : 1;
+        const off = 7.5 + rng() * 14;
+        pushProp('cactus', nd, side * (hw + off), {
+          y: hillHeightAt(nd, off - 4.45, side) - 0.1,
+          scale: 0.92 + rng() * 0.42,
+          yawAdd: rng() * Math.PI,
+        });
+      }
+      if (i % 10 === 0) {
+        pushProp('desertMarker', nd, -(hw + 5.2));
+        pushProp('desertMarker', nd, hw + 5.2);
+      }
+    } else if (biome.id === 'viaduct') {
+      // Bayfront Viaduct (Stage 4 Right): Illuminated cable-stayed towers, deck bollards, piers & distant harbor skyline!
+      if (i % 11 === 0) {
+        pushProp('viaductPier', nd, 0);
+      }
+      if (i % 5 === 0) {
+        const colL = (i % 10 === 0) ? 0x38e8ff : 0xffb347;
+        const colR = (i % 10 === 0) ? 0xffb347 : 0x38e8ff;
+        pushProp('viaductBollard', nd, -(hw + 4.25), { y: 0.85, color: colL });
+        pushProp('viaductBollard', nd, hw + 4.25, { y: 0.85, color: colR });
+      }
+      if (i % 12 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 4.9));
+        pushProp('streetLampRightLit', nd, hw + 4.9);
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      // Illuminated cable-stayed suspension towers spanning the twilight expressway
+      if (i > 40 && i < mainNodes.length - 50 && i % 85 === 60) {
+        placeOn(nd, 0, createViaductTower(THREE, textures, 27));
+      }
+      // Distant lit harbor skyline rising cleanly from across the dark bay water
+      if (i % 18 === 6) {
+        for (const side of [-1, 1]) {
+          const sx = 12 + rng() * 16;
+          const sy = 26 + rng() * 48;
+          const sz = 12 + rng() * 14;
+          pushProp('neonTower', nd, side * (hw + 82 + rng() * 48), {
+            y: (stageData.seaLevel - nd.y) + sy * 0.5 - 2.0,
+            sx,
+            sy,
+            sz,
+            color: towerTints[Math.floor(rng() * towerTints.length)],
+          });
+        }
       }
     } else if (biome.id === 'alpine') {
       if (i % 5 === 0) {
-        placeOn(nd, -(nd.halfWidth + 8.5 + rng() * 18), createPineTree(THREE, 1.0 + rng() * 0.55, 0x1d5f42), 0.4, rng() * Math.PI);
+        pushProp('pine', nd, -(hw + 8.5 + rng() * 18), { y: 0.4, scale: 1.0 + rng() * 0.55, yawAdd: rng() * Math.PI });
       }
       if (i % 6 === 2) {
-        placeOn(nd, nd.halfWidth + 8.5 + rng() * 18, createPineTree(THREE, 1.0 + rng() * 0.55, 0x236b4a), 0.4, rng() * Math.PI);
+        pushProp('pine', nd, hw + 8.5 + rng() * 18, { y: 0.4, scale: 1.0 + rng() * 0.55, yawAdd: rng() * Math.PI });
       }
       if (i % 18 === 8) {
-        placeOn(nd, (rng() < 0.5 ? -1 : 1) * (nd.halfWidth + 24 + rng() * 20), createMesaRock(THREE, 1.6 + rng() * 1.4, 0x6f7f91), 0.6, rng() * Math.PI);
+        pushProp('alpineRock', nd, (rng() < 0.5 ? -1 : 1) * (hw + 24 + rng() * 20), {
+          y: 0.5,
+          scale: 1.5 + rng() * 1.4,
+          yawAdd: rng() * Math.PI * 2,
+          color: alpineRockColors[Math.floor(rng() * alpineRockColors.length)],
+        });
       }
     } else {
-      // Sunset Strip — varied neon palms, glowing skyline towers & warm highway lamps!
+      // Sunset Strip (Stage 5 Midnight-Neon Finale): Glowing neon palms, highway lamps with pools & skyline!
       if (i % 6 === 0) {
-        placeOn(nd, -(nd.halfWidth + 8.5 + rng() * 3.5), createPalmTree(THREE, true, 0.88 + rng() * 0.45), 0, (rng() - 0.5) * 0.8);
-        placeOn(nd, nd.halfWidth + 8.5 + rng() * 3.5, createPalmTree(THREE, true, 0.88 + rng() * 0.45), 0, Math.PI + (rng() - 0.5) * 0.8);
+        const lOff = 6.4 + rng() * 1.6;
+        const rOff = 6.4 + rng() * 1.6;
+        pushProp('neonPalm', nd, -(hw + lOff), { y: hillHeightAt(nd, lOff - 4.45, -1) - 0.15, scale: 0.88 + rng() * 0.45, yawAdd: (rng() - 0.5) * 0.8 });
+        pushProp('neonPalm', nd, hw + rOff, { y: hillHeightAt(nd, rOff - 4.45, 1) - 0.15, scale: 0.88 + rng() * 0.45, yawAdd: Math.PI + (rng() - 0.5) * 0.8 });
       }
       if (i % 9 === 0) {
-        placeOn(nd, -(nd.halfWidth + 5.2), createStreetLamp(THREE, textures, -1, true));
-        placeOn(nd, nd.halfWidth + 5.2, createStreetLamp(THREE, textures, 1, true));
+        pushProp('streetLampLeftLit', nd, -(hw + 5.2));
+        pushProp('streetLampRightLit', nd, hw + 5.2);
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
-      if (i % 14 === 4) {
+      if (i % 11 === 4) {
         for (const side of [-1, 1]) {
-          const bw = 10 + rng() * 14;
-          const bh = 18 + rng() * 38;
-          const bd = 10 + rng() * 12;
-          const bMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(bw, bh, bd),
-            new THREE.MeshStandardMaterial({
-              color: 0x1d1c30,
-              emissive: rng() < 0.5 ? 0x3b1838 : 0x152c4a,
-              emissiveIntensity: 0.55,
-              roughness: 0.65,
-            })
-          );
-          placeOn(nd, side * (nd.halfWidth + 28 + rng() * 34), bMesh, bh * 0.5 - 1.0);
+          const sx = 10 + rng() * 14;
+          const sy = 22 + rng() * 44;
+          const sz = 10 + rng() * 12;
+          pushProp('neonTower', nd, side * (hw + 28 + rng() * 34), {
+            y: sy * 0.5 - 1.0,
+            sx,
+            sy,
+            sz,
+            color: towerTints[Math.floor(rng() * towerTints.length)],
+          });
         }
       }
     }
   }
 
-  // Overhead Gantries (Start, Fork Sign, Checkpoints on both branches, or Finish!)
+  for (const [key, list] of Object.entries(buckets)) {
+    if (list.length > 0 && tpl[key]) {
+      group.add(buildInstancedPropLayers(THREE, tpl[key], list));
+    }
+  }
+
+  // Overhead Gantries (Start, Fork Sign + Branch Checkpoints, Linear Stage Checkpoint Arch, or Checkered Finish!)
   if (stageData.stageIndex === 0) {
     const startNode = stageData.nodes[Math.round(32 / STEP)];
     if (startNode) {
@@ -1236,27 +1805,37 @@ export function buildStageGroup(THREE, stageData, textures) {
     }
   }
 
-  if (!stageData.isFinal) {
-    const forkNode = stageData.nodes[Math.round(1600 / STEP)];
+  if (stageData.hasFork) {
+    const forkNode = stageData.nodes[Math.round((FORK_WIDEN_START - 60) / STEP)];
     const leftB = BIOMES[biome.nextLeft];
     const rightB = BIOMES[biome.nextRight];
     if (forkNode && leftB && rightB) {
-      placeOn(forkNode, 0, createForkGantry(THREE, textures, leftB.shortName, rightB.shortName, 26));
+      placeOn(forkNode, 0, createForkGantry(THREE, textures, leftB.name, rightB.name, 28));
     }
-    // Place CHECKPOINT gantries at the end of BOTH diverging branches!
     const chkLocalIdx = Math.round((CHECKPOINT_LOCAL_S - FORK_SPLIT_START) / STEP);
-    if (stageData.leftBranch[chkLocalIdx]) {
+    if (stageData.leftBranch[chkLocalIdx] && leftB) {
       placeOn(
         stageData.leftBranch[chkLocalIdx],
         0,
         createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${leftB.shortName} · +${leftB.timeBonus}s`, 21)
       );
     }
-    if (stageData.rightBranch[chkLocalIdx]) {
+    if (stageData.rightBranch[chkLocalIdx] && rightB) {
       placeOn(
         stageData.rightBranch[chkLocalIdx],
         0,
         createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${rightB.shortName} · +${rightB.timeBonus}s`, 21)
+      );
+    }
+  } else if (!stageData.isFinal && stageData.nextStageId) {
+    // Linear converging stage (Stage 2 -> Stage 3 Golden Cliffside, Stage 4 -> Stage 5 Sunset Strip)
+    const nextB = BIOMES[stageData.nextStageId];
+    const chkNode = stageData.nodes[Math.round(CHECKPOINT_LOCAL_S / STEP)];
+    if (chkNode && nextB) {
+      placeOn(
+        chkNode,
+        0,
+        createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${nextB.name.toUpperCase()} · +${nextB.timeBonus}s`, 22)
       );
     }
   } else {
@@ -1271,12 +1850,18 @@ export function buildStageGroup(THREE, stageData, textures) {
 
 export function disposeObjectTree(THREE, obj) {
   obj.traverse((child) => {
-    if (child.geometry) child.geometry.dispose();
+    if (child.geometry && !child.geometry.userData?.shared) {
+      child.geometry.dispose();
+    }
     if (child.material) {
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       mats.forEach((m) => {
+        if (!m || m.userData?.shared) return;
         if (m.map && m.map.userData && m.map.userData.shared === false) {
           m.map.dispose();
+        }
+        if (m.emissiveMap && m.emissiveMap.userData && m.emissiveMap.userData.shared === false) {
+          m.emissiveMap.dispose();
         }
         m.dispose();
       });

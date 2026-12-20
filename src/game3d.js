@@ -8,21 +8,29 @@ import {
   FINISH_LOCAL_S,
   FORK_WIDEN_START,
   FORK_SPLIT_START,
+  FORK_COMMIT_S,
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
 } from './track3d.js?v=20261220';
-import { CarPhysics, TOP_SPEED, BOOST_SPEED, MS_TO_KMH } from './physics.js?v=20261220';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261220';
+import {
+  CarPhysics,
+  TOP_SPEED,
+  BOOST_SPEED,
+  MS_TO_KMH,
+  START_TIME,
+  CHECKPOINT_TIME_BONUSES,
+} from './physics.js?v=20261220';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261220p3';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
-const START_TIME = 64.0;
+const STORAGE_CRT_KEY = 'sunset_drive_86_crt';
 
 const CAMERA_MODES = [
   { id: 'chase', label: 'CHASE', back: 6.2, height: 2.02, lookAhead: 24.0, baseFov: 54 },
   { id: 'close', label: 'CLOSE', back: 4.8, height: 1.70, lookAhead: 22.0, baseFov: 56 },
-  { id: 'bumper', label: 'BUMPER', back: -0.9, height: 1.12, lookAhead: 30.0, baseFov: 66 },
+  { id: 'hood', label: 'HOOD', back: 0.34, height: 1.19, lookAhead: 34.0, baseFov: 64 },
 ];
 
 const TRAFFIC_SPECS = [
@@ -36,12 +44,25 @@ const TRAFFIC_SPECS = [
 ];
 
 const MAP_NODE_POS = {
-  beach: { x: 22, y: 34 },
-  canyon: { x: 118, y: 16 },
-  riviera: { x: 118, y: 52 },
-  alpine: { x: 160, y: 16 },
-  neon: { x: 160, y: 52 },
+  beach: { x: 14, y: 34 },
+  canyon: { x: 52, y: 16 },
+  riviera: { x: 52, y: 52 },
+  cliffside: { x: 90, y: 34 },
+  desert: { x: 128, y: 16 },
+  viaduct: { x: 128, y: 52 },
+  neon: { x: 166, y: 34 },
 };
+
+const ROUTE_EDGE_IDS = [
+  ['beach', 'canyon', 'edge-beach-canyon'],
+  ['beach', 'riviera', 'edge-beach-riviera'],
+  ['canyon', 'cliffside', 'edge-canyon-cliffside'],
+  ['riviera', 'cliffside', 'edge-riviera-cliffside'],
+  ['cliffside', 'desert', 'edge-cliffside-desert'],
+  ['cliffside', 'viaduct', 'edge-cliffside-viaduct'],
+  ['desert', 'neon', 'edge-desert-neon'],
+  ['viaduct', 'neon', 'edge-viaduct-neon'],
+];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -50,19 +71,252 @@ const fmtTime = (sec) => {
   const s = Math.max(0, sec);
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 };
+const fmtSplit = (sec) => {
+  const totalMs = Math.max(0, Math.round(sec * 1000));
+  const mins = Math.floor(totalMs / 60000);
+  const remSec = Math.floor((totalMs % 60000) / 1000);
+  const ms = totalMs % 1000;
+  return `${mins}'${String(remSec).padStart(2, '0')}"${String(ms).padStart(3, '0')}`;
+};
 
-// Dynamic shader sky dome interpolating smoothly between biomes
+// Vibrant 1986 Sega OutRun multi-stop palettes: full road-trip sun arc from golden afternoon (Stage 1) to midnight-neon (Stage 5)
+const STAGE_VISUALS = {
+  beach: {
+    top: 0x0a54b5,
+    upperMid: 0x22a8f0,
+    lowerMid: 0xffb870,
+    horizon: 0xffe6b4,
+    sunColor: 0xfff4b5,
+    sunBottom: 0xff6b38,
+    sunAzim: 0.30,
+    sunElev: 0.24,
+    sunLightColor: 0xffdfa4,
+    sunIntensity: 2.35,
+    hemiSky: 0x7ad0ff,
+    hemiGround: 0x628044,
+    hemiIntensity: 0.92,
+    ambient: 0.28,
+    fogColor: 0xf4cfa8,
+    fogDensity: 0.00210,
+    exposure: 1.06,
+    silNear: 0x1b4e70,
+    silFar: 0x3b7699,
+    cityMix: 0.0,
+    stars: 0.0,
+    waterDeep: 0x05689a,
+    waterShallow: 0x17bed9,
+    shoreFoam: 1.0,
+  },
+  canyon: {
+    top: 0x1b336b,
+    upperMid: 0xb64b42,
+    lowerMid: 0xf5843c,
+    horizon: 0xffcb78,
+    sunColor: 0xffe89c,
+    sunBottom: 0xff4c24,
+    sunAzim: -0.22,
+    sunElev: 0.16,
+    sunLightColor: 0xffb870,
+    sunIntensity: 2.30,
+    hemiSky: 0xffb67a,
+    hemiGround: 0x803f20,
+    hemiIntensity: 0.88,
+    ambient: 0.26,
+    fogColor: 0xeba86c,
+    fogDensity: 0.00240,
+    exposure: 1.04,
+    silNear: 0x5c2b22,
+    silFar: 0x8a4834,
+    cityMix: 0.0,
+    stars: 0.08,
+    waterDeep: 0x125478,
+    waterShallow: 0x2692b0,
+    shoreFoam: 0.0,
+  },
+  riviera: {
+    top: 0x1d377d,
+    upperMid: 0x8e59a8,
+    lowerMid: 0xff8078,
+    horizon: 0xffd1a8,
+    sunColor: 0xffeeb0,
+    sunBottom: 0xff4d6d,
+    sunAzim: 0.34,
+    sunElev: 0.17,
+    sunLightColor: 0xffc694,
+    sunIntensity: 2.20,
+    hemiSky: 0xffb2aa,
+    hemiGround: 0x4b5c48,
+    hemiIntensity: 0.90,
+    ambient: 0.28,
+    fogColor: 0xf4b29c,
+    fogDensity: 0.00220,
+    exposure: 1.06,
+    silNear: 0x3b2c5c,
+    silFar: 0x6b477a,
+    cityMix: 0.18,
+    stars: 0.18,
+    waterDeep: 0x124c85,
+    waterShallow: 0x29a6c8,
+    shoreFoam: 1.0,
+  },
+  cliffside: {
+    top: 0x161c52,
+    upperMid: 0x9e283b,
+    lowerMid: 0xf25c2a,
+    horizon: 0xffa654,
+    sunColor: 0xffe28f,
+    sunBottom: 0xe82424,
+    sunAzim: 0.22,
+    sunElev: 0.085,
+    sunLightColor: 0xff9b5e,
+    sunIntensity: 2.25,
+    hemiSky: 0xff8c62,
+    hemiGround: 0x5c2a22,
+    hemiIntensity: 0.88,
+    ambient: 0.26,
+    fogColor: 0xe0784e,
+    fogDensity: 0.00235,
+    exposure: 1.05,
+    silNear: 0x381924,
+    silFar: 0x6b2c32,
+    cityMix: 0.0,
+    stars: 0.28,
+    waterDeep: 0x24163c,
+    waterShallow: 0xa63c32,
+    shoreFoam: 0.72,
+  },
+  desert: {
+    top: 0x110e38,
+    upperMid: 0x542073,
+    lowerMid: 0xb8367a,
+    horizon: 0xf27b72,
+    sunColor: 0xffcb84,
+    sunBottom: 0xe6296b,
+    sunAzim: -0.16,
+    sunElev: 0.025,
+    sunLightColor: 0xff9d88,
+    sunIntensity: 1.75,
+    hemiSky: 0xc2629e,
+    hemiGround: 0x4a292b,
+    hemiIntensity: 0.86,
+    ambient: 0.28,
+    fogColor: 0x9c4870,
+    fogDensity: 0.00245,
+    exposure: 1.07,
+    silNear: 0x2a1438,
+    silFar: 0x542454,
+    cityMix: 0.0,
+    stars: 0.68,
+    waterDeep: 0x18153d,
+    waterShallow: 0x4c285e,
+    shoreFoam: 0.0,
+  },
+  viaduct: {
+    top: 0x081336,
+    upperMid: 0x1d346b,
+    lowerMid: 0x6b3a78,
+    horizon: 0xe07a68,
+    sunColor: 0xffc87e,
+    sunBottom: 0xd9385a,
+    sunAzim: 0.18,
+    sunElev: 0.020,
+    sunLightColor: 0xffaa84,
+    sunIntensity: 1.65,
+    hemiSky: 0x7692d4,
+    hemiGround: 0x1c2540,
+    hemiIntensity: 0.88,
+    ambient: 0.29,
+    fogColor: 0x4c446e,
+    fogDensity: 0.00230,
+    exposure: 1.08,
+    silNear: 0x121833,
+    silFar: 0x263259,
+    cityMix: 0.78,
+    stars: 0.72,
+    waterDeep: 0x071329,
+    waterShallow: 0x122b52,
+    shoreFoam: 0.0,
+  },
+  alpine: {
+    top: 0x111f4d,
+    upperMid: 0x38589c,
+    lowerMid: 0xc27b9e,
+    horizon: 0xf5baa2,
+    sunColor: 0xffe4a8,
+    sunBottom: 0xf26464,
+    sunAzim: 0.14,
+    sunElev: 0.11,
+    sunLightColor: 0xffd2a8,
+    sunIntensity: 1.95,
+    hemiSky: 0x92b4e8,
+    hemiGround: 0x2d483a,
+    hemiIntensity: 0.85,
+    ambient: 0.26,
+    fogColor: 0xb8a6c4,
+    fogDensity: 0.00265,
+    exposure: 1.05,
+    silNear: 0x233352,
+    silFar: 0x45587c,
+    cityMix: 0.0,
+    stars: 0.58,
+    waterDeep: 0x113660,
+    waterShallow: 0x2a769a,
+    shoreFoam: 0.0,
+  },
+  neon: {
+    top: 0x050718,
+    upperMid: 0x1e0e3d,
+    lowerMid: 0x6b1a56,
+    horizon: 0xb8385c,
+    sunColor: 0xffb25c,
+    sunBottom: 0xd91c64,
+    sunAzim: -0.04,
+    sunElev: -0.055,
+    sunLightColor: 0xd97cff,
+    sunIntensity: 1.35,
+    hemiSky: 0x8654bd,
+    hemiGround: 0x1c1c36,
+    hemiIntensity: 0.90,
+    ambient: 0.34,
+    fogColor: 0x2c153c,
+    fogDensity: 0.00255,
+    exposure: 1.10,
+    silNear: 0x0c0a20,
+    silFar: 0x1d1238,
+    cityMix: 1.0,
+    stars: 1.0,
+    waterDeep: 0x0a0d29,
+    waterShallow: 0x251a4a,
+    shoreFoam: 0.0,
+  },
+};
+
+function getStageVisual(biomeOrId) {
+  const id = typeof biomeOrId === 'string' ? biomeOrId : biomeOrId?.id;
+  return STAGE_VISUALS[id] || STAGE_VISUALS.beach;
+}
+
+// Custom 1986 OutRun multi-stop sky dome with retro segmented sunset sun, sunlit clouds & curvature-parallax silhouettes
 function createSkyDome() {
+  const v = STAGE_VISUALS.beach;
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    fog: false,
     uniforms: {
-      uTop: { value: new THREE.Color(0x0966c8) },
-      uMid: { value: new THREE.Color(0x38b6ff) },
-      uHor: { value: new THREE.Color(0xccefff) },
-      uSunColor: { value: new THREE.Color(0xfff6c2) },
-      uSunDir: { value: new THREE.Vector3(0.32, 0.34, -0.88).normalize() },
-      uStars: { value: 0.0 },
+      uTop: { value: new THREE.Color(v.top) },
+      uUpperMid: { value: new THREE.Color(v.upperMid) },
+      uLowerMid: { value: new THREE.Color(v.lowerMid) },
+      uHor: { value: new THREE.Color(v.horizon) },
+      uFogColor: { value: new THREE.Color(v.fogColor) },
+      uSunColor: { value: new THREE.Color(v.sunColor) },
+      uSunBottom: { value: new THREE.Color(v.sunBottom) },
+      uSunDir: { value: new THREE.Vector3(v.sunAzim, v.sunElev, -0.92).normalize() },
+      uSilNear: { value: new THREE.Color(v.silNear) },
+      uSilFar: { value: new THREE.Color(v.silFar) },
+      uCityMix: { value: v.cityMix },
+      uParallax: { value: 0.0 },
+      uStars: { value: v.stars },
       uTime: { value: 0.0 },
     },
     vertexShader: `
@@ -75,10 +329,17 @@ function createSkyDome() {
     `,
     fragmentShader: `
       uniform vec3 uTop;
-      uniform vec3 uMid;
+      uniform vec3 uUpperMid;
+      uniform vec3 uLowerMid;
       uniform vec3 uHor;
+      uniform vec3 uFogColor;
       uniform vec3 uSunColor;
+      uniform vec3 uSunBottom;
       uniform vec3 uSunDir;
+      uniform vec3 uSilNear;
+      uniform vec3 uSilFar;
+      uniform float uCityMix;
+      uniform float uParallax;
       uniform float uStars;
       uniform float uTime;
       varying vec3 vWorldDir;
@@ -87,44 +348,236 @@ function createSkyDome() {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
       }
 
+      float hash1(float n) {
+        return fract(sin(n * 127.1 + 311.7) * 43758.5453123);
+      }
+
       void main() {
         vec3 d = normalize(vWorldDir);
+        vec3 sDir = normalize(uSunDir);
         float h = clamp(d.y, 0.0, 1.0);
-        vec3 col = h < 0.34
-          ? mix(uHor, uMid, smoothstep(0.0, 0.34, h))
-          : mix(uMid, uTop, smoothstep(0.34, 0.92, h));
 
-        // Blazing sun disc + soft atmospheric Mie halo
-        float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
-        float sunDisc = smoothstep(0.9968, 0.9982, sunDot);
-        float sunHalo = pow(sunDot, 22.0) * 0.55 + pow(sunDot, 220.0) * 0.9;
-        col += uSunColor * (sunHalo * 0.65 + sunDisc * 1.35);
-
-        // Soft drifting cloud bands
-        if (d.y > 0.06) {
-          vec2 cu = d.xz / (d.y + 0.22) * 0.65 + vec2(uTime * 0.008, 0.0);
-          float c1 = sin(cu.x * 2.1 + sin(cu.y * 1.7)) * 0.5 + 0.5;
-          float c2 = sin(cu.x * 4.3 - cu.y * 3.1 + 1.4) * 0.5 + 0.5;
-          float cloud = smoothstep(0.68, 0.90, c1 * 0.65 + c2 * 0.35) * smoothstep(0.06, 0.22, d.y) * smoothstep(0.85, 0.28, d.y);
-          col = mix(col, mix(vec3(1.0), uHor, 0.2), cloud * 0.58);
+        // Rich 4-stop vertical 1986 OutRun sky palette
+        vec3 col;
+        if (h < 0.14) {
+          col = mix(uHor, uLowerMid, smoothstep(0.0, 0.14, h));
+        } else if (h < 0.42) {
+          col = mix(uLowerMid, uUpperMid, smoothstep(0.14, 0.42, h));
+        } else {
+          col = mix(uUpperMid, uTop, smoothstep(0.42, 0.94, h));
         }
 
-        // Subtle twinkling twilight stars
-        if (uStars > 0.01 && d.y > 0.14) {
-          vec2 sg = floor(d.xz / (d.y + 0.1) * 140.0);
+        // Below horizon blends cleanly into atmospheric fog color
+        if (d.y < 0.0) {
+          col = mix(uHor, uFogColor, smoothstep(0.0, -0.08, d.y));
+        }
+
+        // Atmospheric horizon bloom & Mie solar scattering
+        float sunDot = max(dot(d, sDir), 0.0);
+        float horizonGlow = exp(-abs(d.y) * 9.5) * (0.28 + 0.55 * pow(sunDot, 3.0));
+        col += mix(uSunBottom, uSunColor, 0.55) * horizonGlow * 0.48;
+
+        float wideHalo = pow(sunDot, 14.0) * 0.42 + pow(sunDot, 95.0) * 0.72;
+        col += mix(uSunBottom, uSunColor, 0.65) * wideHalo;
+
+        // Iconic 1986 retro segmented glowing sunset sun disc (clips cleanly at horizon as sun sets in Stage 5!)
+        float sunAngle = acos(clamp(dot(d, sDir), -1.0, 1.0));
+        float sunRadius = 0.068;
+        float aboveHorizon = smoothstep(-0.006, 0.008, d.y);
+        float discMask = (1.0 - smoothstep(sunRadius - 0.0028, sunRadius + 0.0028, sunAngle)) * aboveHorizon;
+        if (discMask > 0.001) {
+          float localY = clamp((d.y - sDir.y) / sunRadius, -1.0, 1.0);
+          float sliceMask = 1.0;
+          if (localY < 0.08) {
+            float bandPos = fract((0.08 - localY) * 5.2);
+            float gapWidth = mix(0.12, 0.54, clamp((0.08 - localY) / 1.08, 0.0, 1.0));
+            sliceMask = smoothstep(gapWidth - 0.04, gapWidth + 0.04, bandPos);
+          }
+          vec3 sunGrad = mix(uSunBottom, uSunColor, smoothstep(-0.85, 0.65, localY));
+          col = mix(col, sunGrad * 1.48, discMask * sliceMask);
+        }
+
+        // Soft drifting sunset-lit cloud bands catching warm underside rim light
+        if (d.y > 0.045) {
+          vec2 cu1 = d.xz / (d.y + 0.24) * 0.55 + vec2(uTime * 0.007 + uParallax * 0.12, 0.0);
+          vec2 cu2 = d.xz / (d.y + 0.18) * 1.05 + vec2(-uTime * 0.004 + uParallax * 0.18, 1.7);
+          float c1 = sin(cu1.x * 2.1 + sin(cu1.y * 1.8)) * 0.5 + 0.5;
+          float c2 = sin(cu1.x * 4.4 - cu1.y * 2.9 + 1.3) * 0.5 + 0.5;
+          float c3 = sin(cu2.x * 2.6 + cos(cu2.y * 2.2)) * 0.5 + 0.5;
+          float cloudShape = smoothstep(0.60, 0.88, c1 * 0.52 + c2 * 0.28 + c3 * 0.20);
+          float cloudFade = smoothstep(0.045, 0.17, d.y) * smoothstep(0.86, 0.26, d.y);
+          float cloudAlpha = cloudShape * cloudFade;
+          vec3 cloudShadow = mix(uUpperMid, uLowerMid, 0.55);
+          vec3 cloudLit = mix(vec3(1.0, 0.96, 0.90), uSunColor, 0.45);
+          vec3 cloudCol = mix(cloudShadow, cloudLit, 0.45 + 0.55 * pow(sunDot, 2.0));
+          col = mix(col, cloudCol, cloudAlpha * 0.56);
+        }
+
+        // Subtle twinkling twilight/neon stars
+        if (uStars > 0.01 && d.y > 0.13) {
+          vec2 sg = floor(d.xz / (d.y + 0.12) * 150.0);
           float st = hash(sg);
-          if (st > 0.994) {
-            float tw = 0.6 + 0.4 * sin(uTime * 3.0 + st * 90.0);
-            col += vec3(1.0, 0.97, 0.9) * uStars * tw * smoothstep(0.14, 0.4, d.y);
+          if (st > 0.9935) {
+            float tw = 0.58 + 0.42 * sin(uTime * 3.1 + st * 95.0);
+            col += vec3(1.0, 0.97, 0.92) * uStars * tw * smoothstep(0.13, 0.38, d.y);
           }
         }
 
+        // Layered distant mountain ranges & 1986 Sunset Strip skyline silhouettes with road-curvature parallax!
+        if (d.y > -0.025 && d.y < 0.145) {
+          float az = atan(d.x, -d.z);
+          float azFar = az + uParallax * 0.35;
+          float azNear = az + uParallax * 0.72;
+
+          // Far mountain silhouette layer
+          float farPeak = 0.020
+            + 0.032 * (0.5 + 0.5 * sin(azFar * 3.0 + 0.6))
+            + 0.018 * (0.5 + 0.5 * sin(azFar * 7.0 - 1.1))
+            + 0.008 * (0.5 + 0.5 * cos(azFar * 15.0 + 0.4));
+          float farMask = 1.0 - smoothstep(farPeak - 0.003, farPeak + 0.003, d.y);
+          vec3 farCol = mix(uSilFar, uFogColor, 0.44);
+          col = mix(col, farCol, farMask * 0.85);
+
+          // Near ridge silhouette blended smoothly with retro city skyscrapers on Riviera/Neon stages
+          float nearMtn = 0.008
+            + 0.020 * (0.5 + 0.5 * sin(azNear * 5.0 + 2.3))
+            + 0.011 * (0.5 + 0.5 * cos(azNear * 11.0 - 0.8));
+
+          float cityCell = floor(azNear * 28.0);
+          float bRand = hash1(cityCell);
+          float bRand2 = hash1(cityCell + 41.7);
+          float cityH = bRand > 0.24 ? (0.014 + pow(bRand, 2.2) * 0.068) : 0.007;
+          float nearH = mix(nearMtn, max(nearMtn * 0.6, cityH), uCityMix);
+          float nearMask = 1.0 - smoothstep(nearH - 0.0022, nearH + 0.0022, d.y);
+          vec3 nearCol = mix(uSilNear, uFogColor, 0.22);
+
+          // Subtle glowing skyscraper window grid on Sunset Strip / twilight skylines
+          if (uCityMix > 0.05 && nearMask > 0.5 && d.y > 0.006 && d.y < cityH - 0.004) {
+            float wx = fract(azNear * 28.0);
+            float wy = fract(d.y * 210.0);
+            float winRow = floor(d.y * 210.0);
+            float winOn = step(0.24, wx) * step(wx, 0.76) * step(0.32, wy) * step(wy, 0.72);
+            float lit = step(0.56, hash(vec2(cityCell, winRow)));
+            vec3 winCol = mix(vec3(1.0, 0.82, 0.42), vec3(0.38, 0.94, 1.0), step(0.65, bRand2));
+            nearCol += winCol * winOn * lit * uCityMix * 0.58;
+          }
+
+          col = mix(col, nearCol, nearMask);
+          // Feather bottom edge right at horizon into fog for zero hard band
+          col = mix(col, uFogColor, smoothstep(0.004, -0.018, d.y) * 0.72);
+        }
+
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(720, 32, 20), mat);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(720, 40, 24), mat);
   return { mesh, mat };
+}
+
+// Animated sunlit coastal ocean shader: dual scrolling ripples, sunset specular sparkle, shoreline surf foam & FogExp2 match
+function createOceanMaterial(textures) {
+  const v = STAGE_VISUALS.beach;
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: true,
+    fog: false,
+    uniforms: {
+      uWaterMap: { value: textures.water },
+      uBumpMap: { value: textures.waterBump },
+      uTime: { value: 0.0 },
+      uOpacity: { value: 1.0 },
+      uSunDir: { value: new THREE.Vector3(v.sunAzim, v.sunElev, -0.92).normalize() },
+      uSunColor: { value: new THREE.Color(v.sunColor) },
+      uDeepColor: { value: new THREE.Color(v.waterDeep) },
+      uShallowColor: { value: new THREE.Color(v.waterShallow) },
+      uSkyHor: { value: new THREE.Color(v.horizon) },
+      uFogColor: { value: new THREE.Color(v.fogColor) },
+      uFogDensity: { value: v.fogDensity },
+      uShoreFoam: { value: v.shoreFoam ?? 1.0 },
+      uRoadOrigin: { value: new THREE.Vector2(0.0, 0.0) },
+      uRoadRight: { value: new THREE.Vector2(1.0, 0.0) },
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uWaterMap;
+      uniform sampler2D uBumpMap;
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uSkyHor;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+      uniform float uShoreFoam;
+      uniform vec2 uRoadOrigin;
+      uniform vec2 uRoadRight;
+      varying vec3 vWorldPos;
+
+      void main() {
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uSunDir);
+
+        // Dual counter-scrolling world-space water ripples (zero visible tiling grid!)
+        vec2 uv1 = vWorldPos.xz * 0.017 + vec2(uTime * 0.032, uTime * 0.018);
+        vec2 uv2 = vWorldPos.xz * 0.029 + vec2(-uTime * 0.022, uTime * 0.026);
+        vec3 tex1 = texture2D(uWaterMap, uv1).rgb;
+        vec3 tex2 = texture2D(uWaterMap, uv2).rgb;
+        float b1 = texture2D(uBumpMap, uv1).r;
+        float b2 = texture2D(uBumpMap, uv2).r;
+
+        // Perturbed wave normal for Fresnel sky sheen & solar specular glitter
+        vec3 N = normalize(vec3((b1 - 0.5) * 0.42 + (b2 - 0.5) * 0.24, 1.0, (b2 - 0.5) * 0.42 - (b1 - 0.5) * 0.24));
+
+        // Coastal shallows near the right beach edge -> deep turquoise ocean offshore
+        float latDist = dot(vWorldPos.xz - uRoadOrigin, uRoadRight);
+        float shallowMask = (1.0 - smoothstep(24.0, 88.0, latDist)) * uShoreFoam;
+        vec3 waterBase = mix(uDeepColor, uShallowColor, shallowMask * 0.72 + (tex1.g * 0.5 + tex2.g * 0.5) * 0.28);
+        waterBase *= 0.76 + 0.36 * (tex1 * 0.55 + tex2 * 0.45);
+
+        // Fresnel sunset horizon reflection
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+        vec3 col = mix(waterBase, mix(uSkyHor, uSunColor, 0.28), fresnel * 0.62);
+
+        // Blazing sunlit specular sparkle path across wave crests
+        vec3 H = normalize(L + V);
+        float ndh = max(dot(N, H), 0.0);
+        float glint = pow(ndh, 130.0) * 2.1 + pow(ndh, 24.0) * 0.34;
+        float microSparkle = smoothstep(0.66, 0.92, b1 * 0.55 + b2 * 0.45) * pow(ndh, 36.0) * 1.45;
+        col += uSunColor * (glint + microSparkle);
+
+        // Animated white shoreline surf foam lapping along the sandy coastal beach (suppressed on open bay viaduct)
+        float shoreBand = smoothstep(14.0, 22.0, latDist) * (1.0 - smoothstep(32.0, 48.0, latDist)) * uShoreFoam;
+        if (shoreBand > 0.005) {
+          float surfWave = sin(latDist * 0.52 - uTime * 2.8 + (b1 + b2) * 3.8);
+          float foamLine = smoothstep(0.45, 0.88, surfWave) * shoreBand;
+          float shoreEdge = (1.0 - smoothstep(18.0, 30.0, latDist)) * smoothstep(13.0, 19.0, latDist) * (0.55 + 0.45 * b1) * uShoreFoam;
+          float foam = clamp(foamLine * 0.78 + shoreEdge * 0.85, 0.0, 1.0);
+          col = mix(col, vec3(0.96, 0.98, 1.0), foam * 0.82);
+        }
+
+        // Exact FogExp2 exponential horizon blend matching Three.js scene.fog
+        float dist = length(cameraPosition - vWorldPos);
+        float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+        col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+        gl_FragColor = vec4(col, uOpacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
 }
 
 class Outrun3DGame {
@@ -139,45 +592,73 @@ class Outrun3DGame {
     this.initialBiome = previewBiome && BIOMES[previewBiome] ? previewBiome : 'beach';
     this.isPreviewOnly = Boolean(previewBiome && BIOMES[previewBiome]);
 
-    // WebGL Renderer
+    // Early touch / coarse-pointer detection so mobile pixel ratio is capped cleanly before first frame
+    const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+    this.isTouch =
+      'ontouchstart' in window ||
+      (navigator.maxTouchPoints || 0) > 0 ||
+      isCoarse ||
+      params.get('mobilePreview') === '1';
+    this.maxDpr = (this.isTouch || isCoarse) ? 1.5 : 2;
+
+    // Color management & ACES Filmic WebGL Renderer (Three.js r170 native APIs)
+    if (THREE.ColorManagement) {
+      THREE.ColorManagement.enabled = true;
+    }
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = getStageVisual(this.initialBiome).exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (THREE.SRGBColorSpace) {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
 
-    const maxAniso = this.renderer.capabilities.getMaxAnisotropy?.() || 4;
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy?.() || 8;
     this.textures = createTextureLibrary(THREE, maxAniso);
     this.audio = new SoundEngine();
 
+    const initVis = getStageVisual(this.initialBiome);
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xbfeaff, 140, 520);
+    this.scene.fog = new THREE.FogExp2(initVis.fogColor, initVis.fogDensity);
     this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.3, 950);
+    // Add camera to scene so camera-space peripheral speed-line pool renders!
+    this.scene.add(this.camera);
 
-    // Sky dome + pre-cached procedural PMREM env maps for all biomes (0ms swap on stage transition!)
-    this.sky = createSkyDome();
-    this.scene.add(this.sky.mesh);
+    // Pre-allocated zero-GC scratch math objects for hot loops (smoke, skids, sparks, hood cam)
     this._tmpColor = new THREE.Color();
     this._tmpSunVec = new THREE.Vector3();
+    this._v0 = new THREE.Vector3();
+    this._v1 = new THREE.Vector3();
+    this._v2 = new THREE.Vector3();
+    this._v3 = new THREE.Vector3();
+    this._v4 = new THREE.Vector3();
+    this._v5 = new THREE.Vector3();
+    this._v6 = new THREE.Vector3();
+    this._v7 = new THREE.Vector3();
+    this._m0 = new THREE.Matrix4();
+    this._mZero = new THREE.Matrix4().makeScale(0, 0, 0);
+    this._upVec = new THREE.Vector3(0, 1, 0);
+
+    // Custom sky dome + pre-cached procedural sunset PMREM env maps for all stages (0ms runtime swap!)
+    this.sky = createSkyDome();
+    this.scene.add(this.sky.mesh);
     this.envMaps = {};
     this.prebuildEnvMaps();
     this.applyEnvMap(BIOMES[this.initialBiome]);
 
-    // Three-point outdoor lighting
-    this.hemiLight = new THREE.HemisphereLight(0x8ad8ff, 0x4b7f42, 0.85);
+    // Stage-synced low-angle golden grazing sunlight + complementary sky/ground HemisphereLight
+    this.hemiLight = new THREE.HemisphereLight(initVis.hemiSky, initVis.hemiGround, initVis.hemiIntensity);
     this.scene.add(this.hemiLight);
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.42);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, initVis.ambient);
     this.scene.add(this.ambientLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff6d0, 1.9);
+    this.sunLight = new THREE.DirectionalLight(initVis.sunLightColor, initVis.sunIntensity);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 5;
@@ -191,32 +672,27 @@ class Outrun3DGame {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // Animated coastal ocean plane anchored to absolute stage seaLevel (never floods valleys!)
+    // Animated sunlit coastal ocean shader plane anchored to absolute stage seaLevel
     const oceanGeo = new THREE.PlaneGeometry(1800, 1800);
     oceanGeo.rotateX(-Math.PI / 2);
-    this.oceanMat = new THREE.MeshStandardMaterial({
-      color: 0x0eaad4,
-      map: this.textures.water,
-      roughness: 0.24,
-      metalness: 0.18,
-      transparent: true,
-      opacity: 1.0,
-    });
+    this.oceanMat = createOceanMaterial(this.textures);
     this.oceanMesh = new THREE.Mesh(oceanGeo, this.oceanMat);
     this.oceanY = -2.4;
     this.oceanOpacity = 1.0;
     this.oceanMesh.position.y = this.oceanY;
-    this.oceanMesh.receiveShadow = true;
     this.scene.add(this.oceanMesh);
 
-    // Hero Player Car (1986 Ferrari Testarossa Convertible)
+    // Hero Player Car (1987 Ferrari F40) + glossy sunset reflection tuning
     this.player = createPlayerCar(THREE, this.textures);
+    this.enhanceVehicleReflections(this.player.group);
     this.scene.add(this.player.group);
 
-    // Particles (3D smoke, sand, sparks, fireworks) + Slipstream wind ribbons + Persistent Skid Marks
+    // Zero-allocation pooled VFX: smoke/sparks, age-fading skid marks, slipstream wind ribbons, speed lines & pass flash
     this.initParticlePool();
     this.initSkidMarks();
     this.initSlipstreamRibbons();
+    this.initSpeedLines();
+    this.initPassFlash();
 
     // State
     this.physics = new CarPhysics();
@@ -233,11 +709,9 @@ class Outrun3DGame {
       this.audio.setStation(0);
     }
 
-    // Touch / mobile landscape detection (?mobilePreview=1 enables touch UI on desktop for QA)
-    this.isTouch =
-      'ontouchstart' in window ||
-      (navigator.maxTouchPoints || 0) > 0 ||
-      params.get('mobilePreview') === '1';
+    this.crtEnabled = localStorage.getItem(STORAGE_CRT_KEY) === '1';
+    this.syncCrtUi();
+
     this.autoGas = this.isTouch;
     if (this.isTouch) {
       document.body.classList.add('touch-mode');
@@ -251,6 +725,30 @@ class Outrun3DGame {
     this.shakeTime = 0;
     this.shakeMag = 0;
     this.globalTime = 0;
+    this.horizonParallax = 0;
+    this.smoothedFps = 60;
+
+    // Phase 3 chassis dynamics, exhaust pops, pass flash, pre-checkpoint bell & split timing
+    this.preCheckpointDingedFor = -1;
+    this.lastPreCheckpointStage = -1;
+    this.stageStartElapsed = 0;
+    this.stageSplits = [];
+    this.nextStagePending = null;
+    this.cpBannerTimer = 0;
+    this.chassisSquat = 0;
+    this.chassisDive = 0;
+    this.chassisDriftRoll = 0;
+    this.chassisDriftYaw = 0;
+    this._extraChassisPitch = 0;
+    this._extraChassisRoll = 0;
+    this.prevGear = 1;
+    this.prevThrottle = false;
+    this.exhaustPopTimer = 0;
+    this.passFlashTimer = 0;
+    this.passFlashSide = 1;
+    this._lastUiGear = -1;
+    this._flameOutColor = new THREE.Color();
+    this._flameCoreColor = new THREE.Color();
 
     this.course = null;
     this.stageGroups = []; // { stageIndex, group, animated, startGlobalS, endGlobalS }
@@ -284,7 +782,7 @@ class Outrun3DGame {
     this.physics.speed = 52;
     this.camInitialized = false;
 
-    if (this.autotest === 'fork') {
+    if (this.autotest === 'fork' || this.autotest === 'fork1') {
       this.startRace(true);
       this.ensurePreviewMounted(0, 'left');
       this.ensurePreviewMounted(0, 'right');
@@ -293,14 +791,51 @@ class Outrun3DGame {
       this.mode = 'playing';
       this.ui.countdownOverlay.classList.add('hidden');
       this.camInitialized = false;
+    } else if (this.autotest === 'fork2') {
+      this.startRace(true);
+      this.initCourse('cliffside', 2, ['beach', 'riviera', 'cliffside']);
+      this.applyBiomeImmediate(BIOMES.cliffside);
+      this.ensurePreviewMounted(2, 'left');
+      this.ensurePreviewMounted(2, 'right');
+      this.physics.reset(FORK_WIDEN_START - 120, 0);
+      this.physics.speed = 68;
+      this.mode = 'playing';
+      this.ui.countdownOverlay.classList.add('hidden');
+      this.camInitialized = false;
+    } else if (this.autotest === 'finish') {
+      this.startRace(true);
+      this.initCourse('neon', 4, ['beach', 'riviera', 'cliffside', 'viaduct', 'neon']);
+      this.applyBiomeImmediate(BIOMES.neon);
+      this.physics.reset(FINISH_LOCAL_S - 180, 0);
+      this.physics.distance = 18620;
+      this.physics.score = 182400;
+      this.physics.speed = 76;
+      this.stageSplits = [
+        { stageIndex: 0, biomeId: 'beach', name: BIOMES.beach.name, splitSec: 49.42 },
+        { stageIndex: 1, biomeId: 'riviera', name: BIOMES.riviera.name, splitSec: 48.85 },
+        { stageIndex: 2, biomeId: 'cliffside', name: BIOMES.cliffside.name, splitSec: 50.14 },
+        { stageIndex: 3, biomeId: 'viaduct', name: BIOMES.viaduct.name, splitSec: 49.68 },
+      ];
+      this.stageStartElapsed = 198.09;
+      this.elapsedTime = 244.5;
+      this.mode = 'playing';
+      this.ui.countdownOverlay.classList.add('hidden');
+      this.camInitialized = false;
     } else if (params.get('previewResult') === '1') {
       this.startRace(true);
-      this.physics.score = 110647;
+      this.physics.score = 214850;
       this.physics.topSpeedKmh = 340;
-      this.physics.nearMissCount = 18;
-      this.physics.distance = 5780;
-      this.elapsedTime = 75.2;
-      this.routeHistory = ['beach', 'riviera', 'neon'];
+      this.physics.nearMissCount = 29;
+      this.physics.distance = 18800;
+      this.stageSplits = [
+        { stageIndex: 0, biomeId: 'beach', name: BIOMES.beach.name, splitSec: 49.42 },
+        { stageIndex: 1, biomeId: 'riviera', name: BIOMES.riviera.name, splitSec: 48.85 },
+        { stageIndex: 2, biomeId: 'cliffside', name: BIOMES.cliffside.name, splitSec: 50.14 },
+        { stageIndex: 3, biomeId: 'viaduct', name: BIOMES.viaduct.name, splitSec: 49.68 },
+      ];
+      this.stageStartElapsed = 198.09;
+      this.elapsedTime = 248.4;
+      this.routeHistory = ['beach', 'riviera', 'cliffside', 'viaduct', 'neon'];
       this.finishRace(true);
       this.ui.resultScreen.classList.remove('hidden');
       this.camInitialized = false;
@@ -318,40 +853,77 @@ class Outrun3DGame {
     requestAnimationFrame((t) => this.loop(t));
   }
 
+  // Generate rich procedural multi-stop sunset reflection maps once at startup using THREE.PMREMGenerator
   prebuildEnvMaps() {
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
+      pmrem.compileEquirectangularShader?.();
       const envScene = new THREE.Scene();
-      const skyGeo = new THREE.SphereGeometry(20, 16, 12);
-      const skyMat = new THREE.MeshBasicMaterial({ color: 0x38b6ff, side: THREE.BackSide });
-      envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
-      const gndGeo = new THREE.PlaneGeometry(40, 40);
-      const gndMat = new THREE.MeshBasicMaterial({ color: 0x3ca652 });
-      const gnd = new THREE.Mesh(gndGeo, gndMat);
-      gnd.rotation.x = -Math.PI / 2;
-      gnd.position.y = -4;
-      envScene.add(gnd);
-
-      const sunGeo = new THREE.SphereGeometry(2.5, 10, 8);
-      const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff6c2 });
-      const sun = new THREE.Mesh(sunGeo, sunMat);
-      sun.position.set(6, 7, -12);
-      envScene.add(sun);
+      const envUniforms = {
+        uTop: { value: new THREE.Color(0x0a4ea8) },
+        uUpperMid: { value: new THREE.Color(0x1ea1ec) },
+        uLowerMid: { value: new THREE.Color(0xffb36c) },
+        uHor: { value: new THREE.Color(0xffe4b0) },
+        uGround: { value: new THREE.Color(0x3ca652) },
+        uSunColor: { value: new THREE.Color(0xfff2ad) },
+        uSunDir: { value: new THREE.Vector3(0.30, 0.165, -0.92).normalize() },
+      };
+      const envSkyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: envUniforms,
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTop;
+          uniform vec3 uUpperMid;
+          uniform vec3 uLowerMid;
+          uniform vec3 uHor;
+          uniform vec3 uGround;
+          uniform vec3 uSunColor;
+          uniform vec3 uSunDir;
+          varying vec3 vDir;
+          void main() {
+            vec3 d = normalize(vDir);
+            vec3 col;
+            if (d.y >= 0.0) {
+              float h = d.y;
+              col = h < 0.18
+                ? mix(uHor, uLowerMid, smoothstep(0.0, 0.18, h))
+                : h < 0.48
+                  ? mix(uLowerMid, uUpperMid, smoothstep(0.18, 0.48, h))
+                  : mix(uUpperMid, uTop, smoothstep(0.48, 0.95, h));
+            } else {
+              col = mix(uHor * 0.72, uGround * 0.55, smoothstep(0.0, -0.45, d.y));
+            }
+            float s = max(dot(d, normalize(uSunDir)), 0.0);
+            col += uSunColor * (pow(s, 14.0) * 0.85 + pow(s, 120.0) * 3.2);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+      const skyGeo = new THREE.SphereGeometry(24, 24, 16);
+      envScene.add(new THREE.Mesh(skyGeo, envSkyMat));
 
       for (const [id, biome] of Object.entries(BIOMES)) {
-        skyMat.color.setHex(biome.sky.mid);
-        gndMat.color.setHex(biome.groundColor);
-        sunMat.color.setHex(biome.sky.sunColor);
-        this.envMaps[id] = pmrem.fromScene(envScene).texture;
+        const vis = getStageVisual(id);
+        envUniforms.uTop.value.setHex(vis.top);
+        envUniforms.uUpperMid.value.setHex(vis.upperMid);
+        envUniforms.uLowerMid.value.setHex(vis.lowerMid);
+        envUniforms.uHor.value.setHex(vis.horizon);
+        envUniforms.uGround.value.setHex(biome.groundColor);
+        envUniforms.uSunColor.value.setHex(vis.sunColor);
+        envUniforms.uSunDir.value.set(vis.sunAzim, vis.sunElev, -0.92).normalize();
+        this.envMaps[id] = pmrem.fromScene(envScene, 0.025).texture;
       }
 
       skyGeo.dispose();
-      skyMat.dispose();
-      gndGeo.dispose();
-      gndMat.dispose();
-      sunGeo.dispose();
-      sunMat.dispose();
+      envSkyMat.dispose();
       pmrem.dispose();
     } catch {
       // Safe fallback if PMREM unsupported in software WebGL
@@ -366,14 +938,113 @@ class Outrun3DGame {
     }
   }
 
+  enhanceVehicleReflections(group) {
+    group.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const m of mats) {
+        if (!m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial) continue;
+        if (m.metalness >= 0.55 || m.transparent || m.roughness <= 0.35) {
+          m.envMapIntensity = Math.max(m.envMapIntensity || 1.0, 1.15);
+          m.needsUpdate = true;
+        }
+      }
+    });
+  }
+
+  // Non-invasively apply Phase 1 procedural PBR roughnessMap/bumpMap/emissiveMap sets onto mounted stage geometry
+  enhanceStageMaterials(group, stageData) {
+    const t = this.textures;
+    const isCanyon = stageData.biomeId === 'canyon';
+    const isDesert = stageData.biomeId === 'desert';
+    const isNeon = stageData.biomeId === 'neon';
+    const seen = new Set();
+
+    group.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const m of mats) {
+        if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue;
+        seen.add(m);
+
+        if (m.map === t.asphalt) {
+          m.roughnessMap = t.asphaltRoughness;
+          m.bumpMap = t.asphaltBump;
+          m.bumpScale = 0.045;
+          m.roughness = 0.96;
+          m.metalness = 0.14;
+          m.envMapIntensity = 1.15;
+          m.needsUpdate = true;
+        } else if (m.map === t.curb) {
+          m.roughnessMap = t.curbRoughness;
+          m.bumpMap = t.curbBump;
+          m.bumpScale = 0.05;
+          m.roughness = 0.85;
+          m.needsUpdate = true;
+        } else if (m.map === t.sand) {
+          m.roughnessMap = t.sandRoughness;
+          m.bumpMap = t.sandBump;
+          m.bumpScale = 0.055;
+          m.roughness = 0.96;
+          m.needsUpdate = true;
+        } else if (m.map === t.hill || m.map === t.grass) {
+          if (isCanyon) {
+            m.map = t.canyonRock;
+            m.roughnessMap = t.canyonRockRoughness;
+            m.bumpMap = t.canyonRockBump;
+            m.bumpScale = 0.075;
+          } else if (isDesert) {
+            m.map = t.sand;
+            m.roughnessMap = t.sandRoughness;
+            m.bumpMap = t.sandBump;
+            m.bumpScale = 0.065;
+          } else {
+            m.roughnessMap = t.hillRoughness;
+            m.bumpMap = t.hillBump;
+            m.bumpScale = 0.05;
+          }
+          m.roughness = 0.96;
+          m.needsUpdate = true;
+        } else if (m.map?.userData?.isBillboard && m.map.userData.emissiveMap) {
+          m.emissive = new THREE.Color(0xffffff);
+          m.emissiveMap = m.map.userData.emissiveMap;
+          m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, isNeon || isDesert ? 1.25 : 0.55);
+          m.roughness = 0.45;
+          m.needsUpdate = true;
+        }
+      }
+    });
+  }
+
+  disposeStageExtras(group) {
+    group.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const m of mats) {
+        if (m?.emissiveMap && m.emissiveMap.userData?.shared === false) {
+          m.emissiveMap.dispose();
+        }
+      }
+    });
+  }
+
   bindDom() {
     const id = (s) => document.getElementById(s);
+    const mapEdges = {};
+    for (const [, , eid] of ROUTE_EDGE_IDS) mapEdges[eid] = id(eid);
     return {
       hudTop: id('hud-top'),
       hudBottom: id('hud-bottom'),
+      hudTotalTime: id('hud-total-time'),
+      hudNextStage: id('hud-next-stage'),
+      hudNextStageName: id('hud-next-stage-name'),
       hudScore: id('hud-score'),
       hudCombo: id('hud-combo'),
       hudStatusBadge: id('hud-status-badge'),
+      checkpointBanner: id('checkpoint-banner'),
+      checkpointExtend: id('checkpoint-extend'),
+      checkpointSplit: id('checkpoint-split'),
+      passStack: id('pass-stack'),
       hudTime: id('hud-time'),
       timerPlate: id('timer-plate'),
       hudStageLabel: id('hud-stage-label'),
@@ -383,6 +1054,9 @@ class Outrun3DGame {
       hudRadioName: id('hud-radio-name'),
       btnRadio: id('btn-radio'),
       btnCam: id('btn-cam'),
+      btnCrt: id('btn-crt'),
+      btnCrtTitle: id('btn-crt-title'),
+      btnCrtPause: id('btn-crt-pause'),
       btnFullscreen: id('btn-fullscreen'),
       iconFsEnter: id('icon-fs-enter'),
       iconFsExit: id('icon-fs-exit'),
@@ -399,17 +1073,24 @@ class Outrun3DGame {
       countdownText: id('countdown-text'),
       mapCaption: id('map-caption'),
       mapPlayer: id('map-player'),
+      mapEdges,
       mapNodes: {
         beach: id('map-beach'),
         canyon: id('map-canyon'),
         riviera: id('map-riviera'),
-        alpine: id('map-alpine'),
+        cliffside: id('map-cliffside'),
+        desert: id('map-desert'),
+        viaduct: id('map-viaduct'),
         neon: id('map-neon'),
       },
       hudGear: id('hud-gear'),
+      gearSegments: Array.from(document.querySelectorAll('#gear-bar .gear-seg')),
+      mobGearSegments: Array.from(document.querySelectorAll('#mob-gear-bar .mob-gear-dot')),
       hudNeedle: id('hud-needle'),
       hudRpmArc: id('hud-rpm-arc'),
       hudBoostArc: id('hud-boost-arc'),
+      hudBoostFill: id('hud-boost-fill'),
+      hudTurboState: id('hud-turbo-state'),
       hudSpeed: id('hud-speed'),
       mobGear: id('mob-gear'),
       mobSpeed: id('mob-speed'),
@@ -427,6 +1108,7 @@ class Outrun3DGame {
       resultEyebrow: id('result-eyebrow'),
       resultTitle: id('result-title'),
       resultRoute: id('result-route'),
+      resSplits: id('res-splits'),
       resScore: id('res-score'),
       resBest: id('res-best'),
       resTime: id('res-time'),
@@ -451,7 +1133,7 @@ class Outrun3DGame {
     this.particles = [];
     this.particleGroup = new THREE.Group();
     this.scene.add(this.particleGroup);
-    const maxP = 360;
+    const maxP = 420;
     for (let i = 0; i < maxP; i++) {
       const mat = new THREE.SpriteMaterial({
         map: this.textures.smoke,
@@ -468,24 +1150,33 @@ class Outrun3DGame {
     this.particleCursor = 0;
   }
 
-  spawnParticle(worldPos, type = 'smoke', vx = 0, vy = 1.2, vz = 0, sz = 0.8) {
+  spawnParticle(wx, wy, wz, type = 'smoke', vx = 0, vy = 1.2, vz = 0, sz = 0.8) {
     const p = this.particles[this.particleCursor];
     this.particleCursor = (this.particleCursor + 1) % this.particles.length;
     p.active = true;
     p.type = type;
     p.sprite.visible = true;
-    p.sprite.position.set(worldPos.x, worldPos.y, worldPos.z);
+    p.sprite.position.set(wx, wy, wz);
     p.vx = vx;
     p.vy = vy;
     p.vz = vz;
     p.life = 0;
-    p.maxLife = type === 'spark' ? 0.34 : type === 'firework' ? 0.95 : type === 'smoke' ? 1.15 : 0.62;
+    const isAdditive = type === 'spark' || type === 'cyan_spark' || type === 'firework';
+    p.maxLife = type === 'spark' || type === 'cyan_spark' ? 0.34 : type === 'firework' ? 0.95 : type === 'smoke' ? 1.18 : 0.62;
     p.sz = sz;
-    p.grow = type === 'smoke' ? 2.6 : type === 'sand' ? 2.2 : 0.2;
-    p.sprite.material.map = type === 'spark' || type === 'firework' ? this.textures.glow : this.textures.smoke;
-    p.sprite.material.blending = type === 'spark' || type === 'firework' ? THREE.AdditiveBlending : THREE.NormalBlending;
+    p.grow = type === 'smoke' ? 2.75 : type === 'sand' ? 2.2 : 0.22;
+    p.sprite.material.map = isAdditive ? this.textures.glow : this.textures.smoke;
+    p.sprite.material.blending = isAdditive ? THREE.AdditiveBlending : THREE.NormalBlending;
     p.sprite.material.color.setHex(
-      type === 'spark' ? 0xffd250 : type === 'sand' ? 0xebc682 : type === 'firework' ? 0xff5b3e : 0xffffff
+      type === 'spark'
+        ? 0xffa832
+        : type === 'cyan_spark'
+          ? 0x5ef0ff
+          : type === 'sand'
+            ? 0xebc682
+            : type === 'firework'
+              ? 0xff5b3e
+              : 0xffffff
     );
     p.sprite.scale.set(sz, sz, 1);
   }
@@ -493,6 +1184,15 @@ class Outrun3DGame {
   initSkidMarks() {
     this.maxSkids = 560;
     this.skidWrite = 0;
+    this.skidLife = 7.5;
+    this.skidFadeStart = 4.5;
+    this.skidAges = new Float32Array(this.maxSkids);
+    this.skidAges.fill(-1);
+    this.skidBasePos = new Float32Array(this.maxSkids * 3);
+    this.skidBasis = new Float32Array(this.maxSkids * 9);
+    this.skidWidth = new Float32Array(this.maxSkids);
+    this.skidLen = new Float32Array(this.maxSkids);
+
     this.skidGroup = new THREE.Group();
     this.scene.add(this.skidGroup);
     // Unit quad in XZ plane scaled/oriented per segment to connect prev->curr tire points with ZERO gaps
@@ -501,7 +1201,7 @@ class Outrun3DGame {
     const mat = new THREE.MeshBasicMaterial({
       color: 0x0b0d14,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.28,
       side: THREE.DoubleSide,
       depthWrite: false,
       polygonOffset: true,
@@ -509,8 +1209,7 @@ class Outrun3DGame {
       polygonOffsetUnits: -3,
     });
     this.skidMesh = new THREE.InstancedMesh(geo, mat, this.maxSkids);
-    const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let i = 0; i < this.maxSkids; i++) this.skidMesh.setMatrixAt(i, hidden);
+    for (let i = 0; i < this.maxSkids; i++) this.skidMesh.setMatrixAt(i, this._mZero);
     this.skidMesh.instanceMatrix.needsUpdate = true;
     this.skidMesh.frustumCulled = false;
     this.skidGroup.add(this.skidMesh);
@@ -519,39 +1218,89 @@ class Outrun3DGame {
     this.hasPrevSkid = false;
   }
 
-  stampSkidSegment(prevPt, currPt, width = 0.34) {
+  stampSkidSegment(prevPt, currPt, width = 0.30) {
     const dx = currPt.x - prevPt.x;
     const dy = currPt.y - prevPt.y;
     const dz = currPt.z - prevPt.z;
     const len = Math.hypot(dx, dy, dz);
     if (len < 0.08 || len > 24.0) return;
 
-    const fwd = new THREE.Vector3(dx, dy, dz).divideScalar(len);
-    const upRef = new THREE.Vector3(0, 1, 0);
-    const right = new THREE.Vector3().crossVectors(upRef, fwd);
+    const fwd = this._v4.set(dx, dy, dz).divideScalar(len);
+    const right = this._v5.crossVectors(this._upVec, fwd);
     if (right.lengthSq() < 1e-5) return;
     right.normalize();
-    const realUp = new THREE.Vector3().crossVectors(fwd, right).normalize();
+    const realUp = this._v6.crossVectors(fwd, right).normalize();
 
-    const mid = new THREE.Vector3(
-      (prevPt.x + currPt.x) * 0.5,
-      (prevPt.y + currPt.y) * 0.5 + 0.025,
-      (prevPt.z + currPt.z) * 0.5
-    );
-    const mat = new THREE.Matrix4().makeBasis(
-      right.multiplyScalar(width),
-      realUp,
-      fwd.multiplyScalar(len + 0.14)
-    );
-    mat.setPosition(mid);
-    this.skidMesh.setMatrixAt(this.skidWrite, mat);
-    this.skidWrite = (this.skidWrite + 1) % this.maxSkids;
+    const mx = (prevPt.x + currPt.x) * 0.5;
+    const my = (prevPt.y + currPt.y) * 0.5 + 0.025;
+    const mz = (prevPt.z + currPt.z) * 0.5;
+    const segLen = len + 0.14;
+
+    const idx = this.skidWrite;
+    const b3 = idx * 3;
+    const b9 = idx * 9;
+    this.skidAges[idx] = 0;
+    this.skidBasePos[b3] = mx;
+    this.skidBasePos[b3 + 1] = my;
+    this.skidBasePos[b3 + 2] = mz;
+    this.skidBasis[b9] = right.x;
+    this.skidBasis[b9 + 1] = right.y;
+    this.skidBasis[b9 + 2] = right.z;
+    this.skidBasis[b9 + 3] = realUp.x;
+    this.skidBasis[b9 + 4] = realUp.y;
+    this.skidBasis[b9 + 5] = realUp.z;
+    this.skidBasis[b9 + 6] = fwd.x;
+    this.skidBasis[b9 + 7] = fwd.y;
+    this.skidBasis[b9 + 8] = fwd.z;
+    this.skidWidth[idx] = width;
+    this.skidLen[idx] = segLen;
+
+    right.multiplyScalar(width);
+    fwd.multiplyScalar(segLen);
+    this._m0.makeBasis(right, realUp, fwd);
+    this._m0.setPosition(mx, my, mz);
+    this.skidMesh.setMatrixAt(idx, this._m0);
+    this.skidWrite = (idx + 1) % this.maxSkids;
     this.skidMesh.instanceMatrix.needsUpdate = true;
   }
 
+  updateSkidMarks(dt) {
+    let dirty = false;
+    const life = this.skidLife;
+    const fadeStart = this.skidFadeStart;
+    const fadeSpan = life - fadeStart;
+    for (let i = 0; i < this.maxSkids; i++) {
+      const age = this.skidAges[i];
+      if (age < 0) continue;
+      const nextAge = age + dt;
+      if (nextAge >= life) {
+        this.skidAges[i] = -1;
+        this.skidMesh.setMatrixAt(i, this._mZero);
+        dirty = true;
+        continue;
+      }
+      this.skidAges[i] = nextAge;
+      if (nextAge > fadeStart) {
+        const fade = Math.max(0, 1 - (nextAge - fadeStart) / fadeSpan);
+        const w = this.skidWidth[i] * fade;
+        const l = this.skidLen[i];
+        const b3 = i * 3;
+        const b9 = i * 9;
+        this._v5.set(this.skidBasis[b9] * w, this.skidBasis[b9 + 1] * w, this.skidBasis[b9 + 2] * w);
+        this._v6.set(this.skidBasis[b9 + 3], this.skidBasis[b9 + 4], this.skidBasis[b9 + 5]);
+        this._v4.set(this.skidBasis[b9 + 6] * l, this.skidBasis[b9 + 7] * l, this.skidBasis[b9 + 8] * l);
+        this._m0.makeBasis(this._v5, this._v6, this._v4);
+        this._m0.setPosition(this.skidBasePos[b3], this.skidBasePos[b3 + 1], this.skidBasePos[b3 + 2]);
+        this.skidMesh.setMatrixAt(i, this._m0);
+        dirty = true;
+      }
+    }
+    if (dirty) this.skidMesh.instanceMatrix.needsUpdate = true;
+  }
+
   clearSkidMarks() {
-    const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let i = 0; i < this.maxSkids; i++) this.skidMesh.setMatrixAt(i, hidden);
+    this.skidAges.fill(-1);
+    for (let i = 0; i < this.maxSkids; i++) this.skidMesh.setMatrixAt(i, this._mZero);
     this.skidMesh.instanceMatrix.needsUpdate = true;
     this.hasPrevSkid = false;
   }
@@ -559,28 +1308,126 @@ class Outrun3DGame {
   initSlipstreamRibbons() {
     this.slipGroup = new THREE.Group();
     this.slipGroup.visible = false;
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xbff4ff,
-      transparent: true,
-      opacity: 0.35,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
+
+    const stripGeo = new THREE.PlaneGeometry(0.11, 2.35);
+    stripGeo.rotateX(-Math.PI / 2);
+    this.slipStrips = [];
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const tier = Math.floor(i / 2); // 0..3
+      const mat = new THREE.MeshBasicMaterial({
+        map: this.textures.glow,
+        color: i % 4 < 2 ? 0xe8f9ff : 0x8be2ff,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const strip = new THREE.Mesh(stripGeo, mat);
+      strip.position.set(side * (1.16 + tier * 0.14), 0.38 + (tier % 2) * 0.34, -2.5);
+      strip.rotation.z = side * (0.28 + (tier % 2) * 0.35);
+      this.slipGroup.add(strip);
+      this.slipStrips.push({ mesh: strip, phase: tier * 0.25 + (side > 0 ? 0.12 : 0), side, tier });
+    }
+
+    const arcGeo = new THREE.TorusGeometry(1.58, 0.032, 6, 20, Math.PI);
     this.slipRings = [];
-    for (let i = 0; i < 4; i++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.045, 6, 20, Math.PI), mat.clone());
-      ring.position.set(0, 0.35, -3.2 - i * 1.4);
+    for (let i = 0; i < 2; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xdff6ff,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const ring = new THREE.Mesh(arcGeo, mat);
+      ring.position.set(0, 0.32, -3.2 - i * 1.6);
       this.slipGroup.add(ring);
       this.slipRings.push(ring);
     }
     this.player.group.add(this.slipGroup);
   }
 
+  initSpeedLines() {
+    this.speedLinesGroup = new THREE.Group();
+    this.speedLinesGroup.visible = false;
+    this.speedLines = [];
+    const geo = new THREE.PlaneGeometry(0.016, 0.92);
+    const count = 28;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + ((i % 3) - 1) * 0.06;
+      const baseR = 1.18 + (i % 4) * 0.16;
+      const mat = new THREE.MeshBasicMaterial({
+        map: this.textures.glow,
+        color: i % 3 === 0 ? 0xaeeeff : 0xfff5d6,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const m = new THREE.Mesh(geo, mat);
+      m.renderOrder = 50;
+      m.rotation.z = angle - Math.PI * 0.5;
+      this.speedLinesGroup.add(m);
+      this.speedLines.push({ mesh: m, angle, baseR, phase: (i * 0.37) % 1 });
+    }
+    this.camera.add(this.speedLinesGroup);
+  }
+
+  updateSpeedLines(dt) {
+    const kmh = this.physics.speed * MS_TO_KMH;
+    const boosting = this.physics.boostTimer > 0;
+    const active = this.mode === 'playing' && (kmh > 220 || boosting);
+    if (!active) {
+      this.speedLinesGroup.visible = false;
+      return;
+    }
+    this.speedLinesGroup.visible = true;
+    const baseInt = clamp((kmh - 220) / 95, 0, 1);
+    const intensity = boosting ? Math.min(1, baseInt + 0.55) : baseInt;
+    const rate = boosting ? 5.6 : 3.2;
+    const aspect = clamp(this.camera.aspect || 1.77, 0.65, 2.2);
+    for (let i = 0; i < this.speedLines.length; i++) {
+      const sl = this.speedLines[i];
+      sl.phase = (sl.phase + dt * rate) % 1;
+      const r = sl.baseR + sl.phase * 0.55;
+      sl.mesh.position.set(
+        Math.cos(sl.angle) * r * (aspect * 0.72),
+        Math.sin(sl.angle) * r * 0.85,
+        -2.35
+      );
+      const lenScale = 0.65 + intensity * 1.15;
+      sl.mesh.scale.set(0.85 + intensity * 0.45, lenScale, 1);
+      sl.mesh.material.opacity = Math.sin(sl.phase * Math.PI) * intensity * (boosting ? 0.52 : 0.30);
+    }
+  }
+
+  initPassFlash() {
+    const geo = new THREE.PlaneGeometry(0.45, 4.2);
+    geo.rotateX(-Math.PI / 2);
+    geo.rotateZ(Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      map: this.textures.glow,
+      color: 0xbff5ff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.passFlashMesh = new THREE.Mesh(geo, mat);
+    this.passFlashMesh.visible = false;
+    this.player.group.add(this.passFlashMesh);
+  }
+
   // ==================== COURSE & STAGE LIFECYCLE ====================
   clearCourseMeshes() {
     for (const sg of this.stageGroups) {
       this.scene.remove(sg.group);
+      this.disposeStageExtras(sg.group);
       disposeObjectTree(THREE, sg.group);
     }
     this.stageGroups = [];
@@ -592,14 +1439,23 @@ class Outrun3DGame {
     this.clearSkidMarks();
   }
 
-  initCourse(biomeId) {
+  initCourse(biomeId, initialStageIndex = 0, historyOverride = null) {
     this.clearCourseMeshes();
-    this.course = new RoadCourse(biomeId, this.isPreviewOnly);
-    this.routeHistory = [biomeId];
+    this.course = new RoadCourse(biomeId, this.isPreviewOnly, initialStageIndex);
+    this.routeHistory = historyOverride ? [...historyOverride] : [biomeId];
     this.mountStage(this.course.stages[0]);
     this.spawnTraffic(20);
     this.forkAnnounced = false;
-    this.checkpointCrossedFor = -1;
+    this.checkpointCrossedFor = initialStageIndex;
+    this.preCheckpointDingedFor = -1;
+    this.lastPreCheckpointStage = -1;
+    this.stageStartElapsed = 0;
+    this.stageSplits = [];
+    this.nextStagePending = null;
+    this.cpBannerTimer = 0;
+    if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
+    if (this.ui.checkpointBanner) this.ui.checkpointBanner.classList.add('hidden');
+    if (this.ui.passStack) this.ui.passStack.innerHTML = '';
     this.updateRouteMap();
   }
 
@@ -611,6 +1467,8 @@ class Outrun3DGame {
     if (existing) return existing;
 
     const { group, animated, stubs } = buildStageGroup(THREE, stageData, this.textures);
+    // Upgrade stage meshes with Phase 1 PBR roughnessMap/bumpMap/emissiveMap sets without touching track3d.js!
+    this.enhanceStageMaterials(group, stageData);
     // Keep pre-built candidate stages hidden until fork commit so unchosen biome hills/props NEVER bleed across!
     if (previewSide !== null) {
       group.visible = false;
@@ -641,6 +1499,7 @@ class Outrun3DGame {
     for (let i = 0; i < count; i++) {
       const spec = TRAFFIC_SPECS[i % TRAFFIC_SPECS.length];
       const mesh = createTrafficCar(THREE, this.textures, spec.variant, spec.color, i);
+      this.enhanceVehicleReflections(mesh.group);
       this.scene.add(mesh.group);
       const lane = lanes[i % lanes.length];
       const s = 65 + i * 28 + Math.random() * 14;
@@ -659,55 +1518,108 @@ class Outrun3DGame {
   }
 
   applyBiomeImmediate(biome) {
+    const vis = getStageVisual(biome);
     this.activeBiome = biome;
     this.targetBiome = biome;
     this.biomeBlend = 1.0;
-    this.currentSunAzim = biome.sky.sunAzim;
-    this.currentSunElev = biome.sky.sunElev;
-    this.sky.mat.uniforms.uTop.value.setHex(biome.sky.top);
-    this.sky.mat.uniforms.uMid.value.setHex(biome.sky.mid);
-    this.sky.mat.uniforms.uHor.value.setHex(biome.sky.horizon);
-    this.sky.mat.uniforms.uSunColor.value.setHex(biome.sky.sunColor);
-    this.sky.mat.uniforms.uSunDir.value.set(biome.sky.sunAzim, biome.sky.sunElev, -0.88).normalize();
-    this.sky.mat.uniforms.uStars.value = biome.sky.stars;
-    this.scene.fog.color.setHex(biome.fogColor);
-    this.scene.fog.near = biome.fogNear;
-    this.scene.fog.far = biome.fogFar;
-    this.hemiLight.color.setHex(biome.hemiSky);
-    this.hemiLight.groundColor.setHex(biome.hemiGround);
-    this.ambientLight.intensity = biome.ambient * 0.65;
-    this.sunLight.intensity = biome.sunIntensity;
+    this.currentSunAzim = vis.sunAzim;
+    this.currentSunElev = vis.sunElev;
+
+    const su = this.sky.mat.uniforms;
+    su.uTop.value.setHex(vis.top);
+    su.uUpperMid.value.setHex(vis.upperMid);
+    su.uLowerMid.value.setHex(vis.lowerMid);
+    su.uHor.value.setHex(vis.horizon);
+    su.uFogColor.value.setHex(vis.fogColor);
+    su.uSunColor.value.setHex(vis.sunColor);
+    su.uSunBottom.value.setHex(vis.sunBottom);
+    su.uSunDir.value.set(vis.sunAzim, vis.sunElev, -0.92).normalize();
+    su.uSilNear.value.setHex(vis.silNear);
+    su.uSilFar.value.setHex(vis.silFar);
+    su.uCityMix.value = vis.cityMix;
+    su.uStars.value = vis.stars;
+
+    // FogExp2 color & density synced with sky dome and sunlit ocean shader
+    this.scene.fog.color.setHex(vis.fogColor);
+    this.scene.fog.density = vis.fogDensity;
+
+    // Grazing golden sunlight + complementary sky/ground hemisphere fill + balanced filmic exposure
+    this.sunLight.color.setHex(vis.sunLightColor);
+    this.sunLight.intensity = vis.sunIntensity;
+    this.hemiLight.color.setHex(vis.hemiSky);
+    this.hemiLight.groundColor.setHex(vis.hemiGround);
+    this.hemiLight.intensity = vis.hemiIntensity;
+    this.ambientLight.intensity = vis.ambient;
+    this.renderer.toneMappingExposure = vis.exposure;
+
+    const ou = this.oceanMat.uniforms;
+    ou.uSunDir.value.copy(su.uSunDir.value);
+    ou.uSunColor.value.setHex(vis.sunColor);
+    ou.uDeepColor.value.setHex(vis.waterDeep);
+    ou.uShallowColor.value.setHex(vis.waterShallow);
+    ou.uSkyHor.value.setHex(vis.horizon);
+    ou.uFogColor.value.setHex(vis.fogColor);
+    ou.uFogDensity.value = vis.fogDensity;
+    ou.uShoreFoam.value = vis.shoreFoam ?? 1.0;
+
     const activeStage = this.course?.stages?.[0];
-    this.oceanY = activeStage ? activeStage.seaLevel : (biome.coastal ? -2.4 : -40);
+    this.oceanY = activeStage ? activeStage.seaLevel : (biome.coastal ? -(biome.seaDrop ?? 2.4) : -40);
     this.oceanOpacity = biome.coastal ? 1.0 : 0.0;
     this.oceanMesh.position.y = this.oceanY;
-    this.oceanMat.opacity = this.oceanOpacity;
+    ou.uOpacity.value = this.oceanOpacity;
     this.oceanMesh.visible = this.oceanOpacity > 0.01;
     this.applyEnvMap(biome);
   }
 
   blendBiomeTowards(nextBiome, dt) {
     if (this.biomeBlend >= 1) return;
+    const vis = getStageVisual(nextBiome);
     this.biomeBlend = Math.min(1, this.biomeBlend + dt * 0.42);
     const kFast = 1 - Math.exp(-2.2 * dt);
     const kMed = 1 - Math.exp(-1.8 * dt);
     const tmp = this._tmpColor;
 
-    this.sky.mat.uniforms.uTop.value.lerp(tmp.setHex(nextBiome.sky.top), kFast);
-    this.sky.mat.uniforms.uMid.value.lerp(tmp.setHex(nextBiome.sky.mid), kFast);
-    this.sky.mat.uniforms.uHor.value.lerp(tmp.setHex(nextBiome.sky.horizon), kFast);
-    this.sky.mat.uniforms.uSunColor.value.lerp(tmp.setHex(nextBiome.sky.sunColor), kFast);
-    this.currentSunAzim = lerp(this.currentSunAzim ?? nextBiome.sky.sunAzim, nextBiome.sky.sunAzim, kMed);
-    this.currentSunElev = lerp(this.currentSunElev ?? nextBiome.sky.sunElev, nextBiome.sky.sunElev, kMed);
-    this.sky.mat.uniforms.uSunDir.value.set(this.currentSunAzim, this.currentSunElev, -0.88).normalize();
-    this.sky.mat.uniforms.uStars.value = lerp(this.sky.mat.uniforms.uStars.value, nextBiome.sky.stars, kFast);
-    this.scene.fog.color.lerp(tmp.setHex(nextBiome.fogColor), kFast);
-    this.scene.fog.near = lerp(this.scene.fog.near, nextBiome.fogNear, kMed);
-    this.scene.fog.far = lerp(this.scene.fog.far, nextBiome.fogFar, kMed);
-    this.hemiLight.color.lerp(tmp.setHex(nextBiome.hemiSky), kFast);
-    this.hemiLight.groundColor.lerp(tmp.setHex(nextBiome.hemiGround), kFast);
-    this.ambientLight.intensity = lerp(this.ambientLight.intensity, nextBiome.ambient * 0.65, kMed);
-    this.sunLight.intensity = lerp(this.sunLight.intensity, nextBiome.sunIntensity, kFast);
+    const su = this.sky.mat.uniforms;
+    su.uTop.value.lerp(tmp.setHex(vis.top), kFast);
+    su.uUpperMid.value.lerp(tmp.setHex(vis.upperMid), kFast);
+    su.uLowerMid.value.lerp(tmp.setHex(vis.lowerMid), kFast);
+    su.uHor.value.lerp(tmp.setHex(vis.horizon), kFast);
+    su.uFogColor.value.lerp(tmp.setHex(vis.fogColor), kFast);
+    su.uSunColor.value.lerp(tmp.setHex(vis.sunColor), kFast);
+    su.uSunBottom.value.lerp(tmp.setHex(vis.sunBottom), kFast);
+    su.uSilNear.value.lerp(tmp.setHex(vis.silNear), kFast);
+    su.uSilFar.value.lerp(tmp.setHex(vis.silFar), kFast);
+    su.uCityMix.value = lerp(su.uCityMix.value, vis.cityMix, kMed);
+    su.uStars.value = lerp(su.uStars.value, vis.stars, kFast);
+
+    this.currentSunAzim = lerp(this.currentSunAzim ?? vis.sunAzim, vis.sunAzim, kMed);
+    this.currentSunElev = lerp(this.currentSunElev ?? vis.sunElev, vis.sunElev, kMed);
+    su.uSunDir.value.set(this.currentSunAzim, this.currentSunElev, -0.92).normalize();
+
+    // Smooth FogExp2 color & density transition across stages
+    this.scene.fog.color.lerp(tmp.setHex(vis.fogColor), kFast);
+    this.scene.fog.density = lerp(this.scene.fog.density, vis.fogDensity, kMed);
+
+    // Smooth stage lighting & exposure transition
+    this.sunLight.color.lerp(tmp.setHex(vis.sunLightColor), kFast);
+    this.sunLight.intensity = lerp(this.sunLight.intensity, vis.sunIntensity, kFast);
+    this.hemiLight.color.lerp(tmp.setHex(vis.hemiSky), kFast);
+    this.hemiLight.groundColor.lerp(tmp.setHex(vis.hemiGround), kFast);
+    this.hemiLight.intensity = lerp(this.hemiLight.intensity, vis.hemiIntensity, kMed);
+    this.ambientLight.intensity = lerp(this.ambientLight.intensity, vis.ambient, kMed);
+    this.renderer.toneMappingExposure = lerp(this.renderer.toneMappingExposure, vis.exposure, kMed);
+
+    // Keep sunlit ocean shader uniforms in exact lockstep with sky & FogExp2
+    const ou = this.oceanMat.uniforms;
+    ou.uSunDir.value.copy(su.uSunDir.value);
+    ou.uSunColor.value.copy(su.uSunColor.value);
+    ou.uDeepColor.value.lerp(tmp.setHex(vis.waterDeep), kFast);
+    ou.uShallowColor.value.lerp(tmp.setHex(vis.waterShallow), kFast);
+    ou.uSkyHor.value.copy(su.uHor.value);
+    ou.uFogColor.value.copy(this.scene.fog.color);
+    ou.uFogDensity.value = this.scene.fog.density;
+    ou.uShoreFoam.value = lerp(ou.uShoreFoam.value, vis.shoreFoam ?? 1.0, kMed);
+
     if (this.biomeBlend >= 1) {
       this.activeBiome = nextBiome;
       this.applyEnvMap(nextBiome);
@@ -749,6 +1661,86 @@ class Outrun3DGame {
     if (!this.ui.tcAuto) return;
     this.ui.tcAuto.classList.toggle('active', this.autoGas);
     this.ui.tcAuto.setAttribute('aria-pressed', this.autoGas ? 'true' : 'false');
+  }
+
+  syncCrtUi() {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('crt-enabled', this.crtEnabled);
+    }
+    const label = this.crtEnabled ? 'CRT: ON' : 'CRT: OFF';
+    if (this.ui?.btnCrt) {
+      this.ui.btnCrt.classList.toggle('active', this.crtEnabled);
+      this.ui.btnCrt.setAttribute('aria-pressed', this.crtEnabled ? 'true' : 'false');
+    }
+    if (this.ui?.btnCrtTitle) {
+      this.ui.btnCrtTitle.textContent = label;
+      this.ui.btnCrtTitle.classList.toggle('active', this.crtEnabled);
+      this.ui.btnCrtTitle.setAttribute('aria-pressed', this.crtEnabled ? 'true' : 'false');
+    }
+    if (this.ui?.btnCrtPause) {
+      this.ui.btnCrtPause.textContent = label;
+      this.ui.btnCrtPause.classList.toggle('active', this.crtEnabled);
+      this.ui.btnCrtPause.setAttribute('aria-pressed', this.crtEnabled ? 'true' : 'false');
+    }
+  }
+
+  toggleCrt() {
+    this.audio.unlock();
+    this.crtEnabled = !this.crtEnabled;
+    try {
+      localStorage.setItem(STORAGE_CRT_KEY, this.crtEnabled ? '1' : '0');
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+    this.syncCrtUi();
+    this.audio.playSfx('ui_click');
+  }
+
+  pushPassPopup(points, combo = 1) {
+    const stack = this.ui.passStack;
+    if (!stack) return;
+    const item = document.createElement('div');
+    item.className = 'pass-item';
+    const word = document.createElement('span');
+    word.className = 'pass-word';
+    word.textContent = combo > 1 ? `PASS!! ×${combo}` : 'PASS!!';
+    const pts = document.createElement('span');
+    pts.className = 'pass-pts';
+    pts.textContent = `+${Math.round(points)}`;
+    item.append(word, pts);
+    stack.prepend(item);
+    while (stack.children.length > 3) {
+      stack.lastElementChild?.remove();
+    }
+    setTimeout(() => item.remove(), 1100);
+  }
+
+  renderGoalSplits() {
+    const container = this.ui.resSplits;
+    if (!container) return;
+    container.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const split = this.stageSplits.find((sp) => sp.stageIndex === i);
+      const fallbackId = this.routeHistory[i];
+      const fallbackName = fallbackId ? (BIOMES[fallbackId]?.name || fallbackId) : '---';
+      const row = document.createElement('div');
+      row.className = 'split-row';
+
+      const stgEl = document.createElement('span');
+      stgEl.className = 'split-stg';
+      stgEl.textContent = `STG ${i + 1}`;
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'split-name';
+      nameEl.textContent = (split ? split.name : fallbackName).toUpperCase();
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'split-time' + (split ? '' : ' pending');
+      timeEl.textContent = split ? fmtSplit(split.splitSec) : '--\'--"---';
+
+      row.append(stgEl, nameEl, timeEl);
+      container.appendChild(row);
+    }
   }
 
   bindEvents() {
@@ -798,6 +1790,9 @@ class Outrun3DGame {
     this.ui.btnMute.addEventListener('click', () => this.toggleMute());
     this.ui.btnRadio.addEventListener('click', () => this.cycleRadio());
     if (this.ui.btnCam) this.ui.btnCam.addEventListener('click', () => this.cycleCamera());
+    if (this.ui.btnCrt) this.ui.btnCrt.addEventListener('click', () => this.toggleCrt());
+    if (this.ui.btnCrtTitle) this.ui.btnCrtTitle.addEventListener('click', () => this.toggleCrt());
+    if (this.ui.btnCrtPause) this.ui.btnCrtPause.addEventListener('click', () => this.toggleCrt());
     if (this.ui.btnFullscreen) this.ui.btnFullscreen.addEventListener('click', () => this.toggleFullscreen());
     if (this.ui.btnTitleFs) this.ui.btnTitleFs.addEventListener('click', () => this.toggleFullscreen());
     document.addEventListener('fullscreenchange', () => this.syncFullscreenUi());
@@ -965,7 +1960,8 @@ class Outrun3DGame {
     this.camModeIdx = (this.camModeIdx + 1) % CAMERA_MODES.length;
     const cm = CAMERA_MODES[this.camModeIdx];
     if (this.ui.btnCam) this.ui.btnCam.textContent = cm.label;
-    this.player.group.visible = cm.id !== 'bumper';
+    // Keep F40 visible in ALL views including Hood/Bonnet cam so its curved red nose frames the lower edge!
+    this.player.group.visible = true;
     this.showCallout(`CAM · ${cm.label}`, 'normal', 0.75);
   }
 
@@ -973,6 +1969,7 @@ class Outrun3DGame {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const w = Math.max(320, Math.floor(rect.width));
     const h = Math.max(240, Math.floor(rect.height));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -1001,11 +1998,21 @@ class Outrun3DGame {
     this.physics.reset(18, 0);
     this.timeLeft = START_TIME;
     this.elapsedTime = 0;
+    this.stageStartElapsed = 0;
+    this.stageSplits = [];
+    this.preCheckpointDingedFor = -1;
+    this.lastPreCheckpointStage = -1;
+    this.nextStagePending = null;
+    this.cpBannerTimer = 0;
+    this.exhaustPopTimer = 0;
+    this.passFlashTimer = 0;
+    this.prevGear = 1;
+    this.prevThrottle = false;
     this.lastLowSec = 11;
     this.countdownTimer = 2.6;
     this.lastDigit = 4;
     this.camInitialized = false;
-    this.player.group.visible = CAMERA_MODES[this.camModeIdx].id !== 'bumper';
+    this.player.group.visible = true;
     this.mode = 'countdown';
 
     this.ui.titleScreen.classList.add('hidden');
@@ -1015,6 +2022,9 @@ class Outrun3DGame {
     this.ui.hudBottom.classList.remove('hidden');
     this.ui.forkBanner.classList.add('hidden');
     this.ui.countdownOverlay.classList.remove('hidden');
+    if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
+    if (this.ui.checkpointBanner) this.ui.checkpointBanner.classList.add('hidden');
+    if (this.ui.passStack) this.ui.passStack.innerHTML = '';
     if (!silent) this.audio.startMusic();
     this.updateHud();
   }
@@ -1042,6 +2052,8 @@ class Outrun3DGame {
     this.physics.speed = 52;
     this.camInitialized = false;
     this.player.group.visible = true;
+    this.speedLinesGroup.visible = false;
+    this.passFlashMesh.visible = false;
     this.ui.titleScreen.classList.remove('hidden');
     this.ui.pauseScreen.classList.add('hidden');
     this.ui.resultScreen.classList.add('hidden');
@@ -1056,13 +2068,24 @@ class Outrun3DGame {
     this.mode = victory ? 'finished' : 'gameover';
     this.ui.forkBanner.classList.add('hidden');
     this.ui.countdownOverlay.classList.add('hidden');
+    if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
 
     if (victory) {
+      const finalStageIdx = 4;
+      if (!this.stageSplits.some((sp) => sp.stageIndex === finalStageIdx)) {
+        const finalId = this.routeHistory[this.routeHistory.length - 1] || 'neon';
+        this.stageSplits.push({
+          stageIndex: finalStageIdx,
+          biomeId: finalId,
+          name: BIOMES[finalId]?.name || finalId,
+          splitSec: Math.max(0.1, this.elapsedTime - this.stageStartElapsed),
+        });
+      }
       const bonus = Math.floor(this.timeLeft * 250);
       this.physics.score += bonus;
       this.finishCelebration = 4.5;
       this.audio.playSfx('finish');
-      this.showCallout(`CLEAR BONUS +${bonus}!`, 'good', 2.0);
+      this.showCallout(`GOAL! BONUS +${bonus}!`, 'good', 2.0);
     } else {
       this.audio.playSfx('gameover');
       this.showCallout('TIME UP!', 'warn', 1.5);
@@ -1075,12 +2098,13 @@ class Outrun3DGame {
       localStorage.setItem(STORAGE_BEST_KEY, String(finalScore));
     }
 
-    this.ui.resultEyebrow.textContent = victory ? 'STARLIGHT FINISH' : 'OUT OF TIME';
+    this.ui.resultEyebrow.textContent = victory ? 'GOAL' : 'TIME UP';
     this.ui.resultTitle.textContent = victory ? 'SUNSET CLEAR!' : 'RACE OVER';
     this.ui.resultRoute.textContent = this.routeHistory.map((id) => BIOMES[id]?.name || id).join('  →  ');
+    this.renderGoalSplits();
     this.ui.resScore.textContent = fmtScore(finalScore);
     this.ui.resBest.textContent = fmtScore(this.bestScore);
-    this.ui.resTime.textContent = fmtTime(this.elapsedTime);
+    this.ui.resTime.textContent = fmtSplit(this.elapsedTime);
     this.ui.resTopSpeed.textContent = `${Math.round(this.physics.topSpeedKmh)} KM/H`;
     this.ui.resNearMiss.textContent = String(this.physics.nearMissCount);
     this.ui.resDistance.textContent = `${(this.physics.distance / 1000).toFixed(2)} KM`;
@@ -1138,15 +2162,42 @@ class Outrun3DGame {
         autoGas: this.autoGas,
         isTouch: this.isTouch,
         station: this.audio.getStation().shortName,
+        fps: Math.round(this.smoothedFps),
+        fogDensity: Number((this.scene.fog?.density ?? 0).toFixed(5)),
+        exposure: Number(this.renderer.toneMappingExposure.toFixed(2)),
+        drawCalls: this.renderer.info.render.calls,
+        triangles: this.renderer.info.render.triangles,
+        preCheckpointDingedFor: this.preCheckpointDingedFor,
+        lastPreCheckpointStage: this.lastPreCheckpointStage,
+        stageSplitsCount: this.stageSplits.length,
+        crtEnabled: this.crtEnabled,
+        pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
+        nextStagePending: this.nextStagePending?.id || null,
+        f40AnchorsOk: Boolean(
+          this.player?.bodyGroup &&
+          this.player?.frontWheels?.length === 2 &&
+          this.player?.rearWheels?.length === 2 &&
+          this.player?.brakeLightFlares?.length === 4 &&
+          this.player?.rearLeftContact &&
+          this.player?.rearRightContact &&
+          this.player?.diffuserEdge &&
+          this.player?.exhaustLeft &&
+          this.player?.exhaustCenter &&
+          this.player?.exhaustRight
+        ),
       };
     };
   }
 
   // ==================== MAIN LOOP ====================
   loop(now) {
-    const dt = clamp((now - this.lastFrame) / 1000, 0.001, 0.05);
+    const rawDt = (now - this.lastFrame) / 1000;
+    const dt = clamp(rawDt, 0.001, 0.05);
     this.lastFrame = now;
     this.globalTime += dt;
+    if (rawDt > 0.001 && rawDt < 0.25) {
+      this.smoothedFps = lerp(this.smoothedFps, 1 / rawDt, 0.12);
+    }
 
     if (this.mode !== 'paused') {
       this.update(dt);
@@ -1160,12 +2211,19 @@ class Outrun3DGame {
       this.calloutTimer -= dt;
       if (this.calloutTimer <= 0) this.ui.callout.classList.add('hidden');
     }
+    if (this.cpBannerTimer > 0) {
+      this.cpBannerTimer -= dt;
+      if (this.cpBannerTimer <= 0 && this.ui.checkpointBanner) {
+        this.ui.checkpointBanner.classList.add('hidden');
+      }
+    }
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+    if (this.exhaustPopTimer > 0) this.exhaustPopTimer = Math.max(0, this.exhaustPopTimer - dt);
+    if (this.passFlashTimer > 0) this.passFlashTimer = Math.max(0, this.passFlashTimer - dt);
 
-    // Animate sky dome & ocean water scroll & lighthouse beams
+    // Animate sky dome, sunlit ocean shader & lighthouse beams
     this.sky.mat.uniforms.uTime.value = this.globalTime;
-    this.textures.water.offset.x += dt * 0.04;
-    this.textures.water.offset.y += dt * 0.025;
+    this.oceanMat.uniforms.uTime.value = this.globalTime;
     for (const sg of this.stageGroups) {
       for (const beam of sg.animated) beam.rotation.y += dt * 1.1;
     }
@@ -1220,145 +2278,207 @@ class Outrun3DGame {
       const roadSample = this.course.sample(this.physics.s);
       const physEvents = this.physics.step(dt, { ...this.keys, autoGas: this.autoGas }, roadSample);
       const trafEvents = this.physics.stepTraffic(dt, this.traffic, this.course, false);
-      this.handleEvents([...physEvents, ...trafEvents]);
+      this.handleEvents(physEvents);
+      this.handleEvents(trafEvents);
 
-      // Fork banner, staggered pre-mounting beyond fog & zero-teleport branch commit!
+      // Subtle micro camera shake when riding textured rumble strips at speed
+      if (
+        Math.abs(this.physics.d) > roadSample.halfWidth - 1.35 &&
+        !this.physics.offroad &&
+        this.physics.speed > 28
+      ) {
+        this.shake(0.06, 0.085);
+      }
+
+      // Fork banner, staggered pre-mounting beyond fog & zero-teleport branch/linear stage transitions!
       const curStage = this.course.getCurrentStage();
       const localS = this.physics.s - curStage.startGlobalS;
       if (!curStage.isFinal && !curStage.committedSide) {
-        // Pre-mount both candidate next stages on separate frames >950m before the checkpoint
-        // so the road ahead NEVER ends in void, NEVER pops in, and NEVER hitches on commit!
-        if (localS >= 850) {
-          this.ensurePreviewMounted(curStage.stageIndex, 'left');
-        }
-        if (localS >= 1050) {
-          this.ensurePreviewMounted(curStage.stageIndex, 'right');
-        }
-
-        if (!this.forkAnnounced && localS >= FORK_WIDEN_START - 210) {
-          this.forkAnnounced = true;
-          const lb = BIOMES[curStage.biome.nextLeft];
-          const rb = BIOMES[curStage.biome.nextRight];
-          this.ui.forkLeftName.textContent = lb.name.toUpperCase();
-          this.ui.forkRightName.textContent = rb.name.toUpperCase();
-          this.ui.forkBanner.classList.remove('hidden');
-          this.audio.playSfx('fork');
-        }
-
-        // Capture exact pre-commit world camera position & look target so commit has 0.00m camera jump!
-        let preCamX = 0, preCamZ = 0, preLookX = 0, preLookZ = 0;
-        const cm = CAMERA_MODES[this.camModeIdx];
-        if (this.camInitialized && localS >= 1780) {
-          const prePose = this.course.sample(this.physics.s);
-          preCamX = prePose.x + prePose.rx * this.camLatD - prePose.fx * this.camBackDist;
-          preCamZ = prePose.z + prePose.rz * this.camLatD - prePose.fz * this.camBackDist;
-          const preLookPose = this.course.sample(this.physics.s + cm.lookAhead);
-          preLookX = preLookPose.x + preLookPose.rx * this.camLookD;
-          preLookZ = preLookPose.z + preLookPose.rz * this.camLookD;
-        }
-
-        // Seamless commit BEFORE gore barrels so next stage is already mounted ahead!
-        const commit = this.course.checkForkCommit(this.physics.s, this.physics.d);
-        if (commit) {
-          this.physics.s = commit.newS;
-          this.physics.d = commit.newD; // EXACT sub-millimeter jump!
-
-          // Re-project camera spline-relative offsets into the committed branch basis -> 0.00m camera teleport!
-          if (this.camInitialized) {
-            const postPose = this.course.sample(this.physics.s);
-            const dxC = preCamX - postPose.x;
-            const dzC = preCamZ - postPose.z;
-            this.camLatD = dxC * postPose.rx + dzC * postPose.rz;
-            if (cm.id !== 'bumper') {
-              const projectedBack = -(dxC * postPose.fx + dzC * postPose.fz);
-              this.camBackDist = clamp(projectedBack, cm.back - 2.0, cm.back + 2.0);
-            }
-            const postLookPose = this.course.sample(this.physics.s + cm.lookAhead);
-            this.camLookD = (preLookX - postLookPose.x) * postLookPose.rx + (preLookZ - postLookPose.z) * postLookPose.rz;
+        if (curStage.hasFork) {
+          // Pre-mount both candidate next stages on separate frames >950m before the checkpoint
+          if (localS >= STAGE_LEN - 1150) {
+            this.ensurePreviewMounted(curStage.stageIndex, 'left');
+          }
+          if (localS >= STAGE_LEN - 950) {
+            this.ensurePreviewMounted(curStage.stageIndex, 'right');
           }
 
-          // Hand off preview traffic smoothly (0m jump on chosen branch!) & project in-fork traffic identically
-          const oldStart = commit.oldStage.startGlobalS;
-          const lanes = [-6.4, -2.15, 2.15, 6.4];
-          for (const car of this.traffic) {
-            if (car.previewBranch) {
-              if (car.previewBranch === commit.side) {
-                car.previewBranch = null; // Already at exact s/d on commit.nextStage!
-              } else {
-                car.previewBranch = null;
-                car.s = commit.nextStage.startGlobalS + 280 + Math.random() * 260;
-                car.targetD = lanes[Math.floor(Math.random() * lanes.length)];
-                car.d = car.targetD;
-                car.nearMissAwarded = false;
+          if (!this.forkAnnounced && localS >= FORK_WIDEN_START - 210) {
+            this.forkAnnounced = true;
+            const lb = BIOMES[curStage.biome.nextLeft];
+            const rb = BIOMES[curStage.biome.nextRight];
+            this.ui.forkLeftName.textContent = lb.name.toUpperCase();
+            this.ui.forkRightName.textContent = rb.name.toUpperCase();
+            this.ui.forkBanner.classList.remove('hidden');
+            this.audio.playSfx('fork');
+          }
+
+          // Capture exact pre-commit world camera position & look target so commit has 0.00m camera jump!
+          let preCamX = 0, preCamZ = 0, preLookX = 0, preLookZ = 0;
+          const cm = CAMERA_MODES[this.camModeIdx];
+          if (this.camInitialized && localS >= FORK_COMMIT_S - 16) {
+            const prePose = this.course.sample(this.physics.s);
+            preCamX = prePose.x + prePose.rx * this.camLatD - prePose.fx * this.camBackDist;
+            preCamZ = prePose.z + prePose.rz * this.camLatD - prePose.fz * this.camBackDist;
+            const preLookPose = this.course.sample(this.physics.s + cm.lookAhead);
+            preLookX = preLookPose.x + preLookPose.rx * this.camLookD;
+            preLookZ = preLookPose.z + preLookPose.rz * this.camLookD;
+          }
+
+          // Seamless commit BEFORE gore barrels so next stage is already mounted ahead!
+          const commit = this.course.checkForkCommit(this.physics.s, this.physics.d);
+          if (commit) {
+            this.physics.s = commit.newS;
+            this.physics.d = commit.newD; // EXACT sub-millimeter jump!
+
+            // Re-project camera spline-relative offsets into the committed branch basis -> 0.00m camera teleport!
+            if (this.camInitialized) {
+              const postPose = this.course.sample(this.physics.s);
+              const dxC = preCamX - postPose.x;
+              const dzC = preCamZ - postPose.z;
+              this.camLatD = dxC * postPose.rx + dzC * postPose.rz;
+              if (cm.id !== 'hood') {
+                const projectedBack = -(dxC * postPose.fx + dzC * postPose.fz);
+                this.camBackDist = clamp(projectedBack, cm.back - 2.0, cm.back + 2.0);
               }
-              continue;
+              const postLookPose = this.course.sample(this.physics.s + cm.lookAhead);
+              this.camLookD = (preLookX - postLookPose.x) * postLookPose.rx + (preLookZ - postLookPose.z) * postLookPose.rz;
             }
-            const cLocal = car.s - oldStart;
-            if (cLocal >= FORK_SPLIT_START) {
-              const onRight = car.d >= 0;
-              const chosenRight = commit.side === 'right';
-              if (onRight === chosenRight) {
-                const t = clamp((cLocal - FORK_SPLIT_START) / (STAGE_LEN - FORK_SPLIT_START), 0, 1);
-                const u = t * t * (3 - 2 * t);
-                const center = (chosenRight ? 1 : -1) * (9.0 + 22.0 * u);
-                const duDs = (6 * t * (1 - t)) / (STAGE_LEN - FORK_SPLIT_START);
-                const angle = Math.atan((chosenRight ? 1 : -1) * 22.0 * duDs);
-                const relD = car.d - center;
-                car.d = clamp(relD * Math.cos(angle), -6.8, 6.8);
-                car.targetD = car.d;
-                car.s += relD * Math.sin(angle);
-              } else {
-                // Recycle unchosen-branch car smoothly ahead past the checkpoint inside Stage 2!
-                car.s = commit.nextStage.startGlobalS + 280 + Math.random() * 260;
-                car.targetD = lanes[Math.floor(Math.random() * lanes.length)];
-                car.d = car.targetD;
-                car.nearMissAwarded = false;
+
+            // Hand off preview traffic smoothly (0m jump on chosen branch!) & project in-fork traffic identically
+            const oldStart = commit.oldStage.startGlobalS;
+            const lanes = [-6.4, -2.15, 2.15, 6.4];
+            for (const car of this.traffic) {
+              if (car.previewBranch) {
+                if (car.previewBranch === commit.side) {
+                  car.previewBranch = null; // Already at exact s/d on commit.nextStage!
+                } else {
+                  car.previewBranch = null;
+                  car.s = commit.nextStage.startGlobalS + 280 + Math.random() * 260;
+                  car.targetD = lanes[Math.floor(Math.random() * lanes.length)];
+                  car.d = car.targetD;
+                  car.nearMissAwarded = false;
+                }
+                continue;
+              }
+              const cLocal = car.s - oldStart;
+              if (cLocal >= FORK_SPLIT_START) {
+                const onRight = car.d >= 0;
+                const chosenRight = commit.side === 'right';
+                if (onRight === chosenRight) {
+                  const t = clamp((cLocal - FORK_SPLIT_START) / (STAGE_LEN - FORK_SPLIT_START), 0, 1);
+                  const u = t * t * (3 - 2 * t);
+                  const center = (chosenRight ? 1 : -1) * (9.0 + 22.0 * u);
+                  const duDs = (6 * t * (1 - t)) / (STAGE_LEN - FORK_SPLIT_START);
+                  const angle = Math.atan((chosenRight ? 1 : -1) * 22.0 * duDs);
+                  const relD = car.d - center;
+                  car.d = clamp(relD * Math.cos(angle), -6.8, 6.8);
+                  car.targetD = car.d;
+                  car.s += relD * Math.sin(angle);
+                } else {
+                  car.s = commit.nextStage.startGlobalS + 280 + Math.random() * 260;
+                  car.targetD = lanes[Math.floor(Math.random() * lanes.length)];
+                  car.d = car.targetD;
+                  car.nearMissAwarded = false;
+                }
               }
             }
-          }
 
-          // Promote & reveal already-built chosen stage (zero rebuild hitch!), hide its fork stub, and keep unchosen hidden!
-          const oldGroup = this.stageGroups.find(
-            (sg) => sg.stageIndex === commit.oldStage.stageIndex && sg.previewSide === null
-          );
-          if (oldGroup?.stubs?.[commit.side]) {
-            oldGroup.stubs[commit.side].visible = false;
-          }
-          const chosenGroup = this.stageGroups.find(
-            (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.side
-          );
-          if (chosenGroup) {
-            chosenGroup.group.visible = true;
-            chosenGroup.previewSide = null;
-            chosenGroup.discardAfterS = null;
-          } else {
-            this.mountStage(commit.nextStage, null);
-          }
-          const unchosenGroup = this.stageGroups.find(
-            (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.unchosenSide
-          );
-          if (unchosenGroup) {
-            unchosenGroup.group.visible = false;
-            unchosenGroup.discardAfterS = commit.oldStage.endGlobalS + 120;
-          }
+            // Promote & reveal already-built chosen stage (zero rebuild hitch!), hide its fork stub, and keep unchosen hidden!
+            const oldGroup = this.stageGroups.find(
+              (sg) => sg.stageIndex === commit.oldStage.stageIndex && sg.previewSide === null
+            );
+            if (oldGroup?.stubs?.[commit.side]) {
+              oldGroup.stubs[commit.side].visible = false;
+            }
+            const chosenGroup = this.stageGroups.find(
+              (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.side
+            );
+            if (chosenGroup) {
+              chosenGroup.group.visible = true;
+              chosenGroup.previewSide = null;
+              chosenGroup.discardAfterS = null;
+            } else {
+              this.mountStage(commit.nextStage, null);
+            }
+            const unchosenGroup = this.stageGroups.find(
+              (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.unchosenSide
+            );
+            if (unchosenGroup) {
+              unchosenGroup.group.visible = false;
+              unchosenGroup.discardAfterS = commit.oldStage.endGlobalS + 120;
+            }
 
-          this.routeHistory.push(commit.chosenBiomeId);
-          this.forkAnnounced = false;
-          this.ui.forkBanner.classList.add('hidden');
+            this.forkAnnounced = false;
+            this.ui.forkBanner.classList.add('hidden');
+            // Surface NEXT STAGE badge until crossing the checkpoint arch
+            this.nextStagePending = commit.nextStage.biome;
+            if (this.ui.hudNextStage && this.ui.hudNextStageName) {
+              this.ui.hudNextStageName.textContent = commit.nextStage.biome.name.toUpperCase();
+              this.ui.hudNextStage.classList.remove('hidden');
+            }
+          }
+        } else if (curStage.nextStageId && localS >= STAGE_LEN - 1100) {
+          // Linear converging stage (Stage 2 -> Stage 3 Golden Cliffside, Stage 4 -> Stage 5 Sunset Strip):
+          // mount visible beyond fog so road & checkpoint gate connect seamlessly!
+          const lin = this.course.commitLinearStage(curStage.stageIndex);
+          if (lin) {
+            this.mountStage(lin.nextStage, null);
+          }
         }
       }
 
+      // Pre-checkpoint "ding-ding-ding" warning bell (~2.5–3.5s before every checkpoint & Stage 5 Finish Line)
+      const activeForDing = this.course.getActiveStage(this.physics.s);
+      const localSForDing = this.physics.s - activeForDing.startGlobalS;
+      const targetArchS = activeForDing.isFinal ? FINISH_LOCAL_S : CHECKPOINT_LOCAL_S;
+      const remDist = targetArchS - localSForDing;
+      const eta = remDist / Math.max(45, this.physics.speed);
+      if (
+        !this.isPreviewOnly &&
+        remDist > 24 &&
+        (eta <= 3.2 || remDist <= 230) &&
+        this.preCheckpointDingedFor !== activeForDing.stageIndex
+      ) {
+        this.preCheckpointDingedFor = activeForDing.stageIndex;
+        this.lastPreCheckpointStage = activeForDing.stageIndex;
+        this.audio.playSfx('pre_checkpoint');
+      }
+
       // Detect crossing checkpoint gantry (exact end of previous stage)
-      const activeStage = this.course.getActiveStage(this.physics.s);
+      const activeStage = activeForDing;
       if (activeStage.stageIndex > this.checkpointCrossedFor && activeStage.stageIndex > 0) {
+        const prevBiomeId = this.routeHistory[this.routeHistory.length - 1];
+        const splitSec = Math.max(0.1, this.elapsedTime - this.stageStartElapsed);
+        this.stageSplits.push({
+          stageIndex: activeStage.stageIndex - 1,
+          biomeId: prevBiomeId,
+          name: BIOMES[prevBiomeId]?.name || prevBiomeId,
+          splitSec,
+        });
+        this.stageStartElapsed = this.elapsedTime;
+        this.nextStagePending = null;
+        if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
+
         this.checkpointCrossedFor = activeStage.stageIndex;
         const nb = activeStage.biome;
-        this.timeLeft += nb.timeBonus;
+        const bonus = CHECKPOINT_TIME_BONUSES[nb.id] ?? nb.timeBonus;
+        this.timeLeft += bonus;
         this.physics.score += 3500;
+        if (this.routeHistory[this.routeHistory.length - 1] !== nb.id) {
+          this.routeHistory.push(nb.id);
+        }
         this.targetBiome = nb;
         this.biomeBlend = 0.0;
         this.audio.playSfx('checkpoint');
-        this.showCallout(`CHECKPOINT +${nb.timeBonus}s · ${nb.shortName}`, 'good', 1.6);
+
+        if (this.ui.checkpointBanner && this.ui.checkpointExtend && this.ui.checkpointSplit) {
+          this.ui.checkpointExtend.textContent = `EXTEND TIME +${bonus}s`;
+          this.ui.checkpointSplit.textContent = fmtSplit(splitSec);
+          this.ui.checkpointBanner.classList.remove('hidden');
+          void this.ui.checkpointBanner.offsetWidth;
+          this.cpBannerTimer = 2.6;
+        }
         this.updateRouteMap();
       }
 
@@ -1368,6 +2488,7 @@ class Outrun3DGame {
         const expireS = sg.discardAfterS !== null ? sg.discardAfterS : sg.endGlobalS + 220;
         if (this.physics.s > expireS) {
           this.scene.remove(sg.group);
+          this.disposeStageExtras(sg.group);
           disposeObjectTree(THREE, sg.group);
           this.stageGroups.splice(i, 1);
         }
@@ -1392,8 +2513,10 @@ class Outrun3DGame {
     }
 
     this.syncWorldTransforms(dt);
+    this.updateSkidMarks(dt);
     this.updateParticles(dt);
     this.updateCamera(dt);
+    this.updateSpeedLines(dt);
     this.updateHud();
   }
 
@@ -1419,10 +2542,12 @@ class Outrun3DGame {
   }
 
   handleEvents(events) {
-    for (const ev of events) {
+    for (let ei = 0; ei < events.length; ei++) {
+      const ev = events[ei];
       if (ev.type === 'boost') {
         this.audio.playSfx('drift_boost');
-        this.shake(0.2, ev.tier === 2 ? 0.34 : 0.24);
+        this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.22);
+        this.shake(0.24, ev.tier === 2 ? 0.36 : 0.24);
         this.showCallout(ev.tier === 2 ? 'SUPER TURBO!' : 'TURBO BOOST!', 'good', 0.9);
       } else if (ev.type === 'drift_ready') {
         this.audio.playSfx('ui_click');
@@ -1430,22 +2555,54 @@ class Outrun3DGame {
         this.showCallout(`DRIFT +${ev.score}`, 'good', 0.75);
       } else if (ev.type === 'gear_shift') {
         this.audio.playSfx('gear_shift');
+        if (this.physics.gear > this.prevGear) {
+          this.exhaustPopTimer = 0.16;
+        }
       } else if (ev.type === 'bump') {
         this.audio.playSfx('bump');
         this.shake(0.28, 0.48);
         const wp = this.player.group.position;
         for (let i = 0; i < 8; i++) {
-          this.spawnParticle({ x: wp.x, y: wp.y + 0.8, z: wp.z }, 'spark', (Math.random() - 0.5) * 9, 2 + Math.random() * 4, (Math.random() - 0.5) * 9, 0.65);
+          this.spawnParticle(wp.x, wp.y + 0.8, wp.z, 'spark', (Math.random() - 0.5) * 9, 2 + Math.random() * 4, (Math.random() - 0.5) * 9, 0.65);
         }
       } else if (ev.type === 'scrape') {
         this.shake(0.1, 0.16);
         if (Math.random() < 0.6) {
           const wp = this.player.group.position;
-          this.spawnParticle({ x: wp.x + ev.side * 0.9, y: wp.y + 0.4, z: wp.z }, 'spark', -ev.side * 5, 2 + Math.random() * 3, 0, 0.55);
+          this.spawnParticle(wp.x + ev.side * 0.9, wp.y + 0.4, wp.z, 'spark', -ev.side * 5, 2 + Math.random() * 3, 0, 0.55);
         }
       } else if (ev.type === 'near_miss') {
-        this.audio.playSfx('near_miss');
-        this.showCallout(`NEAR MISS +${ev.points}`, 'good', 0.85);
+        this.audio.playSfx('pass');
+        let bestDist = Infinity;
+        let passSide = this.physics.d >= 0 ? -1 : 1;
+        for (let ti = 0; ti < this.traffic.length; ti++) {
+          const c = this.traffic[ti];
+          const dz = c.s - this.physics.s;
+          if (dz >= -18 && dz <= 4) {
+            const dist = Math.abs(dz) + Math.abs(c.d - this.physics.d);
+            if (dist < bestDist) {
+              bestDist = dist;
+              passSide = c.d >= this.physics.d ? 1 : -1;
+            }
+          }
+        }
+        this.passFlashTimer = 0.24;
+        this.passFlashSide = passSide;
+        this.shake(0.11, 0.14);
+        this._v0.set(passSide * 1.18, 0.48, 0.3).applyMatrix4(this.player.group.matrixWorld);
+        for (let i = 0; i < 8; i++) {
+          this.spawnParticle(
+            this._v0.x + (Math.random() - 0.5) * 0.35,
+            this._v0.y + (Math.random() - 0.5) * 0.25,
+            this._v0.z + (Math.random() - 0.5) * 0.5,
+            i % 2 === 0 ? 'cyan_spark' : 'spark',
+            passSide * (1.8 + Math.random() * 3.0),
+            1.2 + Math.random() * 2.4,
+            (Math.random() - 0.5) * 3.0,
+            0.48 + Math.random() * 0.22
+          );
+        }
+        this.pushPassPopup(ev.points, ev.combo || this.physics.combo);
       } else if (ev.type === 'slipstream') {
         this.audio.playSfx('slipstream');
         this.showCallout('SLIPSTREAM!', 'good', 0.85);
@@ -1459,20 +2616,42 @@ class Outrun3DGame {
     const roadPose = this.course.sample(this.physics.s);
     const activeStage = this.course.getActiveStage(this.physics.s);
     const throttleHeld = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
+    const brakingNow = this.keys.down && this.physics.speed > 5;
+    const boostingNow = this.physics.boostTimer > 0;
+    const kDyn = 1 - Math.exp(-10 * dt);
+
+    // Trigger crisp orange-blue exhaust pop when slamming throttle back on at speed
+    if (throttleHeld && !this.prevThrottle && this.physics.speed > 26 && this.mode === 'playing') {
+      this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.14);
+    }
+    this.prevThrottle = throttleHeld;
+    this.prevGear = this.physics.gear;
+
+    // Extra OutRun 2SP drift yaw so the F40's wide Pininfarina wedge profile shines in powerslides
+    const targetVisualYaw = this.physics.drifting
+      ? this.physics.driftDir * 0.12 * this.physics.driftIntensity
+      : 0;
+    this.chassisDriftYaw = lerp(this.chassisDriftYaw, targetVisualYaw, kDyn);
 
     this.player.group.position.set(pw.x, pw.y, pw.z);
-    // Align car forward (-Z) to road heading yaw + smooth drift yaw offset
+    // Align car forward (-Z) to road heading yaw + drift slip yaw offset
     this.player.group.rotation.order = 'YXZ';
-    this.player.group.rotation.y = -pw.yaw + this.physics.driftAngle;
+    this.player.group.rotation.y = -pw.yaw + this.physics.driftAngle + this.chassisDriftYaw;
     this.player.group.rotation.x = Math.atan(pw.slope);
     this.player.group.rotation.z = pw.bank;
-    this.player.group.updateMatrixWorld(true);
+
+    // Remove previous frame's additive Phase 3 chassis offsets so models.js update() lerp stays clean
+    const body = this.player.bodyGroup;
+    if (body) {
+      body.rotation.x -= this._extraChassisPitch;
+      body.rotation.z -= this._extraChassisRoll;
+    }
 
     this.player.update(dt, {
       speed: this.physics.speed,
       steer: this.physics.steerAngle,
-      braking: this.keys.down && this.physics.speed > 5,
-      boosting: this.physics.boostTimer > 0,
+      braking: brakingNow,
+      boosting: boostingNow,
       drifting: this.physics.drifting,
       driftDir: this.physics.driftDir,
       pitch: pw.slope,
@@ -1481,50 +2660,140 @@ class Outrun3DGame {
       accelFactor: throttleHeld ? 1 : 0,
     });
 
-    // Slipstream wind tunnel ribbons over car
-    this.slipGroup.visible = this.physics.slipstream > 0.16 && this.mode === 'playing';
-    if (this.slipGroup.visible) {
-      for (let i = 0; i < this.slipRings.length; i++) {
-        const t = ((this.globalTime * 4.2 + i * 0.25) % 1);
-        const r = this.slipRings[i];
-        r.position.z = lerp(-5.5, 2.8, t);
-        r.scale.setScalar(lerp(0.55, 1.32, t));
-        r.material.opacity = (1 - t) * this.physics.slipstream * 0.62;
+    // Apply OutRun 2SP sprung chassis rear squat, braking nose-dive & pronounced drift body roll (wheels stay grounded!)
+    const targetSquat = boostingNow ? 1.0 : throttleHeld && this.physics.speed > 10 ? 0.42 : 0;
+    const targetDive = brakingNow ? 1.0 : 0;
+    const targetDriftRoll = this.physics.drifting ? this.physics.driftDir * 0.068 * this.physics.driftIntensity : 0;
+    this.chassisSquat = lerp(this.chassisSquat, targetSquat, kDyn);
+    this.chassisDive = lerp(this.chassisDive, targetDive, kDyn);
+    this.chassisDriftRoll = lerp(this.chassisDriftRoll, targetDriftRoll, kDyn);
+
+    this._extraChassisPitch = this.chassisSquat * 0.032 - this.chassisDive * 0.056;
+    this._extraChassisRoll = this.chassisDriftRoll;
+    if (body) {
+      body.rotation.x += this._extraChassisPitch;
+      body.rotation.z += this._extraChassisRoll;
+      body.position.y -= this.chassisSquat * 0.028 + this.chassisDive * 0.022;
+    }
+
+    // Punch up quad circular brakeLightFlares under hard braking
+    if (brakingNow && this.player.brakeLightFlares) {
+      if (this.player.brakeLightMat) this.player.brakeLightMat.emissiveIntensity = 4.6;
+      for (let i = 0; i < this.player.brakeLightFlares.length; i++) {
+        const fl = this.player.brakeLightFlares[i];
+        fl.material.opacity = 1.0;
+        fl.scale.set(1.04, 1.04, 1);
       }
     }
 
-    // Massive OutRun 2006 billowing twin white rear-tire smoke contrails & bold skid ribbons!
-    const emitRearTires = (type, puffsPerTire = 1, driftBillow = false) => {
-      const tireLocal = [
-        new THREE.Vector3(-0.92, 0.24, 1.24),
-        new THREE.Vector3(0.92, 0.24, 1.24),
-      ];
+    // Triple-center exhaust pops (upshift/throttle) & roaring Turbo outer + blue-white center wastegate flames
+    const flames = this.player.flames;
+    if (flames && flames.length === 3) {
+      const popAmt = this.exhaustPopTimer > 0 ? clamp(this.exhaustPopTimer / 0.16, 0, 1) : 0;
+      const showFlame = boostingNow || popAmt > 0.02;
+      for (let i = 0; i < 3; i++) {
+        const fg = flames[i];
+        fg.visible = showFlame;
+        if (!showFlame) continue;
+        const flick = 0.85 + 0.38 * Math.sin(this.globalTime * 68 + i * 2.25);
+        const outerM = fg.children[0]?.material;
+        const coreM = fg.children[1]?.material;
+        if (boostingNow) {
+          const isCenter = i === 1;
+          if (outerM) {
+            outerM.color.setHex(isCenter ? 0x28d7ff : 0xff6a1a);
+            outerM.opacity = isCenter ? 0.90 : 0.78;
+          }
+          if (coreM) {
+            coreM.color.setHex(isCenter ? 0xffffff : 0x66e8ff);
+            coreM.opacity = 0.98;
+          }
+          const lenS = isCenter ? 1.55 * flick : 1.08 * flick;
+          const widS = isCenter ? 1.18 : 0.96;
+          fg.scale.set(widS, widS, lenS);
+        } else {
+          // Crisp orange-blue upshift/throttle backfire pops
+          if (outerM) {
+            outerM.color.setHex(0xff5510);
+            outerM.opacity = 0.85 * popAmt;
+          }
+          if (coreM) {
+            coreM.color.setHex(0x8ae8ff);
+            coreM.opacity = 0.95 * popAmt;
+          }
+          const s = (0.45 + 0.65 * popAmt) * flick * (i === 1 ? 1.15 : 0.85);
+          fg.scale.set(0.85, 0.85, s);
+        }
+      }
+    }
+
+    this.player.group.updateMatrixWorld(true);
+
+    // Slipstream aerodynamic silver-white side wind ribbons + overhead crest arcs
+    this.slipGroup.visible = this.physics.slipstream > 0.16 && this.mode === 'playing';
+    if (this.slipGroup.visible) {
+      const slipStr = this.physics.slipstream;
+      for (let i = 0; i < this.slipStrips.length; i++) {
+        const st = this.slipStrips[i];
+        const t = (this.globalTime * 4.8 + st.phase) % 1;
+        st.mesh.position.z = lerp(-3.8, 3.6, t);
+        st.mesh.position.x = st.side * (1.08 + st.tier * 0.13 + Math.sin(t * Math.PI) * 0.16);
+        st.mesh.scale.set(1, 0.7 + 0.6 * slipStr, 1);
+        st.mesh.material.opacity = Math.sin(t * Math.PI) * slipStr * 0.56;
+      }
+      for (let i = 0; i < this.slipRings.length; i++) {
+        const t = (this.globalTime * 4.0 + i * 0.5) % 1;
+        const r = this.slipRings[i];
+        r.position.z = lerp(-4.8, 2.8, t);
+        r.scale.setScalar(lerp(0.62, 1.24, t));
+        r.material.opacity = (1 - t) * slipStr * 0.34;
+      }
+    }
+
+    // Directional PASS!! side-whoosh flash ribbon
+    if (this.passFlashTimer > 0) {
+      const ft = this.passFlashTimer / 0.24;
+      this.passFlashMesh.visible = true;
+      this.passFlashMesh.position.set(this.passFlashSide * 1.32, 0.58, lerp(-2.0, 2.6, 1 - ft));
+      this.passFlashMesh.material.opacity = ft * 0.72;
+    } else {
+      this.passFlashMesh.visible = false;
+    }
+
+    // Exact world-space F40 anchor socket extraction (zero allocations!)
+    this.player.rearLeftContact.getWorldPosition(this._v0);
+    this.player.rearRightContact.getWorldPosition(this._v1);
+    this.player.diffuserEdge.getWorldPosition(this._v2);
+
+    const emitRearTireBurst = (type, puffsPerTire = 1, driftBillow = false) => {
       const dd = this.physics.driftDir || 0;
-      for (const local of tireLocal) {
+      for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+        const base = sideIdx === 0 ? this._v0 : this._v1;
         for (let k = 0; k < puffsPerTire; k++) {
-          const jitter = new THREE.Vector3(
-            local.x + (Math.random() - 0.5) * (driftBillow ? 0.28 : 0.1),
-            local.y + (Math.random() - 0.5) * 0.08,
-            local.z + k * 0.28 + (Math.random() - 0.5) * 0.18
-          );
-          const wp = jitter.applyMatrix4(this.player.group.matrixWorld);
+          const px = base.x + (Math.random() - 0.5) * (driftBillow ? 0.28 : 0.12);
+          const py = base.y + 0.18 + Math.random() * 0.08;
+          const pz = base.z + (Math.random() - 0.5) * 0.20;
           if (driftBillow) {
             this.spawnParticle(
-              wp,
+              px,
+              py,
+              pz,
               'smoke',
-              -roadPose.fx * 6.0 - dd * roadPose.rx * 2.5 + (Math.random() - 0.5) * 1.6,
-              1.1 + Math.random() * 1.3,
-              -roadPose.fz * 6.0 - dd * roadPose.rz * 2.5 + (Math.random() - 0.5) * 1.6,
-              1.15 + Math.random() * 0.4
+              -roadPose.fx * 6.0 - dd * roadPose.rx * 2.5 + (Math.random() - 0.5) * 1.5,
+              0.9 + Math.random() * 1.0,
+              -roadPose.fz * 6.0 - dd * roadPose.rz * 2.5 + (Math.random() - 0.5) * 1.5,
+              1.12 + Math.random() * 0.36
             );
           } else {
             this.spawnParticle(
-              wp,
+              px,
+              py,
+              pz,
               type,
               (Math.random() - 0.5) * 1.4,
-              0.9 + Math.random() * 1.2,
+              0.85 + Math.random() * 1.1,
               (Math.random() - 0.5) * 1.4,
-              type === 'smoke' ? 0.95 : 0.72
+              type === 'smoke' ? 0.92 : 0.70
             );
           }
         }
@@ -1533,52 +2802,83 @@ class Outrun3DGame {
 
     if (this.mode === 'playing') {
       if (this.physics.drifting) {
-        const lW = new THREE.Vector3(-0.92, 0.03, 1.18).applyMatrix4(this.player.group.matrixWorld);
-        const rW = new THREE.Vector3(0.92, 0.03, 1.18).applyMatrix4(this.player.group.matrixWorld);
         const dd = this.physics.driftDir || 0;
+        const lW = this._v0;
+        const rW = this._v1;
 
         if (this.hasPrevSkid) {
-          this.stampSkidSegment(this.prevSkidL, lW, 0.24);
-          this.stampSkidSegment(this.prevSkidR, rW, 0.24);
+          this.stampSkidSegment(this.prevSkidL, lW, 0.28);
+          this.stampSkidSegment(this.prevSkidR, rW, 0.28);
 
-          // Spawn dense white smoke LOW and trailing BEHIND the rear bumper (keeps taillights & wheels razor-sharp!)
-          const trailBack = new THREE.Vector3(-roadPose.fx * 1.15, 0, -roadPose.fz * 1.15);
-          const pairs = [
-            [this.prevSkidL.clone().add(trailBack), lW.clone().add(trailBack)],
-            [this.prevSkidR.clone().add(trailBack), rW.clone().add(trailBack)],
-          ];
-          for (const [pA, pB] of pairs) {
-            const dist = pA.distanceTo(pB);
+          // Spawn continuous thick white tire-smoke ribbons trailing behind exact rearLeft/RightContact sockets
+          const tbX = -roadPose.fx * 1.05;
+          const tbZ = -roadPose.fz * 1.05;
+          for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+            const prevA = sideIdx === 0 ? this.prevSkidL : this.prevSkidR;
+            const currB = sideIdx === 0 ? lW : rW;
+            const dist = prevA.distanceTo(currB);
             if (dist < 24.0) {
-              const steps = Math.max(2, Math.min(6, Math.ceil(dist / 0.85)));
+              const steps = Math.max(2, Math.min(5, Math.ceil(dist / 0.9)));
               for (let s = 0; s < steps; s++) {
                 const frac = s / steps;
-                const sp = new THREE.Vector3().lerpVectors(pA, pB, frac);
-                sp.y += 0.14 + Math.random() * 0.10;
-                sp.x += (Math.random() - 0.5) * 0.22;
-                sp.z += (Math.random() - 0.5) * 0.22;
+                const sx = lerp(prevA.x, currB.x, frac) + tbX + (Math.random() - 0.5) * 0.22;
+                const sy = lerp(prevA.y, currB.y, frac) + 0.14 + Math.random() * 0.10;
+                const sz = lerp(prevA.z, currB.z, frac) + tbZ + (Math.random() - 0.5) * 0.22;
                 this.spawnParticle(
-                  sp,
+                  sx,
+                  sy,
+                  sz,
                   'smoke',
-                  -roadPose.fx * 6.5 - dd * roadPose.rx * 2.0 + (Math.random() - 0.5) * 1.2,
+                  -roadPose.fx * 6.5 - dd * roadPose.rx * 2.1 + (Math.random() - 0.5) * 1.2,
                   0.55 + Math.random() * 0.65,
-                  -roadPose.fz * 6.5 - dd * roadPose.rz * 2.0 + (Math.random() - 0.5) * 1.2,
-                  1.05 + Math.random() * 0.35
+                  -roadPose.fz * 6.5 - dd * roadPose.rz * 2.1 + (Math.random() - 0.5) * 1.2,
+                  1.08 + Math.random() * 0.36
                 );
               }
             }
           }
         } else {
-          emitRearTires('smoke', 2, true);
+          emitRearTireBurst('smoke', 2, true);
         }
 
-        // Low outer-front-tire smoke wisp streaming past the rear fender without fogging the red strakes
-        const fWisp = new THREE.Vector3(dd * 1.15, 0.14, -0.35).applyMatrix4(this.player.group.matrixWorld);
+        // Deep sustained drift directional orange sparks from diffuserEdge & outside rear tire edge
+        const driftTime = this.physics.driftTime ?? this.physics.driftIntensity * 0.5;
+        if (driftTime > 0.25 || this.physics.driftIntensity > 0.65) {
+          const sparkType = this.physics.driftSuperReady ? 'cyan_spark' : 'spark';
+          const outTire = dd >= 0 ? lW : rW;
+          this.spawnParticle(
+            this._v2.x + (Math.random() - 0.5) * 0.4,
+            this._v2.y + 0.04,
+            this._v2.z,
+            sparkType,
+            -roadPose.fx * 11.0 - dd * roadPose.rx * 3.0 + (Math.random() - 0.5) * 3.2,
+            1.6 + Math.random() * 2.5,
+            -roadPose.fz * 11.0 - dd * roadPose.rz * 3.0 + (Math.random() - 0.5) * 3.2,
+            0.38 + Math.random() * 0.22
+          );
+          if (Math.random() < 0.72) {
+            this.spawnParticle(
+              outTire.x,
+              outTire.y + 0.06,
+              outTire.z,
+              'spark',
+              -roadPose.fx * 9.5 - dd * roadPose.rx * 2.2 + (Math.random() - 0.5) * 2.4,
+              1.3 + Math.random() * 2.2,
+              -roadPose.fz * 9.5 - dd * roadPose.rz * 2.2 + (Math.random() - 0.5) * 2.4,
+              0.32 + Math.random() * 0.18
+            );
+          }
+        }
+
+        // Low outer-front-tire smoke wisp streaming past rear fender
+        this._v3.set(dd * 1.15, 0.14, -0.35).applyMatrix4(this.player.group.matrixWorld);
         this.spawnParticle(
-          fWisp,
+          this._v3.x,
+          this._v3.y,
+          this._v3.z,
           'smoke',
           -roadPose.fx * 6.0 - dd * roadPose.rx * 1.8 + (Math.random() - 0.5) * 0.6,
-          0.42 + Math.random() * 0.4,
+          0.42 + Math.random() * 0.35,
           -roadPose.fz * 6.0 - dd * roadPose.rz * 1.8 + (Math.random() - 0.5) * 0.6,
           0.68 + Math.random() * 0.22
         );
@@ -1588,16 +2888,16 @@ class Outrun3DGame {
         this.hasPrevSkid = true;
       } else {
         this.hasPrevSkid = false;
-        if (this.keys.down && this.physics.speed > 26 && !this.physics.offroad) {
-          if (Math.random() < 0.7) emitRearTires('smoke', 1, false);
+        if (brakingNow && this.physics.speed > 26 && !this.physics.offroad) {
+          if (Math.random() < 0.7) emitRearTireBurst('smoke', 1, false);
         } else if (this.physics.offroad && this.physics.speed > 12) {
-          if (Math.random() < 0.75) emitRearTires('sand', 1, false);
+          if (Math.random() < 0.75) emitRearTireBurst('sand', 1, false);
         } else if (this.physics.normalSlipFactor > 0.56 && !this.physics.offroad && Math.random() < 0.32) {
-          // Subtle light tire-edge wisp on hard high-speed normal steering slide
-          const side = this.physics.steerAngle >= 0 ? -0.92 : 0.92;
-          const wp = new THREE.Vector3(side, 0.16, 1.55).applyMatrix4(this.player.group.matrixWorld);
+          const base = this.physics.steerAngle >= 0 ? this._v0 : this._v1;
           this.spawnParticle(
-            wp,
+            base.x,
+            base.y + 0.16,
+            base.z + 0.25,
             'smoke',
             -roadPose.fx * 4.0 + (Math.random() - 0.5) * 0.8,
             0.35 + Math.random() * 0.3,
@@ -1622,13 +2922,21 @@ class Outrun3DGame {
       for (const w of c.mesh.wheels) w.rotation.x += spin;
     }
 
-    // Anchor sky dome to player; lock ocean Y to absolute stage seaLevel so water NEVER floods valleys or snaps!
+    // Anchor sky dome to player & shift distant mountain/skyline horizon naturally with road curvature!
     this.sky.mesh.position.copy(this.player.group.position);
+    this.horizonParallax += roadPose.curvature * this.physics.speed * dt * 0.65;
+    this.sky.mat.uniforms.uParallax.value = this.horizonParallax;
+
+    // Lock ocean Y to absolute stage seaLevel so water NEVER floods valleys or snaps!
     this.oceanMesh.position.x = pw.x;
     this.oceanMesh.position.z = pw.z;
     const oceanBlend = 1 - Math.exp(-2.8 * dt);
     if (activeStage.biome.coastal) {
-      this.oceanY = lerp(this.oceanY, activeStage.seaLevel, oceanBlend);
+      if (this.oceanOpacity <= 0.03) {
+        this.oceanY = activeStage.seaLevel;
+      } else {
+        this.oceanY = lerp(this.oceanY, activeStage.seaLevel, oceanBlend);
+      }
       if (this.oceanY > pw.y - 2.0) this.oceanY = activeStage.seaLevel;
       this.oceanOpacity = lerp(this.oceanOpacity, 1.0, oceanBlend);
     } else {
@@ -1641,21 +2949,25 @@ class Outrun3DGame {
       }
     }
     this.oceanMesh.position.y = this.oceanY;
-    this.oceanMat.opacity = this.oceanOpacity;
+    const ou = this.oceanMat.uniforms;
+    ou.uOpacity.value = this.oceanOpacity;
+    ou.uRoadOrigin.value.set(roadPose.x, roadPose.z);
+    ou.uRoadRight.value.set(roadPose.rx, roadPose.rz);
     this.oceanMesh.visible = this.oceanOpacity > 0.01;
 
-    // Texel-snapped directional sun shadow camera aligned with smoothly interpolated sky sun direction
+    // Texel-snapped low grazing-angle golden DirectionalLight aligned with sky sun direction
     const snap = 2.0;
     const tx = Math.round(pw.x / snap) * snap;
     const tz = Math.round(pw.z / snap) * snap;
-    const sAz = this.currentSunAzim ?? this.activeBiome?.sky?.sunAzim ?? 0.35;
-    const sEl = Math.max(0.28, this.currentSunElev ?? this.activeBiome?.sky?.sunElev ?? 0.35);
+    const sDir = this.sky.mat.uniforms.uSunDir.value;
+    const shadowElev = Math.max(0.24, sDir.y + 0.14);
     this.sunLight.target.position.set(tx, pw.y, tz);
-    this.sunLight.position.set(tx + sAz * 52, pw.y + sEl * 78 + 16, tz - 36);
+    this.sunLight.position.set(tx + sDir.x * 72, pw.y + shadowElev * 68 + 8, tz + sDir.z * 72);
   }
 
   updateParticles(dt) {
-    for (const p of this.particles) {
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       if (!p.active) continue;
       p.life += dt;
       if (p.life >= p.maxLife) {
@@ -1667,12 +2979,12 @@ class Outrun3DGame {
       p.sprite.position.x += p.vx * dt;
       p.sprite.position.y += p.vy * dt;
       p.sprite.position.z += p.vz * dt;
-      if (p.type === 'spark' || p.type === 'firework') p.vy -= 9.5 * dt;
+      if (p.type === 'spark' || p.type === 'cyan_spark' || p.type === 'firework') p.vy -= 9.5 * dt;
       const s = p.sz + p.grow * t;
       p.sprite.scale.set(s, s, 1);
       p.sprite.material.opacity = p.type === 'smoke'
-        ? (1 - t) * (1 - t * 0.25) * 0.46
-        : (1 - t) * 0.92;
+        ? (1 - t) * (1 - t * 0.25) * 0.48
+        : (1 - t) * 0.94;
     }
   }
 
@@ -1685,68 +2997,86 @@ class Outrun3DGame {
       const cz = wp.z - 40 - Math.random() * 20;
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2;
-        this.spawnParticle({ x: cx, y: cy, z: cz }, 'firework', Math.cos(a) * 14, Math.sin(a) * 14 + 4, 0, 1.5);
+        this.spawnParticle(cx, cy, cz, 'firework', Math.cos(a) * 14, Math.sin(a) * 14 + 4, 0, 1.5);
       }
     }
   }
 
   updateCamera(dt) {
     const cm = CAMERA_MODES[this.camModeIdx];
-    const isBumper = cm.id === 'bumper';
+    const isHood = cm.id === 'hood';
     const speedNorm = clamp(this.physics.speed / TOP_SPEED, 0, 1.3);
     const roadPose = this.course.sample(this.physics.s);
-    const di = isBumper ? 0 : this.physics.driftIntensity;
+    const di = isHood ? 0 : this.physics.driftIntensity;
     const pPos = this.player.group.position;
     const aspect = this.camera.aspect || (16 / 9);
     const isPortrait = aspect < 1.05;
 
-    // Smooth ONLY spline-relative offsets (never world-space longitudinal s!), so camera NEVER rubber-bands far behind at 300+ km/h!
-    const driftSwing = isBumper ? 0 : this.physics.driftDir * 0.95 * di;
-    const attractSwing = this.mode === 'title' ? Math.sin(this.globalTime * 0.45) * 1.4 : 0;
-    const targetLatD = clamp(this.physics.d + driftSwing + attractSwing, -(roadPose.halfWidth + 1.2), roadPose.halfWidth + 1.2);
-    const targetBack = isBumper
-      ? cm.back
-      : cm.back + (isPortrait ? 0.95 : 0) - 0.35 * di + (this.physics.boostTimer > 0 ? 0.32 : 0);
-    const targetHeight = cm.height + (isPortrait ? 0.35 : 0) - 0.12 * di + (this.mode === 'title' ? 0.45 : 0);
-    const targetLookD = this.physics.d * (isBumper ? 0.92 : 0.68);
-    const targetLookYOff = isBumper ? 1.05 : 0.92;
-
-    if (!this.camInitialized) {
-      this.camLatD = targetLatD;
-      this.camBackDist = targetBack;
-      this.camHeight = targetHeight;
-      this.camLookD = targetLookD;
-      this.camLookYOff = targetLookYOff;
+    if (isHood) {
+      // Thrilling low Hood/Bonnet Cam locked to the sprung chassis ahead of roof/windshield framing the F40 nose & NACA ducts!
+      const hoodMat = (this.player.bodyGroup || this.player.group).matrixWorld;
+      this._v0.set(0, 0.98, -0.84).applyMatrix4(hoodMat);
+      this._v1.set(0, 0.76, -28.0).applyMatrix4(hoodMat);
+      const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.physics.d * 0.9, 0.95);
+      this.camPos.copy(this._v0);
+      this.camLook.set(
+        lerp(this._v1.x, rawLook.x, 0.42),
+        lerp(this._v1.y, rawLook.y, 0.42),
+        lerp(this._v1.z, rawLook.z, 0.42)
+      );
+      this.camLatD = this.physics.d;
+      this.camBackDist = cm.back;
+      this.camHeight = cm.height;
+      this.camLookD = this.physics.d * 0.9;
+      this.camLookYOff = 0.95;
       this.camInitialized = true;
     } else {
-      const kLat = 1 - Math.exp(-10.5 * dt);
-      const kDist = 1 - Math.exp(-8.5 * dt);
-      const kLook = 1 - Math.exp(-12.0 * dt);
-      this.camLatD = lerp(this.camLatD, targetLatD, kLat);
-      this.camBackDist = lerp(this.camBackDist, targetBack, kDist);
-      this.camHeight = lerp(this.camHeight, targetHeight, kDist);
-      this.camLookD = lerp(this.camLookD, targetLookD, kLook);
-      this.camLookYOff = lerp(this.camLookYOff, targetLookYOff, kLook);
+      // Smooth ONLY spline-relative offsets (never world-space longitudinal s!), so camera NEVER rubber-bands far behind at 300+ km/h!
+      const driftSwing = this.physics.driftDir * 1.55 * di;
+      const attractSwing = this.mode === 'title' ? Math.sin(this.globalTime * 0.45) * 1.4 : 0;
+      const targetLatD = clamp(this.physics.d + driftSwing + attractSwing, -(roadPose.halfWidth + 1.6), roadPose.halfWidth + 1.6);
+      const targetBack = cm.back + (isPortrait ? 0.95 : 0) - 0.35 * di + (this.physics.boostTimer > 0 ? 0.36 : 0);
+      const targetHeight = cm.height + (isPortrait ? 0.35 : 0) - 0.14 * di + (this.mode === 'title' ? 0.45 : 0);
+      const targetLookD = this.physics.d * 0.68;
+      const targetLookYOff = 0.92;
+
+      if (!this.camInitialized) {
+        this.camLatD = targetLatD;
+        this.camBackDist = targetBack;
+        this.camHeight = targetHeight;
+        this.camLookD = targetLookD;
+        this.camLookYOff = targetLookYOff;
+        this.camInitialized = true;
+      } else {
+        const kLat = 1 - Math.exp(-9.5 * dt);
+        const kDist = 1 - Math.exp(-8.5 * dt);
+        const kLook = 1 - Math.exp(-12.0 * dt);
+        this.camLatD = lerp(this.camLatD, targetLatD, kLat);
+        this.camBackDist = lerp(this.camBackDist, targetBack, kDist);
+        this.camHeight = lerp(this.camHeight, targetHeight, kDist);
+        this.camLookD = lerp(this.camLookD, targetLookD, kLook);
+        this.camLookYOff = lerp(this.camLookYOff, targetLookYOff, kLook);
+      }
+
+      // Exact world camera position anchored to player's longitudinal s (0m rubber-band lag at any speed!)
+      this.camPos.set(
+        roadPose.x + roadPose.rx * this.camLatD - roadPose.fx * this.camBackDist,
+        roadPose.y + this.camHeight,
+        roadPose.z + roadPose.rz * this.camLatD - roadPose.fz * this.camBackDist
+      );
+
+      const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.camLookD, this.camLookYOff);
+      // Anchor look pitch partially to the Ferrari so uphill slopes NEVER shove the car off the bottom edge!
+      const yBlend = 0.42 + 0.15 * di;
+      this.camLook.set(
+        lerp(rawLook.x, pPos.x + roadPose.fx * 8.0, 0.36 * di),
+        lerp(rawLook.y, pPos.y + (isPortrait ? 0.55 : 0.72), yBlend),
+        lerp(rawLook.z, pPos.z + roadPose.fz * 8.0, 0.36 * di)
+      );
     }
 
-    // Exact world camera position anchored to player's longitudinal s (0m rubber-band lag at any speed!)
-    this.camPos.set(
-      roadPose.x + roadPose.rx * this.camLatD - roadPose.fx * this.camBackDist,
-      roadPose.y + this.camHeight,
-      roadPose.z + roadPose.rz * this.camLatD - roadPose.fz * this.camBackDist
-    );
-
-    const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.camLookD, this.camLookYOff);
-    // Anchor look pitch partially to the Ferrari so uphill slopes NEVER shove the car off the bottom edge!
-    const yBlend = isBumper ? 0 : (0.42 + 0.15 * di);
-    this.camLook.set(
-      lerp(rawLook.x, pPos.x + roadPose.fx * 8.0, 0.34 * di),
-      lerp(rawLook.y, pPos.y + (isPortrait ? 0.55 : 0.72), yBlend),
-      lerp(rawLook.z, pPos.z + roadPose.fz * 8.0, 0.34 * di)
-    );
-
-    // Dynamic FOV rush sensation + portrait aspect compensation so 4-lane highway stays framed cleanly on vertical phones!
-    let targetFov = cm.baseFov + speedNorm * 6.5 + (this.physics.boostTimer > 0 ? 3.5 : 0) + this.physics.slipstream * 2.5;
+    // Dynamic FOV rush sensation + portrait aspect compensation
+    let targetFov = cm.baseFov + speedNorm * 7.5 + (this.physics.boostTimer > 0 ? 5.2 : 0) + this.physics.slipstream * 3.0;
     if (aspect < 1.25) {
       targetFov = Math.min(82, targetFov * Math.pow(1.25 / Math.max(0.45, aspect), 0.48));
     }
@@ -1762,7 +3092,7 @@ class Outrun3DGame {
     this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
     this.camera.lookAt(this.camLook);
     // Subtle Dutch horizon tilt leaning into the powerslide!
-    this.camera.rotateZ(this.physics.driftDir * 0.034 * di);
+    this.camera.rotateZ(isHood ? this.physics.steerAngle * -0.025 : this.physics.driftDir * 0.040 * di);
   }
 
   updateRouteMap() {
@@ -1773,7 +3103,20 @@ class Outrun3DGame {
       el.classList.toggle('active', id === currId);
       el.classList.toggle('visited', this.routeHistory.includes(id) && id !== currId);
     });
-    const pt = MAP_NODE_POS[currId] || { x: 22, y: 34 };
+    for (let i = 0; i < ROUTE_EDGE_IDS.length; i++) {
+      const [fromId, toId, eid] = ROUTE_EDGE_IDS[i];
+      const edgeEl = this.ui.mapEdges?.[eid];
+      if (!edgeEl) continue;
+      let visited = false;
+      for (let h = 0; h < this.routeHistory.length - 1; h++) {
+        if (this.routeHistory[h] === fromId && this.routeHistory[h + 1] === toId) {
+          visited = true;
+          break;
+        }
+      }
+      edgeEl.classList.toggle('visited', visited);
+    }
+    const pt = MAP_NODE_POS[currId] || { x: 14, y: 34 };
     this.ui.mapPlayer.setAttribute('cx', String(pt.x));
     this.ui.mapPlayer.setAttribute('cy', String(pt.y));
     this.ui.mapCaption.textContent = active.biome.name.toUpperCase();
@@ -1784,11 +3127,18 @@ class Outrun3DGame {
     const localS = clamp(this.physics.s - active.startGlobalS, 0, STAGE_LEN);
     const kmh = Math.round(this.physics.speed * MS_TO_KMH);
     const spdStr = String(kmh).padStart(3, '0');
-    const gearStr = String(this.physics.gear);
+    const displayGear =
+      this.physics.gear === 5 && (this.physics.boostTimer > 0 || this.physics.speed > TOP_SPEED * 0.96)
+        ? 6
+        : this.physics.gear;
+    const gearStr = String(displayGear);
     const rpmFrac = clamp(this.physics.rpm, 0, 1);
     const boostFrac = clamp(this.physics.boostCharge / 100, 0, 1);
     const boostReady = this.physics.driftBoostReady || this.physics.boostTimer > 0;
 
+    if (this.ui.hudTotalTime) {
+      this.ui.hudTotalTime.textContent = fmtSplit(this.elapsedTime);
+    }
     this.ui.hudScore.textContent = fmtScore(this.physics.score);
     this.ui.hudCombo.textContent = `×${this.physics.combo}`;
     this.ui.hudCombo.classList.toggle('hidden', this.physics.combo <= 1);
@@ -1821,17 +3171,42 @@ class Outrun3DGame {
     this.ui.hudProgressCar.style.left = `${pct}%`;
 
     this.ui.hudSpeed.textContent = spdStr;
-    this.ui.hudGear.textContent = gearStr;
+    if (this.ui.hudGear) this.ui.hudGear.textContent = gearStr;
+
+    // Circular Ferrari-inspired analog RPM tachometer (-130° to +130° sweep around 78, 78)
     if (this.ui.hudNeedle) {
-      const deg = -90 + clamp(kmh / 350, 0, 1.04) * 180;
-      this.ui.hudNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 105 106)`);
+      const deg = -130 + rpmFrac * 260;
+      this.ui.hudNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 78 78)`);
     }
     if (this.ui.hudRpmArc) {
-      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (273.3 * (1 - rpmFrac)).toFixed(1));
+      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (267.7 * (1 - rpmFrac)).toFixed(1));
     }
-    if (this.ui.hudBoostArc) {
-      this.ui.hudBoostArc.setAttribute('stroke-dashoffset', (210.5 * (1 - boostFrac)).toFixed(1));
-      this.ui.hudBoostArc.classList.toggle('ready', boostReady);
+
+    // Horizontal 6-gear indicator bar (1–6 with cyan/gold overdrive glow on gear 6)
+    if (displayGear !== this._lastUiGear) {
+      this._lastUiGear = displayGear;
+      for (let i = 0; i < this.ui.gearSegments.length; i++) {
+        const seg = this.ui.gearSegments[i];
+        const g = i + 1;
+        seg.classList.toggle('active', g === displayGear);
+        seg.classList.toggle('overdrive', g === 6 && g === displayGear);
+      }
+      for (let i = 0; i < this.ui.mobGearSegments.length; i++) {
+        const dot = this.ui.mobGearSegments[i];
+        const g = i + 1;
+        dot.classList.toggle('active', g <= displayGear);
+        dot.classList.toggle('overdrive', g === 6 && displayGear === 6);
+      }
+    }
+
+    // Sleek horizontal Turbo meter
+    if (this.ui.hudBoostFill) {
+      this.ui.hudBoostFill.style.width = `${(boostFrac * 100).toFixed(1)}%`;
+      this.ui.hudBoostFill.classList.toggle('ready', boostReady);
+    }
+    if (this.ui.hudTurboState) {
+      this.ui.hudTurboState.textContent = this.physics.boostTimer > 0 ? 'BOOST!' : boostReady ? 'READY!' : `${Math.round(boostFrac * 100)}%`;
+      this.ui.hudTurboState.classList.toggle('ready', boostReady);
     }
 
     // Sync compact mobile telemetry pod (docked above steer pad)

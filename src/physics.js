@@ -8,6 +8,19 @@ export const DRIFT_BOOST_MIN_TIME = 0.40; // Require 0.40s sustained drift (0.3-
 export const DRIFT_SUPER_TIME = 0.90;     // Longer drift earns Super Turbo bonus!
 export const MS_TO_KMH = 3.6;
 
+// Phase 2.5 Grand Prix pacing & arcade checkpoint balance (5 stages, ~45-55s/stage)
+export const START_TIME = 68.0;
+export const CHECKPOINT_TIME_BONUSES = {
+  beach: 52,
+  canyon: 52,
+  riviera: 52,
+  cliffside: 50,
+  desert: 48,
+  viaduct: 48,
+  alpine: 48,
+  neon: 46,
+};
+
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -305,6 +318,7 @@ export class CarPhysics {
         !car.previewBranch &&
         !curStage.committedSide &&
         !curStage.isFinal &&
+        curStage.hasFork !== false &&
         car.s >= curStage.endGlobalS
       ) {
         const side = car.d < 0 ? 'left' : 'right';
@@ -360,7 +374,7 @@ export class CarPhysics {
       if (car.s < this.s - 35) {
         let nextS = this.s + 260 + Math.random() * 240;
         let previewBranch = null;
-        if (!curStage.committedSide && !curStage.isFinal && nextS >= curStage.endGlobalS) {
+        if (!curStage.committedSide && !curStage.isFinal && curStage.hasFork !== false && nextS >= curStage.endGlobalS) {
           if (curStage.previewStages?.left && curStage.previewStages?.right) {
             previewBranch = Math.random() < 0.5 ? 'left' : 'right';
           } else {
