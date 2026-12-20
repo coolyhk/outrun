@@ -271,7 +271,7 @@ function forkOffsetAndAngle(t, side) {
 }
 
 // Pure C¹ spline builder for a single stage starting at exact world pose `startPose`
-export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isFinal, entryFromSide = null) {
+export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isFinal, entryFromSide = null, prevBiome = null, prevSeaLevel = null) {
   const biome = BIOMES[biomeId];
   if (!biome) throw new Error(`Unknown biome: ${biomeId}`);
 
@@ -380,6 +380,8 @@ export function buildStageData(biomeId, stageIndex, startGlobalS, startPose, isF
   return {
     biomeId,
     biome,
+    prevBiome,
+    prevSeaLevel,
     stageIndex,
     isFinal,
     entryFromSide,
@@ -426,7 +428,7 @@ export class RoadCourse {
     this.stages = [];
     this.previewSingle = previewSingle;
     const isFinal = previewSingle || (!BIOMES[initialBiome].nextLeft && !BIOMES[initialBiome].nextRight);
-    const stage0 = buildStageData(initialBiome, 0, 0, { x: 0, y: 0, z: 0, yaw: 0 }, isFinal, null);
+    const stage0 = buildStageData(initialBiome, 0, 0, { x: 0, y: 0, z: 0, yaw: 0 }, isFinal, null, null, null);
     this.stages.push(stage0);
   }
 
@@ -461,7 +463,9 @@ export class RoadCourse {
       st.endGlobalS,
       { x: endNode.x, y: endNode.y, z: endNode.z, yaw: endNode.yaw },
       nextIsFinal,
-      side
+      side,
+      st.biome,
+      st.seaLevel
     );
     st.previewStages[side] = preview;
     return preview;
@@ -574,16 +578,17 @@ export class RoadCourse {
 // ============================================================================
 // WATERTIGHT THREE.JS MESH BUILDER FOR ONE STAGE
 // ============================================================================
-function buildRibbonGeo(THREE, nodes, halfWidthFn, yOff, uRepeatFn, vScale, edgeHeightDrop = 0, fixedOffsetFn = null, applyBank = true) {
+function buildRibbonGeo(THREE, nodes, halfWidthFn, yOff, uRepeatFn, vScale, edgeHeightDrop = 0, fixedOffsetFn = null, applyBank = true, colorFn = null) {
   const n = nodes.length;
   const pos = new Float32Array(n * 2 * 3);
   const uv = new Float32Array(n * 2 * 2);
+  const cols = colorFn ? new Float32Array(n * 2 * 3) : null;
   const idx = [];
 
-  let vAccum = 0;
   for (let i = 0; i < n; i++) {
     const nd = nodes[i];
-    if (i > 0) vAccum += STEP / vScale;
+    // Global arc-length V coordinate keeps lane dashes, curbs & terrain 100% phase-locked across forks & stage seams!
+    const vAccum = (nd.s ?? i * STEP) / vScale;
 
     const rx = Math.cos(nd.yaw);
     const rz = Math.sin(nd.yaw);
@@ -616,6 +621,16 @@ function buildRibbonGeo(THREE, nodes, halfWidthFn, yOff, uRepeatFn, vScale, edge
     uv[uBase + 2] = uR;
     uv[uBase + 3] = vAccum;
 
+    if (cols) {
+      const col = colorFn(nd);
+      cols[pBase] = col.r;
+      cols[pBase + 1] = col.g;
+      cols[pBase + 2] = col.b;
+      cols[pBase + 3] = col.r;
+      cols[pBase + 4] = col.g;
+      cols[pBase + 5] = col.b;
+    }
+
     if (i < n - 1) {
       const a = i * 2;
       const b = a + 1;
@@ -628,6 +643,9 @@ function buildRibbonGeo(THREE, nodes, halfWidthFn, yOff, uRepeatFn, vScale, edge
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (cols) {
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  }
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
@@ -636,7 +654,23 @@ function buildRibbonGeo(THREE, nodes, halfWidthFn, yOff, uRepeatFn, vScale, edge
 export function buildStageGroup(THREE, stageData, textures) {
   const group = new THREE.Group();
   const biome = stageData.biome;
+  const prevBiome = stageData.prevBiome || biome;
   const rng = makeRng(stageData.biomeId.charCodeAt(0) * 541 + stageData.stageIndex * 887);
+
+  // Per-vertex biome transition colors so ground & shoulders melt seamlessly over the first 240m of each new stage!
+  const prevGroundCol = new THREE.Color(prevBiome.groundColor);
+  const currGroundCol = new THREE.Color(biome.groundColor);
+  const prevShoulderCol = new THREE.Color(prevBiome.shoulderColor);
+  const currShoulderCol = new THREE.Color(biome.shoulderColor);
+  const tmpCol = new THREE.Color();
+  const groundColorFn = (nd) => {
+    const t = stageData.stageIndex > 0 ? smoothstep(nd.localS / 240) : 1.0;
+    return tmpCol.copy(prevGroundCol).lerp(currGroundCol, t);
+  };
+  const shoulderColorFn = (nd) => {
+    const t = stageData.stageIndex > 0 ? smoothstep(nd.localS / 240) : 1.0;
+    return tmpCol.copy(prevShoulderCol).lerp(currShoulderCol, t);
+  };
 
   const asphaltMat = new THREE.MeshStandardMaterial({
     map: textures.asphalt,
@@ -658,8 +692,15 @@ export function buildStageGroup(THREE, stageData, textures) {
   });
   const hillMat = new THREE.MeshStandardMaterial({
     map: textures.hill || textures.grass,
-    color: biome.groundColor,
+    color: 0xffffff,
+    vertexColors: true,
     roughness: 0.96,
+  });
+  const shMat = new THREE.MeshStandardMaterial({
+    map: biome.coastal ? textures.sand : textures.hill || textures.grass,
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.94,
   });
   const railMat = new THREE.MeshStandardMaterial({
     color: 0xd4dde6,
@@ -681,7 +722,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     roadMesh.receiveShadow = true;
     group.add(roadMesh);
 
-    // 2. Raised beveled 3D rumble curbs (skip inner edge on diverging fork branches so gore wedge stays pristine!)
+    // 2. Raised beveled 3D rumble curbs
     const curbW = 1.25;
     for (const side of [-1, 1]) {
       if (skipInnerSide && side === skipInnerSide) continue;
@@ -701,13 +742,8 @@ export function buildStageGroup(THREE, stageData, textures) {
       group.add(curbMesh);
     }
 
-    // 3. Outer shoulder apron + downward watertight skirt so terrain never exposes a gap under the road!
+    // 3. Outer shoulder apron + downward watertight skirt (vertex-color blended across stages!)
     const shW = 3.4;
-    const shMat = new THREE.MeshStandardMaterial({
-      map: biome.coastal ? textures.sand : textures.hill || textures.grass,
-      color: biome.shoulderColor,
-      roughness: 0.94,
-    });
     for (const side of [-1, 1]) {
       if (skipInnerSide && side === skipInnerSide) continue;
       const shGeo = buildRibbonGeo(
@@ -719,7 +755,11 @@ export function buildStageGroup(THREE, stageData, textures) {
         },
         0.02,
         () => [0, 1],
-        12.0
+        12.0,
+        0,
+        null,
+        true,
+        shoulderColorFn
       );
       const shMesh = new THREE.Mesh(shGeo, shMat);
       shMesh.receiveShadow = true;
@@ -741,7 +781,10 @@ export function buildStageGroup(THREE, stageData, textures) {
           const hw = hwFn(nd);
           const edge = Math.abs(hw + curbW + shW);
           return Math.abs(d) > edge + 0.02 ? -1.4 : 0;
-        }
+        },
+        null,
+        true,
+        shoulderColorFn
       );
       const skirtMesh = new THREE.Mesh(skirtGeo, shMat);
       group.add(skirtMesh);
@@ -753,16 +796,58 @@ export function buildStageGroup(THREE, stageData, textures) {
   const mainNodes = stageData.isFinal ? stageData.nodes : stageData.nodes.slice(0, splitIdx + 1);
   addRoadAndCurbs(mainNodes, (nd) => nd.halfWidth, false, 0);
 
-  // Build diverging Left & Right Y-fork branches (skipping overlapping inner curbs!) + clean gore wedge + crash barrels
+  // Build diverging Left & Right Y-fork branches with SEAMLESS inner curbs, shoulders, guardrails & landscaped median!
+  const innerCurbStartOffset = 11; // localS = 1804 (right behind impact barrels where inner clearance > 1.25m)
+  const innerRailStartOffset = 18; // localS = 1832 (where inner median opens > 4.65m per branch -> full curb + shoulder + guardrail!)
   if (!stageData.isFinal && stageData.leftBranch && stageData.rightBranch) {
     addRoadAndCurbs(stageData.leftBranch, () => BASE_HALF_W, true, 1);
     addRoadAndCurbs(stageData.rightBranch, () => BASE_HALF_W, true, -1);
 
-    // Watertight chevron gore wedge filling inner triangle between branches
-    const wedgeNodes = stageData.nodes.slice(splitIdx);
+    // Add seamless inner curbs & tapered inner shoulders on BOTH branches from localS = 1804 -> 2000
+    // so the branch highway flows unbroken into Stage N+1's curbs, shoulders & guardrails!
+    const curbW = 1.25;
+    for (const [bNodes, innerSign] of [[stageData.leftBranch, 1], [stageData.rightBranch, -1]]) {
+      const innerCurbNodes = bNodes.slice(innerCurbStartOffset);
+      const innerCurbGeo = buildRibbonGeo(
+        THREE,
+        innerCurbNodes,
+        () => (innerSign < 0 ? [-(BASE_HALF_W + curbW), -BASE_HALF_W] : [BASE_HALF_W, BASE_HALF_W + curbW]),
+        0.09,
+        () => [0, 1],
+        8.0
+      );
+      const innerCurbMesh = new THREE.Mesh(innerCurbGeo, curbMat);
+      innerCurbMesh.receiveShadow = true;
+      group.add(innerCurbMesh);
+
+      const innerShGeo = buildRibbonGeo(
+        THREE,
+        innerCurbNodes,
+        (nd) => {
+          const avail = Math.max(0.25, Math.abs(nd.branchCenterOffset || 0) - BASE_HALF_W - curbW);
+          const w = Math.min(3.4, avail);
+          return innerSign < 0
+            ? [-(BASE_HALF_W + curbW + w), -(BASE_HALF_W + curbW)]
+            : [BASE_HALF_W + curbW, BASE_HALF_W + curbW + w];
+        },
+        0.02,
+        () => [0, 1],
+        12.0,
+        0,
+        null,
+        true,
+        shoulderColorFn
+      );
+      const innerShMesh = new THREE.Mesh(innerShGeo, shMat);
+      innerShMesh.receiveShadow = true;
+      group.add(innerShMesh);
+    }
+
+    // Crisp chevron gore triangle ONLY at the split nose (localS = 1760..1832) behind the crash barrels
+    const goreNodes = stageData.nodes.slice(splitIdx, splitIdx + innerRailStartOffset + 1);
     const goreGeo = buildRibbonGeo(
       THREE,
-      wedgeNodes,
+      goreNodes,
       (nd) => {
         const t = (nd.localS - FORK_SPLIT_START) / (STAGE_LEN - FORK_SPLIT_START);
         const { center } = forkOffsetAndAngle(t, 'right');
@@ -777,6 +862,34 @@ export function buildStageGroup(THREE, stageData, textures) {
     goreMesh.receiveShadow = true;
     group.add(goreMesh);
 
+    // Natural landscaped center median island (localS = 1832..2000) seamlessly joining Stage N+1's blended ground!
+    const medianNodes = stageData.nodes.slice(splitIdx + innerRailStartOffset);
+    const medianGeo = buildRibbonGeo(
+      THREE,
+      medianNodes,
+      (nd) => {
+        const t = (nd.localS - FORK_SPLIT_START) / (STAGE_LEN - FORK_SPLIT_START);
+        const { center } = forkOffsetAndAngle(t, 'right');
+        const inner = Math.max(0.15, center - BASE_HALF_W - 4.45);
+        return [-inner, inner];
+      },
+      0.005,
+      (nd) => {
+        const t = (nd.localS - FORK_SPLIT_START) / (STAGE_LEN - FORK_SPLIT_START);
+        const { center } = forkOffsetAndAngle(t, 'right');
+        const w = Math.max(0.15, center - BASE_HALF_W - 4.45);
+        return [-w / 24, w / 24];
+      },
+      24.0,
+      0,
+      null,
+      true,
+      groundColorFn
+    );
+    const medianMesh = new THREE.Mesh(medianGeo, hillMat);
+    medianMesh.receiveShadow = true;
+    group.add(medianMesh);
+
     // Yellow/black impact barrels guarding the split nose
     const noseNode = stageData.nodes[Math.round((FORK_SPLIT_START + 36) / STEP)];
     if (noseNode) {
@@ -787,21 +900,27 @@ export function buildStageGroup(THREE, stageData, textures) {
     }
   }
 
-  // Smooth stage-boundary hill ramp: stays flat for first 120m past checkpoint then rises gently over 340m
-  // so stage transitions have ZERO vertical cliff walls or shark-fin silhouettes!
+  // Smooth stage-boundary hill ramp: stays flat near checkpoint then rises gently over 340m
   const boundaryHillScale = (nd) => {
-    const startRamp = stageData.stageIndex > 0 ? smoothstep((nd.localS - 120) / 340) : 1.0;
+    const startRamp = stageData.stageIndex > 0 ? smoothstep((nd.localS - 100) / 340) : 1.0;
     const endRamp = !stageData.isFinal ? smoothstep((STAGE_LEN - nd.localS) / 320) : 1.0;
     return startRamp * endRamp;
   };
 
-  // Sculpted watertight multi-strip terrain ribbons starting flush under shoulder outer edge (hw + 4.45m)
+  // Sculpted watertight rounded-ridge terrain ribbons (bell curve returning to y=0 at outer edge -> ZERO open cliff rims or waves!)
   const innerSide = stageData.entryFromSide === 'left' ? 1 : stageData.entryFromSide === 'right' ? -1 : 0;
   const addTerrain = (nodes, side, isBranchOuter = false) => {
     const isBeachRight = side > 0 && biome.coastal;
     const mat = isBeachRight ? sandMat : hillMat;
-    // Keep outer terrain <= 105m (< minimum turn radius 122m at max curvature 0.0082) so inner-curve hills NEVER fold into vertical shark-fin spikes!
-    const stops = isBeachRight ? [4.45, 16, 52] : [4.45, 10, 32, 68, 105];
+    // Rounded mountain ridge bell curve: rises smoothly to crest at ~56m then slopes back down to ground at 112m!
+    const stops = isBeachRight ? [4.45, 16, 52] : [4.45, 10, 28, 56, 86, 118];
+    const blendFromCoastalRight =
+      stageData.stageIndex > 0 &&
+      side > 0 &&
+      !biome.coastal &&
+      Boolean(stageData.prevBiome?.coastal) &&
+      stageData.entryFromSide === 'right';
+    const prevSeaY = stageData.prevSeaLevel ?? -2.4;
 
     for (let st = 0; st < stops.length - 1; st++) {
       const oA = stops[st];
@@ -827,11 +946,24 @@ export function buildStageGroup(THREE, stageData, textures) {
             const targetWorldY = stageData.seaLevel - 1.4;
             return (targetWorldY - nd.y) * Math.pow(frac, 0.85);
           }
-          const wave = 0.55 + 0.45 * Math.sin(nd.s * 0.014 + (side < 0 ? 0 : 2.1));
-          return Math.min(58, Math.max(0, Math.pow(distOut / 92, 1.18) * 32 * biome.hillAmp * wave * bRamp));
+          // Natural rounded ridge profile returning smoothly to y=0 at distOut=112m (never forms open-backface wave/shark-fin!)
+          const u = clamp(distOut / 112, 0, 1);
+          const ridge = Math.pow(Math.sin(u * Math.PI), 1.15);
+          const wave = 0.60 + 0.40 * Math.sin(nd.s * 0.013 + (side < 0 ? 0 : 2.1));
+          let h = Math.min(44, Math.max(0, ridge * 28 * biome.hillAmp * wave * bRamp));
+
+          // When continuing from coastal outer beach (e.g. Riviera -> Neon), smoothly lift seafloor slope up to inland level!
+          if (blendFromCoastalRight && nd.localS < 240) {
+            const coastFade = 1 - smoothstep(nd.localS / 240);
+            const beachFrac = clamp(distOut / (52 - 4.45), 0, 1);
+            const coastalDrop = ((prevSeaY - 1.4) - nd.y) * Math.pow(beachFrac, 0.85);
+            h = lerp(h, coastalDrop, coastFade);
+          }
+          return h;
         },
         null,
-        true
+        true,
+        isBeachRight ? null : groundColorFn
       );
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
@@ -846,7 +978,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     addTerrain(stageData.rightBranch, 1, true);
   }
 
-  // Continuous solid 3D metallic W-beam guardrails along outer highway shoulder
+  // Continuous solid 3D metallic W-beam guardrails along outer & inner highway shoulders
   const addGuardrail = (nodes, side, isBranchOuter = false, targetGroup = group) => {
     const railGeo = buildRibbonGeo(
       THREE,
@@ -916,16 +1048,19 @@ export function buildStageGroup(THREE, stageData, textures) {
   if (!stageData.isFinal && stageData.leftBranch && stageData.rightBranch) {
     addGuardrail(stageData.leftBranch, -1, true);
     addGuardrail(stageData.rightBranch, 1, true);
+    // Seamless inner guardrails starting cleanly at localS = 1832 -> 2000 into Stage N+1's guardrail!
+    addGuardrail(stageData.leftBranch.slice(innerRailStartOffset), 1, true);
+    addGuardrail(stageData.rightBranch.slice(innerRailStartOffset), -1, true);
 
-    // Lightweight 120m continuation road stubs past BOTH fork checkpoints so neither road ever ends in void
-    // before commit (and the unchosen road remains clean after commit without mounting the unchosen stage's hills!)
+    // Compact 48m continuation road stubs past BOTH checkpoints before commit
+    // (exits camera FOV naturally before you reach the checkpoint so unchosen stub never cuts across Stage 2 grass!)
     const buildForkStub = (branchArr, side) => {
       const stubGroup = new THREE.Group();
       const end = branchArr[branchArr.length - 1];
       const fx = Math.sin(end.yaw);
       const fz = -Math.cos(end.yaw);
       const stubNodes = [];
-      const steps = 30; // 120m
+      const steps = 12; // 48m
       for (let i = 0; i <= steps; i++) {
         stubNodes.push({
           x: end.x + fx * i * STEP,
@@ -954,7 +1089,8 @@ export function buildStageGroup(THREE, stageData, textures) {
         );
         stubGroup.add(new THREE.Mesh(cGeo, curbMat));
       }
-      addGuardrail(stubNodes, side === 'left' ? -1 : 1, true, stubGroup);
+      addGuardrail(stubNodes, -1, true, stubGroup);
+      addGuardrail(stubNodes, 1, true, stubGroup);
       group.add(stubGroup);
       return stubGroup;
     };
@@ -967,8 +1103,8 @@ export function buildStageGroup(THREE, stageData, textures) {
 
   // Place roadside scenery, billboards, chevrons, lamps, umbrellas, sailboats & lighthouse
   const placeOn = (nd, sideOffset, obj, extraY = 0, yawAdd = 0) => {
-    // Keep wide props out of the unchosen 120m fork stub corridor at stage entry
-    if (innerSide !== 0 && nd.localS < 140 && sideOffset * innerSide > 20) {
+    // Keep wide props out of the unchosen 48m fork stub corridor right at stage entry
+    if (innerSide !== 0 && nd.localS < 72 && sideOffset * innerSide > 20) {
       disposeObjectTree(THREE, obj);
       return;
     }
