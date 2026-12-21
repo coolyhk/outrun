@@ -1185,6 +1185,894 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     return tex;
   };
 
+  // --- Daikoku PA Procedural Textures ---
+  const buildDaikokuApronTexture = () => {
+    const W = 512;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+
+    // Weathered dark-gray parking-lot asphalt base
+    ctx.fillStyle = '#252930';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 420; i++) {
+      const gx = (i * 73) % W;
+      const gy = (i * 137) % H;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(gx, gy, 3 + (i % 6), 3 + (i % 6));
+    }
+
+    // Subtle dark tire skid / rubber tracks down the center driving aisle
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.34)';
+    ctx.fillRect(W * 0.43, 0, 18, H);
+    ctx.fillRect(W * 0.54, 0, 18, H);
+    ctx.fillStyle = 'rgba(12, 14, 18, 0.18)';
+    ctx.fillRect(W * 0.40, 0, 102, H);
+
+    // Crisp painted white parking stall bay lines along both sides of the aisle
+    ctx.fillStyle = 'rgba(236, 240, 244, 0.86)';
+    // Inner aisle boundary lines
+    ctx.fillRect(W * 0.34, 0, 6, H);
+    ctx.fillRect(W * 0.65, 0, 6, H);
+    // Perpendicular parking stall dividers (every 64px)
+    for (let y = 0; y < H; y += 64) {
+      ctx.fillRect(16, y, W * 0.34 - 16, 6);
+      ctx.fillRect(W * 0.65, y, W - W * 0.65 - 16, 6);
+    }
+
+    return finalizeTexture(THREE, canvas, { repeatX: 2, repeatY: 6, anisotropy: aniso });
+  };
+
+  const buildSteelTrussTexture = () => {
+    const W = 256;
+    const H = 128;
+    const { canvas, ctx } = makeCanvas(W, H);
+    ctx.clearRect(0, 0, W, H);
+
+    // Top & bottom dark-metallic steel chords
+    ctx.fillStyle = '#3c4552';
+    ctx.fillRect(0, 0, W, 14);
+    ctx.fillRect(0, H - 14, W, 14);
+    ctx.fillStyle = '#626f82';
+    ctx.fillRect(0, 2, W, 3);
+    ctx.fillRect(0, H - 12, W, 3);
+
+    // Diagonal X-bracing & vertical struts
+    ctx.strokeStyle = '#475262';
+    ctx.lineWidth = 9;
+    const bay = 64;
+    for (let x = 0; x < W; x += bay) {
+      ctx.beginPath();
+      ctx.moveTo(x + 4, 10);
+      ctx.lineTo(x + 4, H - 10);
+      ctx.moveTo(x + 4, 12);
+      ctx.lineTo(x + bay - 4, H - 12);
+      ctx.moveTo(x + bay - 4, 12);
+      ctx.lineTo(x + 4, H - 12);
+      ctx.stroke();
+    }
+
+    return finalizeTexture(THREE, canvas, { repeatX: 6, repeatY: 1, anisotropy: aniso });
+  };
+
+  let daikokuSignTex = null;
+  const makeDaikokuSignTexture = () => {
+    if (daikokuSignTex) return daikokuSignTex;
+    const W = 1024;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    // Classic green Japanese Expressway sign panel
+    ctx.fillStyle = '#006e3a';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#002c18';
+    ectx.fillRect(0, 0, W, H);
+
+    const drawBorder = (c, col) => {
+      c.strokeStyle = col;
+      c.lineWidth = 10;
+      c.strokeRect(14, 14, W - 28, H - 28);
+    };
+    drawBorder(ctx, '#f6fff8');
+    drawBorder(ectx, '#d6ffe6');
+
+    // Classic blue 'P' Parking Area badge icon on left
+    const drawParkingBadge = (c, bg, ring, fg) => {
+      c.fillStyle = bg;
+      c.beginPath();
+      c.roundRect(42, 52, 152, 152, 22);
+      c.fill();
+      c.strokeStyle = ring;
+      c.lineWidth = 7;
+      c.stroke();
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 108px "Arial Black", system-ui, sans-serif';
+      c.fillText('P', 118, 132);
+    };
+    drawParkingBadge(ctx, '#0d62c9', '#ffffff', '#ffffff');
+    drawParkingBadge(ectx, '#1478ee', '#d8f0ff', '#ffffff');
+
+    // Cleanly padded Japanese + English lettering with maxWidth guard
+    const maxTextW = W - 230 - 52; // 742px safe inside right green border
+    const drawText = (c, jpCol, enCol) => {
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = jpCol;
+      c.font = '900 72px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
+      c.fillText('大黒PA', 230, 100, maxTextW);
+      c.fillStyle = enCol;
+      c.font = '800 42px system-ui, sans-serif';
+      c.fillText('DAIKOKU PARKING AREA', 232, 182, maxTextW);
+    };
+    drawText(ctx, '#ffffff', '#e4ffea');
+    drawText(ectx, '#ffffff', '#c8ffdc');
+
+    const tex = finalizeTexture(THREE, canvas, { anisotropy: aniso });
+    const emTex = finalizeTexture(THREE, em.canvas, { anisotropy: aniso });
+    tex.userData.emissiveMap = emTex;
+    daikokuSignTex = tex;
+    return tex;
+  };
+
+  const daikokuApron = buildDaikokuApronTexture();
+  const steelTruss = buildSteelTrussTexture();
+
+  // --- Tokyo Tower (Shiba Park) & Shibuya Crossing Procedural Textures ---
+  const registerShared = (tex) => {
+    sharedTextures.push(tex);
+    return tex;
+  };
+
+  const makeExpresswaySign = (cache, key, badgeText, badgeBg, badgeFg, jpText, enText, badgeRadius = 22) => {
+    if (cache.has(key)) return cache.get(key);
+    const W = 1024;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    ctx.fillStyle = '#006e3a';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#002e1a';
+    ectx.fillRect(0, 0, W, H);
+
+    const drawBorder = (c, col) => {
+      c.strokeStyle = col;
+      c.lineWidth = 10;
+      c.strokeRect(14, 14, W - 28, H - 28);
+    };
+    drawBorder(ctx, '#f6fff8');
+    drawBorder(ectx, '#d6ffe6');
+
+    const drawBadge = (c, bg, fg) => {
+      c.fillStyle = bg;
+      c.beginPath();
+      c.roundRect(42, 54, 152, 148, badgeRadius);
+      c.fill();
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = `900 ${badgeText.length > 2 ? 58 : 74}px "Arial Black", system-ui, sans-serif`;
+      c.fillText(badgeText, 118, 130, 134);
+    };
+    drawBadge(ctx, badgeBg, badgeFg);
+    drawBadge(ectx, '#d8ffe8', '#00381e');
+
+    // Generous right padding + maxWidth clamp so trailing glyphs never clip
+    const textX = 226;
+    const maxTextW = W - textX - 54;
+    const drawText = (c, jpCol, enCol) => {
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = jpCol;
+      c.font = '900 58px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
+      c.fillText(jpText, textX, 102, maxTextW);
+      c.fillStyle = enCol;
+      c.font = '800 38px system-ui, sans-serif';
+      c.fillText(enText, textX + 2, 182, maxTextW);
+    };
+    drawText(ctx, '#ffffff', '#e4ffea');
+    drawText(ectx, '#ffffff', '#c8ffdc');
+
+    const tex = registerShared(finalizeTexture(THREE, canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+    const emTex = registerShared(finalizeTexture(THREE, em.canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+    tex.userData.emissiveMap = emTex;
+    cache.set(key, tex);
+    return tex;
+  };
+
+  const tokyoSpecialSignCache = new Map();
+  const makeTokyoTowerSignTexture = () => makeExpresswaySign(
+    tokyoSpecialSignCache,
+    'tokyo_tower',
+    'C1',
+    '#ffffff',
+    '#006e3a',
+    '芝公園・東京タワー',
+    'TOKYO TOWER'
+  );
+  const makeShibuyaSignTexture = () => makeExpresswaySign(
+    tokyoSpecialSignCache,
+    'shibuya',
+    '3号',
+    '#ffffff',
+    '#006e3a',
+    '渋谷・スクランブル',
+    'SHIBUYA CROSSING'
+  );
+
+  const buildChevronBarrierTexture = (dir = -1) => {
+    const W = 512;
+    const H = 128;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    // Deep crimson background with bold alternating reflective white arrows (<<< or >>>)
+    const drawChevrons = (c, bg, fg, rim) => {
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = rim;
+      c.fillRect(0, 0, W, 10);
+      c.fillRect(0, H - 10, W, 10);
+
+      const step = 128;
+      const arrowW = 62;
+      const tipShift = dir < 0 ? -36 : 36;
+      c.fillStyle = fg;
+      for (let x = -step; x < W + step; x += step) {
+        c.beginPath();
+        c.moveTo(x, 12);
+        c.lineTo(x + arrowW, 12);
+        c.lineTo(x + arrowW + tipShift, H * 0.5);
+        c.lineTo(x + arrowW, H - 12);
+        c.lineTo(x, H - 12);
+        c.lineTo(x + tipShift, H * 0.5);
+        c.closePath();
+        c.fill();
+      }
+    };
+
+    drawChevrons(ctx, '#c91b22', '#f7f9fc', '#8c1016');
+    drawChevrons(ectx, '#4f090c', '#eef6ff', '#2a0406');
+
+    const map = registerShared(finalizeTexture(THREE, canvas, { repeat: true, rx: 2, ry: 1, anisotropy: aniso, srgb: true, shared: true }));
+    const emMap = registerShared(finalizeTexture(THREE, em.canvas, { repeat: true, rx: 2, ry: 1, anisotropy: aniso, srgb: true, shared: true }));
+    map.userData.emissiveMap = emMap;
+    return map;
+  };
+
+  const buildTokyoTowerLatticeTextures = () => {
+    const W = 256;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+    ctx.clearRect(0, 0, W, H);
+    ectx.clearRect(0, 0, W, H);
+
+    // Alternating international orange-amber & golden-white illuminated lattice bays
+    const bays = 8;
+    const bayH = H / bays;
+    for (let i = 0; i < bays; i++) {
+      const y0 = i * bayH;
+      const y1 = y0 + bayH;
+      const isWhiteBand = i % 2 === 1;
+      const strokeMain = isWhiteBand ? '#fff0d4' : '#ff551e';
+      const strokeEm = isWhiteBand ? '#ffd996' : '#ff7b24';
+      const strokeCross = isWhiteBand ? '#ffd28e' : '#ff8c33';
+
+      // Outer structural horizontal chords
+      ctx.fillStyle = strokeMain;
+      ctx.fillRect(0, y0, W, 10);
+      ctx.fillRect(0, y1 - 8, W, 8);
+      ectx.fillStyle = strokeEm;
+      ectx.fillRect(0, y0, W, 10);
+      ectx.fillRect(0, y1 - 8, W, 8);
+
+      // Dense crisscross steel X-bracing (2 columns across each face)
+      const cols = 2;
+      const colW = W / cols;
+      for (let col = 0; col < cols; col++) {
+        const x0 = col * colW;
+        const x1 = x0 + colW;
+        for (const [c, colHex, lw] of [[ctx, strokeCross, 11], [ectx, strokeEm, 9]]) {
+          c.strokeStyle = colHex;
+          c.lineWidth = lw;
+          c.beginPath();
+          c.moveTo(x0, y0 + 2);
+          c.lineTo(x1, y1 - 2);
+          c.moveTo(x1, y0 + 2);
+          c.lineTo(x0, y1 - 2);
+          // Secondary mid-strut
+          c.moveTo(x0, (y0 + y1) * 0.5);
+          c.lineTo(x1, (y0 + y1) * 0.5);
+          c.stroke();
+        }
+      }
+
+      // Vertical edge girders
+      for (const vx of [0, W * 0.5 - 5, W - 10]) {
+        ctx.fillStyle = strokeMain;
+        ctx.fillRect(vx, y0, 10, bayH);
+        ectx.fillStyle = strokeEm;
+        ectx.fillRect(vx, y0, 10, bayH);
+      }
+
+      // Warm golden-amber uplight nodes at chord joints
+      for (const nx of [8, W * 0.5, W - 8]) {
+        const g = ectx.createRadialGradient(nx, y0 + 5, 1, nx, y0 + 5, 22);
+        g.addColorStop(0, '#fff7dc');
+        g.addColorStop(0.5, 'rgba(255, 165, 62, 0.72)');
+        g.addColorStop(1, 'rgba(255, 120, 20, 0)');
+        ectx.fillStyle = g;
+        ectx.fillRect(nx - 22, y0 - 17, 44, 44);
+      }
+    }
+
+    return {
+      map: registerShared(finalizeTexture(THREE, canvas, { repeat: true, rx: 1, ry: 2, anisotropy: aniso, srgb: true, shared: true })),
+      emissiveMap: registerShared(finalizeTexture(THREE, em.canvas, { repeat: true, rx: 1, ry: 2, anisotropy: aniso, srgb: true, shared: true })),
+    };
+  };
+
+  const shibuyaBillboardCache = new Map();
+  const makeShibuyaBillboardTexture = (variant = 0) => {
+    const idx = ((variant % 4) + 4) % 4;
+    if (shibuyaBillboardCache.has(idx)) return shibuyaBillboardCache.get(idx);
+
+    const W = 512;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    const themes = [
+      { bg1: '#0a1438', bg2: '#2d0b4e', a1: '#00f0ff', a2: '#ff32b8', jp: 'サイバー音 86', en: 'NEON PULSE FM' },
+      { bg1: '#2a0924', bg2: '#ff512f', a1: '#ffe14d', a2: '#ff3f7f', jp: 'ドライヴ・ポップ', en: 'SUNSET SODA!' },
+      { bg1: '#140c36', bg2: '#421678', a1: '#c66bff', a2: '#55f5ff', jp: '東京モード', en: 'STYLE SHIBUYA' },
+      { bg1: '#061f29', bg2: '#0f4d4f', a1: '#7dff4c', a2: '#00e1ff', jp: '高速渋谷', en: 'TURBO ARCADE' },
+    ];
+    const t = themes[idx];
+
+    for (const [c, isEm] of [[ctx, false], [ectx, true]]) {
+      const grad = c.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, t.bg1);
+      grad.addColorStop(1, t.bg2);
+      c.fillStyle = grad;
+      c.fillRect(0, 0, W, H);
+
+      // Stylized geometric video-screen artwork per variant
+      c.save();
+      if (idx === 0) {
+        // Equalizer bars & glowing horizon rings
+        for (let b = 0; b < 16; b++) {
+          const bh = 38 + Math.abs(Math.sin(b * 0.72 + 0.5)) * 135;
+          c.fillStyle = b % 2 === 0 ? t.a1 : t.a2;
+          c.globalAlpha = isEm ? 0.85 : 0.72;
+          c.fillRect(24 + b * 29, H - 18 - bh, 18, bh);
+        }
+        c.globalAlpha = 0.45;
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.arc(W * 0.82, H * 0.34, 48, 0, Math.PI * 2);
+        c.stroke();
+      } else if (idx === 1) {
+        // Retro segmented sun disc & fizzy bubbles
+        c.fillStyle = t.a1;
+        c.globalAlpha = 0.9;
+        c.beginPath();
+        c.arc(W * 0.78, H * 0.48, 74, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = t.bg2;
+        for (let s = 0; s < 5; s++) c.fillRect(W * 0.62, H * 0.44 + s * 16, 170, 5 + s);
+        c.fillStyle = '#ffffff';
+        c.globalAlpha = 0.55;
+        for (const [bx, by, br] of [[68, 52, 16], [108, 198, 22], [320, 44, 12], [290, 210, 18]]) {
+          c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill();
+        }
+      } else if (idx === 2) {
+        // Diagonal fashion ribbon blocks & circular badge
+        c.fillStyle = t.a1;
+        c.globalAlpha = 0.62;
+        c.beginPath();
+        c.moveTo(0, 180); c.lineTo(W, 44); c.lineTo(W, 126); c.lineTo(0, 256);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = t.a2;
+        c.lineWidth = 8;
+        c.globalAlpha = 0.9;
+        c.beginPath();
+        c.arc(W * 0.8, H * 0.5, 62, 0, Math.PI * 2);
+        c.stroke();
+      } else {
+        // Retro arcade perspective grid & speed chevrons
+        c.strokeStyle = t.a1;
+        c.lineWidth = 3;
+        c.globalAlpha = 0.55;
+        for (let gx = 0; gx <= W; gx += 48) {
+          c.beginPath(); c.moveTo(gx, H); c.lineTo(W * 0.5 + (gx - W * 0.5) * 0.4, 118); c.stroke();
+        }
+        for (let gy = 128; gy < H; gy += 28) {
+          c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke();
+        }
+        c.fillStyle = t.a2;
+        c.globalAlpha = 0.85;
+        c.beginPath();
+        c.moveTo(390, 44); c.lineTo(440, 44); c.lineTo(476, 102); c.lineTo(440, 160); c.lineTo(390, 160); c.lineTo(426, 102);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+
+      // Side vertical katakana signage strip
+      c.fillStyle = t.a1;
+      c.fillRect(10, 12, 16, H - 24);
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 7;
+      c.strokeRect(4, 4, W - 8, H - 8);
+
+      // Headline text with safe maxWidth
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = '#090b16';
+      c.globalAlpha = 0.45;
+      c.fillRect(36, 48, 344, 148);
+      c.globalAlpha = 1;
+
+      c.fillStyle = '#ffffff';
+      c.font = '900 54px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
+      c.fillText(t.jp, 48, 98, 322);
+      c.fillStyle = t.a1;
+      c.font = '900 34px "Arial Black", system-ui, sans-serif';
+      c.fillText(t.en, 48, 158, 322);
+
+      // Bottom broadcast LED ticker bar
+      c.fillStyle = t.a2;
+      c.fillRect(36, 206, W - 72, 24);
+      c.fillStyle = '#ffffff';
+      c.font = '800 16px system-ui, sans-serif';
+      c.fillText('SHIBUYA LIVE  ///  NOW ON AIR  ///  24H', 48, 219, W - 96);
+    }
+
+    const tex = registerShared(finalizeTexture(THREE, canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+    const emTex = registerShared(finalizeTexture(THREE, em.canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+    tex.userData.emissiveMap = emTex;
+    shibuyaBillboardCache.set(idx, tex);
+    return tex;
+  };
+
+  const buildShibuyaStorefrontTextures = () => {
+    const W = 512;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+    const rng = makeRng(8609);
+
+    ctx.fillStyle = '#181c2b';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#03050a';
+    ectx.fillRect(0, 0, W, H);
+
+    // Upper commercial stories (y = 0..370): lit office/retail windows + stacked neon signs
+    for (let row = 0; row < 6; row++) {
+      const y = 14 + row * 58;
+      for (let col = 0; col < 6; col++) {
+        const x = 14 + col * 82;
+        const lit = rng() > 0.25;
+        const palette = ['#ffe4a8', '#8cecff', '#ff92d8', '#ffffff', '#ffd06b'];
+        const colHex = palette[Math.floor(rng() * palette.length)];
+        ctx.fillStyle = lit ? colHex : '#202638';
+        ctx.fillRect(x, y, 66, 38);
+        if (lit) {
+          ectx.fillStyle = colHex;
+          ectx.globalAlpha = 0.65 + rng() * 0.3;
+          ectx.fillRect(x, y, 66, 38);
+          ectx.globalAlpha = 1;
+        }
+      }
+      // Horizontal glowing facade signage strip between floors
+      if (row === 2 || row === 4) {
+        const bandCol = row === 2 ? '#ff2eb0' : '#00e6ff';
+        ctx.fillStyle = bandCol;
+        ctx.fillRect(0, y + 44, W, 11);
+        ectx.fillStyle = bandCol;
+        ectx.fillRect(0, y + 44, W, 11);
+      }
+    }
+
+    // Warm golden ground-floor storefront / arcade glazing (y = 376..504)
+    ctx.fillStyle = '#2d1c12';
+    ctx.fillRect(0, 368, W, 144);
+    for (let s = 0; s < 4; s++) {
+      const sx = 12 + s * 126;
+      const g1 = ctx.createLinearGradient(sx, 388, sx, 496);
+      g1.addColorStop(0, '#fff2c2');
+      g1.addColorStop(1, '#ff9d3b');
+      ctx.fillStyle = g1;
+      ctx.fillRect(sx, 388, 106, 108);
+      ectx.fillStyle = g1;
+      ectx.fillRect(sx, 388, 106, 108);
+
+      // Mullion crossbars
+      ctx.fillStyle = '#1b1d28';
+      ctx.fillRect(sx + 50, 388, 6, 108);
+      ctx.fillRect(sx, 438, 106, 6);
+      ectx.fillStyle = '#08090e';
+      ectx.fillRect(sx + 50, 388, 6, 108);
+      ectx.fillRect(sx, 438, 106, 6);
+    }
+
+    return {
+      map: registerShared(finalizeTexture(THREE, canvas, { repeat: true, rx: 1, ry: 1, anisotropy: aniso, srgb: true, shared: true })),
+      emissiveMap: registerShared(finalizeTexture(THREE, em.canvas, { repeat: true, rx: 1, ry: 1, anisotropy: aniso, srgb: true, shared: true })),
+    };
+  };
+
+  const buildShibuya109CrownTextures = () => {
+    const W = 512;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    // Sleek silver-gray vertical cylindrical facade
+    const bodyGrad = ctx.createLinearGradient(0, 0, W, 0);
+    bodyGrad.addColorStop(0, '#6a7284');
+    bodyGrad.addColorStop(0.5, '#adb6c8');
+    bodyGrad.addColorStop(1, '#6a7284');
+    ctx.fillStyle = bodyGrad;
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#090b16';
+    ectx.fillRect(0, 0, W, H);
+
+    // Fine vertical metallic ribs & slim lit slot windows
+    for (let x = 0; x < W; x += 24) {
+      ctx.fillStyle = 'rgba(20, 26, 40, 0.35)';
+      ctx.fillRect(x, 128, 4, H - 128);
+      if ((x / 24) % 3 === 1) {
+        ctx.fillStyle = '#c8f2ff';
+        ctx.fillRect(x + 8, 152, 8, 286);
+        ectx.fillStyle = '#6fe5ff';
+        ectx.globalAlpha = 0.55;
+        ectx.fillRect(x + 8, 152, 8, 286);
+        ectx.globalAlpha = 1;
+      }
+    }
+
+    // Glowing magenta / purple landmark crown band at top
+    const drawCrown = (c) => {
+      const cGrad = c.createLinearGradient(0, 0, 0, 126);
+      cGrad.addColorStop(0, '#4e1278');
+      cGrad.addColorStop(0.5, '#cf20b8');
+      cGrad.addColorStop(1, '#6e1699');
+      c.fillStyle = cGrad;
+      c.fillRect(0, 0, W, 126);
+      c.fillStyle = '#ff9ef0';
+      c.fillRect(0, 8, W, 7);
+      c.fillRect(0, 114, W, 7);
+
+      // Bold stylized geometric "109" inspired emblem repeated smoothly around cylinder
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 72px "Arial Black", system-ui, sans-serif';
+      c.fillText('109', W * 0.25, 66);
+      c.fillText('109', W * 0.75, 66);
+    };
+    drawCrown(ctx);
+    drawCrown(ectx);
+
+    return {
+      map: registerShared(finalizeTexture(THREE, canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true })),
+      emissiveMap: registerShared(finalizeTexture(THREE, em.canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true })),
+    };
+  };
+
+  const buildShibuyaCrosswalkTexture = () => {
+    const W = 512;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    ctx.clearRect(0, 0, W, H);
+
+    const rng = makeRng(4410);
+    const weatheredFill = (x, y, w, h, alpha = 0.88) => {
+      ctx.fillStyle = `rgba(242, 246, 250, ${alpha})`;
+      ctx.fillRect(x, y, w, h);
+      // Subtle tire wear scuff cutouts
+      ctx.clearRect(x + w * 0.15, y + h * rng() * 0.7, w * 0.14, 3);
+      ctx.clearRect(x + w * 0.65, y + h * rng() * 0.7, w * 0.12, 2);
+    };
+
+    // Stop bars at top and bottom of intersection
+    weatheredFill(12, 18, W - 24, 14, 0.86);
+    weatheredFill(12, H - 32, W - 24, 14, 0.86);
+
+    // Parallel north/south zebra crossings near both ends
+    for (let x = 28; x < W - 28; x += 40) {
+      weatheredFill(x, 42, 22, 92, 0.88);
+      weatheredFill(x, H - 134, 22, 92, 0.88);
+    }
+
+    // Iconic diagonal scramble zebra crossings forming an X across the center
+    const drawDiagonalSet = (angle) => {
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.5);
+      ctx.rotate(angle);
+      for (let y = -180; y <= 180; y += 36) {
+        if (Math.abs(y) > 48 && Math.abs(y) < 160) continue; // keep sleek crisp X stripes
+        ctx.fillStyle = 'rgba(242, 246, 250, 0.84)';
+        ctx.fillRect(-190, y - 10, 380, 18);
+      }
+      ctx.restore();
+    };
+    drawDiagonalSet(Math.PI * 0.25);
+    drawDiagonalSet(-Math.PI * 0.25);
+
+    // Faint tire wear scuffs across diagonals
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 65; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.12 + rng() * 0.24})`;
+      ctx.fillRect(rng() * W, rng() * H, 4 + rng() * 14, 10 + rng() * 28);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    return registerShared(finalizeTexture(THREE, canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+  };
+
+  const chevronBarrierLeft = buildChevronBarrierTexture(-1);
+  const chevronBarrierRight = buildChevronBarrierTexture(1);
+  const tokyoTowerLatticePair = buildTokyoTowerLatticeTextures();
+  const shibuyaStorefrontPair = buildShibuyaStorefrontTextures();
+  const shibuya109CrownPair = buildShibuya109CrownTextures();
+  const shibuyaCrosswalk = buildShibuyaCrosswalkTexture();
+
+  // --- C1 Airport Route & Yokohama Factory (Night) Procedural Textures ---
+  const airportFactorySignCache = new Map();
+  const makeAirportSignTexture = () => {
+    if (airportFactorySignCache.has('airport')) return airportFactorySignCache.get('airport');
+    const W = 1024;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    ctx.fillStyle = '#006e3a';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#002e1a';
+    ectx.fillRect(0, 0, W, H);
+
+    const drawBorder = (c, col) => {
+      c.strokeStyle = col;
+      c.lineWidth = 10;
+      c.strokeRect(14, 14, W - 28, H - 28);
+    };
+    drawBorder(ctx, '#f6fff8');
+    drawBorder(ectx, '#d6ffe6');
+
+    // Left C1 badge with tiny white airplane icon tucked cleanly in upper corner
+    const drawBadge = (c, bg, fg, planeCol) => {
+      c.fillStyle = bg;
+      c.beginPath();
+      c.roundRect(42, 54, 152, 148, 22);
+      c.fill();
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 72px "Arial Black", system-ui, sans-serif';
+      c.fillText('C1', 118, 134, 134);
+
+      // Tiny crisp airplane silhouette icon next to text
+      c.save();
+      c.translate(W - 112, 128);
+      c.rotate(-0.35);
+      c.fillStyle = planeCol;
+      c.beginPath();
+      c.moveTo(46, 0);
+      c.lineTo(10, -8);
+      c.lineTo(-10, -44);
+      c.lineTo(-22, -44);
+      c.lineTo(-10, -8);
+      c.lineTo(-36, -6);
+      c.lineTo(-46, -20);
+      c.lineTo(-54, -20);
+      c.lineTo(-46, 0);
+      c.lineTo(-54, 20);
+      c.lineTo(-46, 20);
+      c.lineTo(-36, 6);
+      c.lineTo(-10, 8);
+      c.lineTo(-22, 44);
+      c.lineTo(-10, 44);
+      c.lineTo(10, 8);
+      c.closePath();
+      c.fill();
+      c.restore();
+    };
+    drawBadge(ctx, '#ffffff', '#006e3a', '#ffffff');
+    drawBadge(ectx, '#d8ffe8', '#00381e', '#eafff2');
+
+    // Clamped generously to avoid touching right airplane icon or border
+    const maxTextW = W - 226 - 196;
+    const drawText = (c, jpCol, enCol) => {
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = jpCol;
+      c.font = '900 62px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
+      c.fillText('羽田空港', 228, 100, maxTextW);
+      c.fillStyle = enCol;
+      c.font = '800 38px system-ui, sans-serif';
+      c.fillText('HANEDA AIRPORT', 230, 182, maxTextW);
+    };
+    drawText(ctx, '#ffffff', '#e4ffea');
+    drawText(ectx, '#ffffff', '#c8ffdc');
+
+    const tex = registerShared(finalizeTexture(THREE, canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+    const emTex = registerShared(finalizeTexture(THREE, em.canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+    tex.userData.emissiveMap = emTex;
+    airportFactorySignCache.set('airport', tex);
+    return tex;
+  };
+
+  const makeFactorySignTexture = () => makeExpresswaySign(
+    airportFactorySignCache,
+    'factory',
+    'K',
+    '#ffffff',
+    '#006e3a',
+    '横浜工場地帯',
+    'YOKOHAMA FACTORY'
+  );
+
+  const buildRefineryLatticeTextures = () => {
+    const W = 512;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+    const rng = makeRng(9124);
+
+    // Dark weathered industrial steel shell
+    ctx.fillStyle = '#1b222c';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#030508';
+    ectx.fillRect(0, 0, W, H);
+
+    // Vertical piping runs & structural scaffolding grid
+    for (let x = 0; x < W; x += 32) {
+      ctx.fillStyle = x % 64 === 0 ? '#2f3a4a' : '#242d3a';
+      ctx.fillRect(x, 0, x % 64 === 0 ? 7 : 4, H);
+    }
+    for (let y = 0; y < H; y += 64) {
+      ctx.fillStyle = '#384456';
+      ctx.fillRect(0, y, W, 8);
+      ctx.strokeStyle = '#2c3645';
+      ctx.lineWidth = 3;
+      for (let x = 0; x < W; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + 8);
+        ctx.lineTo(x + 64, y + 64);
+        ctx.moveTo(x + 64, y + 8);
+        ctx.lineTo(x, y + 64);
+        ctx.stroke();
+      }
+    }
+
+    // Tiered lighting: cool-white/ice-blue LED work lights (upper), emerald strips (mid), amber sodium (lower)
+    for (let tier = 0; tier < 8; tier++) {
+      const y = tier * 64 + 14;
+      const isLower = tier >= 6;
+      const isEmerald = tier === 4;
+      for (let x = 18; x < W; x += 64) {
+        if (rng() < 0.22) continue;
+        const col = isLower ? '#ffb347' : isEmerald ? '#26f09c' : (rng() > 0.35 ? '#dff6ff' : '#8fd8ff');
+        const lw = isEmerald ? 42 : 12;
+        const lh = isEmerald ? 8 : 10;
+        ctx.fillStyle = col;
+        ctx.fillRect(x, y, lw, lh);
+        ectx.fillStyle = col;
+        ectx.fillRect(x, y, lw, lh);
+
+        // Soft bloom dot on emissive map
+        const g = ectx.createRadialGradient(x + lw * 0.5, y + lh * 0.5, 1, x + lw * 0.5, y + lh * 0.5, isLower ? 26 : 18);
+        g.addColorStop(0, col);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ectx.fillStyle = g;
+        ectx.fillRect(x - 16, y - 16, lw + 32, lh + 32);
+      }
+    }
+
+    return {
+      map: registerShared(finalizeTexture(THREE, canvas, { repeat: true, rx: 1, ry: 2, anisotropy: aniso, srgb: true, shared: true })),
+      emissiveMap: registerShared(finalizeTexture(THREE, em.canvas, { repeat: true, rx: 1, ry: 2, anisotropy: aniso, srgb: true, shared: true })),
+    };
+  };
+
+  const buildSmokestackStripeTexture = () => {
+    const W = 256;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const rng = makeRng(7031);
+
+    const bands = 8;
+    const bh = H / bands;
+    for (let i = 0; i < bands; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#c92228' : '#eaeff4';
+      ctx.fillRect(0, i * bh, W, bh);
+      // Slight soot darkening near seams
+      ctx.fillStyle = 'rgba(20, 22, 26, 0.14)';
+      ctx.fillRect(0, i * bh, W, 6);
+    }
+    // Weathered vertical streaks
+    for (let i = 0; i < 95; i++) {
+      ctx.fillStyle = `rgba(18, 20, 24, ${0.06 + rng() * 0.12})`;
+      ctx.fillRect(rng() * W, rng() * H, 2 + rng() * 6, 18 + rng() * 75);
+    }
+    return registerShared(finalizeTexture(THREE, canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true }));
+  };
+
+  const buildAirportTerminalTextures = () => {
+    const W = 512;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    ctx.fillStyle = '#202a38';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#04070d';
+    ectx.fillRect(0, 0, W, H);
+
+    // Sleek horizontal midnight concourse glass bands (cool cyan-white interior glow)
+    const bands = [
+      { y: 36, h: 68, a: 0.78 },
+      { y: 128, h: 92, a: 0.92 },
+    ];
+    for (const b of bands) {
+      const grad = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
+      grad.addColorStop(0, '#c8f5ff');
+      grad.addColorStop(0.55, '#6cd4f5');
+      grad.addColorStop(1, '#2f7da3');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, b.y, W, b.h);
+
+      ectx.save();
+      ectx.globalAlpha = b.a;
+      ectx.fillStyle = grad;
+      ectx.fillRect(0, b.y, W, b.h);
+      ectx.restore();
+
+      // Dark architectural vertical steel mullions
+      for (let x = 0; x < W; x += 32) {
+        ctx.fillStyle = '#141c28';
+        ctx.fillRect(x, b.y, 5, b.h);
+        ectx.fillStyle = '#05080d';
+        ectx.fillRect(x, b.y, 5, b.h);
+      }
+    }
+
+    // Sleek roof fascia strip
+    ctx.fillStyle = '#3b4859';
+    ctx.fillRect(0, 0, W, 24);
+    ctx.fillStyle = '#9fe9ff';
+    ctx.fillRect(0, 22, W, 4);
+    ectx.fillStyle = '#7de2ff';
+    ectx.fillRect(0, 22, W, 4);
+
+    return {
+      map: registerShared(finalizeTexture(THREE, canvas, { repeat: true, rx: 2, ry: 1, anisotropy: aniso, srgb: true, shared: true })),
+      emissiveMap: registerShared(finalizeTexture(THREE, em.canvas, { repeat: true, rx: 2, ry: 1, anisotropy: aniso, srgb: true, shared: true })),
+    };
+  };
+
+  const refineryLatticePair = buildRefineryLatticeTextures();
+  const smokestackStripe = buildSmokestackStripeTexture();
+  const airportTerminalPair = buildAirportTerminalTextures();
+
   return {
     asphalt,
     asphaltRoughness,
@@ -1216,11 +2104,33 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     tokyoSkyscraper: tokyoSkyscraperPair.map,
     tokyoSkyscraperEmissive: tokyoSkyscraperPair.emissiveMap,
     shippingContainer,
+    daikokuApron,
+    steelTruss,
+    chevronBarrierLeft,
+    chevronBarrierRight,
+    tokyoTowerLattice: tokyoTowerLatticePair.map,
+    tokyoTowerLatticeEmissive: tokyoTowerLatticePair.emissiveMap,
+    shibuyaStorefront: shibuyaStorefrontPair.map,
+    shibuyaStorefrontEmissive: shibuyaStorefrontPair.emissiveMap,
+    shibuya109Crown: shibuya109CrownPair.map,
+    shibuya109CrownEmissive: shibuya109CrownPair.emissiveMap,
+    shibuyaCrosswalk,
+    refineryLattice: refineryLatticePair.map,
+    refineryLatticeEmissive: refineryLatticePair.emissiveMap,
+    smokestackStripe,
+    airportTerminal: airportTerminalPair.map,
+    airportTerminalEmissive: airportTerminalPair.emissiveMap,
     makePlateTexture,
     makeGantryBanner,
     makeForkSignTexture,
     makeBillboardTexture,
     makeJapaneseSignTexture,
+    makeDaikokuSignTexture,
+    makeTokyoTowerSignTexture,
+    makeShibuyaSignTexture,
+    makeShibuyaBillboardTexture,
+    makeAirportSignTexture,
+    makeFactorySignTexture,
     dispose() {
       sharedTextures.forEach((t) => t.dispose());
     },

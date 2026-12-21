@@ -2339,6 +2339,644 @@ export function getBiomePropTemplates(THREE, textures) {
         },
       ];
     })(),
+
+    // --- 22. Daikoku PA: Instanced 90s JDM Car Meet Fleet, Rest Building, Sodium Floodlights & Apron Slab ---
+    jdmMeetSupercar: (() => {
+      // Wide wedge mid-engine 90s JDM supercar silhouette (NSX-inspired)
+      const bodyParts = [
+        (() => { const b = new THREE.BoxGeometry(1.94, 0.50, 4.35); b.translate(0, 0.44, 0); return b; })(),
+        (() => { const n = new THREE.BoxGeometry(1.88, 0.24, 1.10); n.rotateX(0.16); n.translate(0, 0.56, -1.62); return n; })(),
+        (() => { const w = new THREE.BoxGeometry(1.88, 0.08, 0.24); w.translate(0, 0.80, 1.98); return w; })(),
+      ];
+      const glassParts = [
+        (() => { const c = new THREE.BoxGeometry(1.42, 0.40, 1.75); c.translate(0, 0.84, -0.10); return c; })(),
+      ];
+      const wheelParts = [];
+      for (const [wx, wz] of [[-0.94, -1.28], [0.94, -1.28], [-0.96, 1.24], [0.96, 1.24]]) {
+        const t = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 8);
+        t.rotateZ(Math.PI / 2);
+        t.translate(wx, 0.32, wz);
+        wheelParts.push(t);
+      }
+      const bodyGeo = mergeGeometries(THREE, bodyParts);
+      const glassGeo = mergeGeometries(THREE, glassParts);
+      const wheelGeo = mergeGeometries(THREE, wheelParts);
+      [...bodyParts, ...glassParts, ...wheelParts].forEach((g) => g.dispose());
+      return [
+        { geometry: bodyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.26, metalness: 0.48 })), castShadow: true, useInstanceColor: true },
+        { geometry: glassGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x0e1828, roughness: 0.12, metalness: 0.35 })) },
+        { geometry: wheelGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x191c22, roughness: 0.88 })) },
+      ];
+    })(),
+
+    jdmMeetCoupe: (() => {
+      // Classic 90s twin-turbo JDM coupe with rear wing (Skyline GT-R / Supra / RX-7 inspired)
+      const bodyParts = [
+        (() => { const b = new THREE.BoxGeometry(1.86, 0.58, 4.48); b.translate(0, 0.48, 0); return b; })(),
+        (() => { const r = new THREE.BoxGeometry(1.46, 0.08, 1.55); r.translate(0, 1.18, 0.08); return r; })(),
+        (() => { const u1 = new THREE.BoxGeometry(0.08, 0.30, 0.22); u1.translate(-0.76, 0.90, 2.00); return u1; })(),
+        (() => { const u2 = new THREE.BoxGeometry(0.08, 0.30, 0.22); u2.translate(0.76, 0.90, 2.00); return u2; })(),
+        (() => { const wing = new THREE.BoxGeometry(1.76, 0.07, 0.28); wing.translate(0, 1.05, 2.02); return wing; })(),
+      ];
+      const glassParts = [
+        (() => { const g = new THREE.BoxGeometry(1.44, 0.44, 1.85); g.translate(0, 0.96, 0.06); return g; })(),
+      ];
+      const wheelParts = [];
+      for (const [wx, wz] of [[-0.90, -1.32], [0.90, -1.32], [-0.90, 1.32], [0.90, 1.32]]) {
+        const t = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 8);
+        t.rotateZ(Math.PI / 2);
+        t.translate(wx, 0.32, wz);
+        wheelParts.push(t);
+      }
+      const bodyGeo = mergeGeometries(THREE, bodyParts);
+      const glassGeo = mergeGeometries(THREE, glassParts);
+      const wheelGeo = mergeGeometries(THREE, wheelParts);
+      [...bodyParts, ...glassParts, ...wheelParts].forEach((g) => g.dispose());
+      return [
+        { geometry: bodyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.45 })), castShadow: true, useInstanceColor: true },
+        { geometry: glassGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x0f1a2c, roughness: 0.14, metalness: 0.32 })) },
+        { geometry: wheelGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x191c22, roughness: 0.88 })) },
+      ];
+    })(),
+
+    daikokuRestBuilding: (() => {
+      // Low modern PA rest-area building with cantilevered canopy, glowing vending/window strip & -14 buried skirt
+      const mainParts = [
+        (() => { const s = new THREE.BoxGeometry(28.0, 14.0, 14.0); s.translate(0, -7.0, 0); return s; })(),
+        (() => { const b = new THREE.BoxGeometry(27.0, 5.4, 13.0); b.translate(0, 2.7, 0); return b; })(),
+        (() => { const roof = new THREE.BoxGeometry(31.0, 0.85, 16.5); roof.translate(0, 5.8, 0.6); return roof; })(),
+      ];
+      const bodyGeo = mergeGeometries(THREE, mainParts);
+      mainParts.forEach((g) => g.dispose());
+      const glowStripGeo = markShared(new THREE.BoxGeometry(24.6, 2.1, 13.3));
+      glowStripGeo.translate(0, 2.3, 0);
+      return [
+        { geometry: bodyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4454, roughness: 0.78, metalness: 0.16 })), castShadow: true, receiveShadow: true },
+        { geometry: glowStripGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffe2a8 })) },
+      ];
+    })(),
+
+    daikokuFloodlight: (() => {
+      // Tall parking-lot sodium floodlight pole with twin fixture heads & -14 buried footing
+      const mParts = [
+        (() => { const f = new THREE.CylinderGeometry(0.32, 0.42, 14.0, 7); f.translate(0, -7.0, 0); return f; })(),
+        (() => { const p = new THREE.CylinderGeometry(0.16, 0.28, 15.5, 8); p.translate(0, 7.75, 0); return p; })(),
+        (() => { const bar = new THREE.BoxGeometry(3.2, 0.35, 0.45); bar.translate(0, 15.6, 0); return bar; })(),
+      ];
+      const poleGeo = mergeGeometries(THREE, mParts);
+      mParts.forEach((g) => g.dispose());
+      const lampGeo = markShared(new THREE.BoxGeometry(2.8, 0.48, 0.58));
+      lampGeo.translate(0, 15.4, 0);
+      const h1 = new THREE.PlaneGeometry(7.8, 7.8); h1.translate(0, 15.4, 0);
+      const h2 = new THREE.PlaneGeometry(7.8, 7.8); h2.rotateY(Math.PI / 2); h2.translate(0, 15.4, 0);
+      const haloGeo = mergeGeometries(THREE, [h1, h2]);
+      h1.dispose(); h2.dispose();
+      return [
+        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x626c7c, metalness: 0.62, roughness: 0.40 })) },
+        { geometry: lampGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffd088 })) },
+        {
+          geometry: haloGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0xffa842,
+            map: textures.glow,
+            transparent: true,
+            opacity: 0.64,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })),
+        },
+      ];
+    })(),
+
+    daikokuApronSlab: (() => {
+      // Wide solid dark concrete parking apron slab with painted white parking bays & -14 buried skirt
+      const topGeo = markShared(new THREE.BoxGeometry(34.0, 0.32, 48.0));
+      topGeo.translate(0, -0.18, 0);
+      const skirtGeo = markShared(new THREE.BoxGeometry(34.0, 14.0, 48.0));
+      skirtGeo.translate(0, -7.34, 0);
+      return [
+        {
+          geometry: topGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: textures.daikokuApron || null,
+            roughness: 0.88,
+            metalness: 0.06,
+          })),
+          receiveShadow: true,
+        },
+        { geometry: skirtGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.94 })) },
+      ];
+    })(),
+
+    // --- 23. Tokyo Tower (Shiba Park): Chevron Curve Barriers, Acoustic Wall, Park Trees & Glass Towers ---
+    shibaChevronBarrierLeft: (() => {
+      const baseParts = [
+        // Deep -14 buried concrete skirt
+        (() => { const s = new THREE.BoxGeometry(1.5, 14.0, 10.4); s.translate(0, -7.0, 0); return s; })(),
+        // Lower concrete jersey curb
+        (() => { const j = new THREE.BoxGeometry(1.0, 0.72, 10.4); j.translate(0, 0.36, 0); return j; })(),
+        // Tall gray ribbed acoustic sound-barrier wall behind the chevron face (outer -X side)
+        (() => { const w = new THREE.BoxGeometry(0.36, 2.55, 10.4); w.translate(-0.42, 1.98, 0); return w; })(),
+        // Vertical steel H-posts
+        (() => { const p1 = new THREE.BoxGeometry(0.5, 3.15, 0.28); p1.translate(-0.42, 1.68, -2.6); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(0.5, 3.15, 0.28); p2.translate(-0.42, 1.68, 2.6); return p2; })(),
+      ];
+      const baseGeo = mergeGeometries(THREE, baseParts);
+      baseParts.forEach((g) => g.dispose());
+      const chevGeo = markShared(new THREE.PlaneGeometry(10.35, 1.02));
+      chevGeo.rotateY(Math.PI / 2); // faces +X (toward road from left barrier)
+      chevGeo.translate(0.52, 1.18, 0);
+      const chevTex = textures.chevronBarrierLeft || null;
+      return [
+        { geometry: baseGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.86, metalness: 0.16 })), receiveShadow: true },
+        {
+          geometry: chevGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: chevTex,
+            emissive: 0xffffff,
+            emissiveMap: chevTex?.userData?.emissiveMap || null,
+            emissiveIntensity: 0.62,
+            roughness: 0.36,
+          })),
+        },
+      ];
+    })(),
+
+    shibaChevronBarrierRight: (() => {
+      const baseParts = [
+        // Deep -14 buried concrete skirt
+        (() => { const s = new THREE.BoxGeometry(1.5, 14.0, 10.4); s.translate(0, -7.0, 0); return s; })(),
+        (() => { const j = new THREE.BoxGeometry(1.0, 0.72, 10.4); j.translate(0, 0.36, 0); return j; })(),
+        // Tall gray ribbed acoustic sound-barrier wall behind the chevron face (outer +X side)
+        (() => { const w = new THREE.BoxGeometry(0.36, 2.55, 10.4); w.translate(0.42, 1.98, 0); return w; })(),
+        (() => { const p1 = new THREE.BoxGeometry(0.5, 3.15, 0.28); p1.translate(0.42, 1.68, -2.6); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(0.5, 3.15, 0.28); p2.translate(0.42, 1.68, 2.6); return p2; })(),
+      ];
+      const baseGeo = mergeGeometries(THREE, baseParts);
+      baseParts.forEach((g) => g.dispose());
+      const chevGeo = markShared(new THREE.PlaneGeometry(10.35, 1.02));
+      chevGeo.rotateY(-Math.PI / 2); // faces -X (toward road from right barrier)
+      chevGeo.translate(-0.52, 1.18, 0);
+      const chevTex = textures.chevronBarrierRight || null;
+      return [
+        { geometry: baseGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.86, metalness: 0.16 })), receiveShadow: true },
+        {
+          geometry: chevGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: chevTex,
+            emissive: 0xffffff,
+            emissiveMap: chevTex?.userData?.emissiveMap || null,
+            emissiveIntensity: 0.62,
+            roughness: 0.36,
+          })),
+        },
+      ];
+    })(),
+
+    shibaParkTree: (() => {
+      // Dark lush park foliage peaking above sound walls with -14 buried trunk base
+      const trunkGeo = markShared(new THREE.CylinderGeometry(0.38, 0.54, 18.8, 6));
+      trunkGeo.translate(0, -4.6, 0); // spans y = -14.0 to +4.8
+      const crownParts = [
+        (() => { const c1 = new THREE.DodecahedronGeometry(3.2, 0); c1.scale(1.15, 0.9, 1.15); c1.translate(0, 5.8, 0); return c1; })(),
+        (() => { const c2 = new THREE.DodecahedronGeometry(2.5, 0); c2.scale(1.05, 0.85, 1.0); c2.translate(1.5, 7.2, 0.8); return c2; })(),
+        (() => { const c3 = new THREE.DodecahedronGeometry(2.3, 0); c3.scale(1.0, 0.88, 1.05); c3.translate(-1.4, 6.8, -0.7); return c3; })(),
+      ];
+      const crownGeo = mergeGeometries(THREE, crownParts);
+      crownParts.forEach((g) => g.dispose());
+      return [
+        { geometry: trunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2c241d, roughness: 0.95 })) },
+        { geometry: crownGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1e3826, emissive: 0x0b160e, emissiveIntensity: 0.35, roughness: 0.86 })), useInstanceColor: true },
+      ];
+    })(),
+
+    shibaGlassSkyscraper: (() => {
+      // Sleek dark-blue modern glass tower with cool white window strips & -14 buried skirt
+      const bGeo = markShared(new THREE.BoxGeometry(15.0, 62.0, 15.0));
+      bGeo.translate(0, 17.0, 0); // spans y = -14.0 to +48.0
+      const roofParts = [
+        (() => { const p = new THREE.BoxGeometry(11.6, 2.2, 11.6); p.translate(0, 49.1, 0); return p; })(),
+        (() => { const m = new THREE.CylinderGeometry(0.12, 0.2, 5.5, 6); m.translate(0, 52.8, 0); return m; })(),
+      ];
+      const roofGeo = mergeGeometries(THREE, roofParts);
+      roofParts.forEach((g) => g.dispose());
+      const beaconGeo = markShared(new THREE.SphereGeometry(0.48, 8, 6));
+      beaconGeo.translate(0, 55.7, 0);
+      const towerMat = markShared(new THREE.MeshStandardMaterial({
+        color: 0x8eb8ff,
+        map: textures.tokyoSkyscraper || null,
+        emissive: 0xbce2ff,
+        emissiveMap: textures.tokyoSkyscraperEmissive || null,
+        emissiveIntensity: 1.15,
+        roughness: 0.22,
+        metalness: 0.68,
+      }));
+      return [
+        { geometry: bGeo, material: towerMat, useInstanceColor: true },
+        { geometry: roofGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x19253b, roughness: 0.45, metalness: 0.6 })) },
+        { geometry: beaconGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff2c2c })) },
+      ];
+    })(),
+
+    // --- 24. Shibuya Crossing: Neon Commercial Buildings, Glass Towers, Street Trees, Guardrails & Signals ---
+    shibuyaNeonBuilding: (() => {
+      // Multi-story commercial block (y = -14..28) with warm golden storefront & projecting vertical neon blades
+      const bodyGeo = markShared(new THREE.BoxGeometry(12.5, 42.0, 12.0));
+      bodyGeo.translate(0, 7.0, 0); // spans y = -14.0 to +28.0
+      const signCyan = new THREE.BoxGeometry(0.65, 11.5, 2.2);
+      signCyan.translate(6.6, 15.5, 2.2);
+      const signMag = new THREE.BoxGeometry(0.65, 9.5, 2.0);
+      signMag.translate(-6.6, 14.0, -2.0);
+      const signAmber = new THREE.BoxGeometry(0.65, 7.8, 1.9);
+      signAmber.translate(6.6, 19.5, -2.8);
+      const roofCap = new THREE.BoxGeometry(10.8, 2.2, 10.2);
+      roofCap.translate(0, 29.1, 0);
+      const bodyMat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: textures.shibuyaStorefront || textures.tokyoSkyscraper || null,
+        emissive: 0xffffff,
+        emissiveMap: textures.shibuyaStorefrontEmissive || textures.tokyoSkyscraperEmissive || null,
+        emissiveIntensity: 1.38,
+        roughness: 0.42,
+        metalness: 0.28,
+      }));
+      return [
+        { geometry: bodyGeo, material: bodyMat, useInstanceColor: true },
+        { geometry: roofCap, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1d2233, roughness: 0.78 })) },
+        { geometry: signCyan, material: markShared(new THREE.MeshBasicMaterial({ color: 0x26f2ff })) },
+        { geometry: signMag, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff3ec4 })) },
+        { geometry: signAmber, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffc645 })) },
+      ];
+    })(),
+
+    shibuyaGlassTower: (() => {
+      // Sleek high-rise glass tower set behind commercial neon blocks (-14 buried skirt)
+      const bGeo = markShared(new THREE.BoxGeometry(16.5, 68.0, 16.5));
+      bGeo.translate(0, 20.0, 0); // spans y = -14.0 to +54.0
+      const capGeo = markShared(new THREE.BoxGeometry(14.5, 2.4, 14.5));
+      capGeo.translate(0, 55.2, 0);
+      const crownStrip = markShared(new THREE.BoxGeometry(14.8, 0.9, 14.8));
+      crownStrip.translate(0, 53.4, 0);
+      const glassMat = markShared(new THREE.MeshStandardMaterial({
+        color: 0x99b8ec,
+        map: textures.tokyoSkyscraper || null,
+        emissive: 0xc2dfff,
+        emissiveMap: textures.tokyoSkyscraperEmissive || null,
+        emissiveIntensity: 1.05,
+        roughness: 0.20,
+        metalness: 0.72,
+      }));
+      return [
+        { geometry: bGeo, material: glassMat, useInstanceColor: true },
+        { geometry: capGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1c2538, roughness: 0.45, metalness: 0.5 })) },
+        { geometry: crownStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0x6be8ff })) },
+      ];
+    })(),
+
+    shibuyaStreetTree: (() => {
+      // Compact urban boulevard tree with dark planter & -14 buried footing
+      const planterParts = [
+        (() => { const f = new THREE.BoxGeometry(1.4, 14.0, 1.4); f.translate(0, -7.0, 0); return f; })(),
+        (() => { const p = new THREE.BoxGeometry(2.0, 0.45, 2.0); p.translate(0, 0.22, 0); return p; })(),
+      ];
+      const planterGeo = mergeGeometries(THREE, planterParts);
+      planterParts.forEach((g) => g.dispose());
+      const trunkGeo = markShared(new THREE.CylinderGeometry(0.18, 0.26, 3.8, 6));
+      trunkGeo.translate(0, 2.1, 0);
+      const crownParts = [
+        (() => { const c1 = new THREE.DodecahedronGeometry(1.85, 0); c1.scale(1.1, 0.92, 1.1); c1.translate(0, 4.4, 0); return c1; })(),
+        (() => { const c2 = new THREE.DodecahedronGeometry(1.25, 0); c2.translate(0.9, 5.1, 0.4); return c2; })(),
+      ];
+      const crownGeo = mergeGeometries(THREE, crownParts);
+      crownParts.forEach((g) => g.dispose());
+      return [
+        { geometry: planterGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x383e4a, roughness: 0.88 })) },
+        { geometry: trunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x423326, roughness: 0.92 })) },
+        { geometry: crownGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2a5436, roughness: 0.84 })), useInstanceColor: true },
+      ];
+    })(),
+
+    shibuyaSidewalkGuardrail: (() => {
+      // Crisp Japanese silver tubular metal sidewalk guardrail (10.2m span, -14 buried posts)
+      const parts = [
+        (() => { const rTop = new THREE.BoxGeometry(0.14, 0.14, 10.2); rTop.translate(0, 0.98, 0); return rTop; })(),
+        (() => { const rMid = new THREE.BoxGeometry(0.10, 0.10, 10.2); rMid.translate(0, 0.56, 0); return rMid; })(),
+        (() => { const p1 = new THREE.BoxGeometry(0.16, 15.1, 0.16); p1.translate(0, -6.45, -4.4); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(0.16, 15.1, 0.16); p2.translate(0, -6.45, 0.0); return p2; })(),
+        (() => { const p3 = new THREE.BoxGeometry(0.16, 15.1, 0.16); p3.translate(0, -6.45, 4.4); return p3; })(),
+        (() => { const k = new THREE.BoxGeometry(0.32, 0.24, 10.2); k.translate(0, 0.12, 0); return k; })(),
+      ];
+      const railGeo = mergeGeometries(THREE, parts);
+      parts.forEach((g) => g.dispose());
+      return [{ geometry: railGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd4e0, metalness: 0.65, roughness: 0.34 })) }];
+    })(),
+
+    shibuyaPedestrianSignal: (() => {
+      // Curbside illuminated green/red pedestrian traffic light pole (-14 buried footing)
+      const poleParts = [
+        (() => { const p = new THREE.CylinderGeometry(0.12, 0.16, 18.8, 7); p.translate(0, -4.6, 0); return p; })(),
+        (() => { const arm = new THREE.BoxGeometry(1.1, 0.16, 0.18); arm.translate(0.45, 4.4, 0); return arm; })(),
+        (() => { const box = new THREE.BoxGeometry(0.48, 1.05, 0.42); box.translate(0.92, 4.1, 0); return box; })(),
+      ];
+      const poleGeo = mergeGeometries(THREE, poleParts);
+      poleParts.forEach((g) => g.dispose());
+      const redGeo = markShared(new THREE.PlaneGeometry(0.28, 0.28));
+      redGeo.translate(0.92, 4.32, 0.22);
+      const greenGeo = markShared(new THREE.PlaneGeometry(0.28, 0.28));
+      greenGeo.translate(0.92, 3.88, 0.22);
+      const haloR = markShared(new THREE.PlaneGeometry(1.4, 1.4));
+      haloR.translate(0.92, 4.32, 0.24);
+      const haloG = markShared(new THREE.PlaneGeometry(1.4, 1.4));
+      haloG.translate(0.92, 3.88, 0.24);
+      return [
+        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: 0.62, roughness: 0.38 })) },
+        { geometry: redGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff3434, side: THREE.DoubleSide })) },
+        { geometry: greenGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x2cff90, side: THREE.DoubleSide })) },
+        {
+          geometry: haloR,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0xff2828, map: textures.glow, transparent: true, opacity: 0.55,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+          })),
+        },
+        {
+          geometry: haloG,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0x22ff88, map: textures.glow, transparent: true, opacity: 0.62,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+          })),
+        },
+      ];
+    })(),
+
+    // --- 25. Yokohama Factory (Night): Cracking Towers, Striped Smokestacks, Tanks/Pier & Floodlight Masts ---
+    factoryCrackingTower: (() => {
+      // Multi-tiered petrochemical cracking column + truss cage + orange/white mid-band + -14 buried skirt
+      const colGeo = markShared(new THREE.CylinderGeometry(3.2, 3.8, 52.0, 12));
+      colGeo.translate(0, 12.0, 0); // spans y = -14.0 to +38.0
+      const cageParts = [
+        (() => { const s1 = new THREE.BoxGeometry(9.6, 48.0, 9.6); s1.translate(0, 10.0, 0); return s1; })(),
+        // Curved overhead pipe elbows linking to adjacent process line
+        (() => { const p1 = new THREE.CylinderGeometry(0.45, 0.45, 8.5, 7); p1.rotateZ(Math.PI / 2); p1.translate(4.8, 22.0, 1.5); return p1; })(),
+        (() => { const p2 = new THREE.CylinderGeometry(0.45, 0.45, 16.0, 7); p2.translate(9.0, 14.0, 1.5); return p2; })(),
+      ];
+      const cageGeo = mergeGeometries(THREE, cageParts);
+      cageParts.forEach((g) => g.dispose());
+      const bandOrange = markShared(new THREE.CylinderGeometry(4.25, 4.25, 3.4, 12));
+      bandOrange.translate(0, 21.0, 0);
+      const bandWhite = markShared(new THREE.CylinderGeometry(4.25, 4.25, 2.2, 12));
+      bandWhite.translate(0, 18.2, 0);
+      const ledIce = markShared(new THREE.BoxGeometry(0.65, 28.0, 0.65));
+      ledIce.translate(-4.95, 21.5, 4.95);
+      const ledAmber = markShared(new THREE.BoxGeometry(10.2, 1.4, 10.2));
+      ledAmber.translate(0, 2.2, 0);
+
+      const latticeMat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: textures.refineryLattice || null,
+        emissive: 0xffffff,
+        emissiveMap: textures.refineryLatticeEmissive || null,
+        emissiveIntensity: 1.55,
+        roughness: 0.48,
+        metalness: 0.58,
+      }));
+      return [
+        { geometry: colGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4656, roughness: 0.44, metalness: 0.68 })) },
+        { geometry: cageGeo, material: latticeMat },
+        { geometry: bandOrange, material: markShared(new THREE.MeshStandardMaterial({ color: 0xd94324, roughness: 0.46 })) },
+        { geometry: bandWhite, material: markShared(new THREE.MeshStandardMaterial({ color: 0xeef3f8, roughness: 0.44 })) },
+        { geometry: ledIce, material: markShared(new THREE.MeshBasicMaterial({ color: 0xbff2ff })) },
+        { geometry: ledAmber, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffa63d })) },
+      ];
+    })(),
+
+    factorySmokestack: (() => {
+      // Tall tapered red-and-white striped smokestack (-14 buried skirt) with mid & top red aviation beacon rings
+      const stackGeo = markShared(new THREE.CylinderGeometry(1.65, 3.8, 72.0, 14));
+      stackGeo.translate(0, 22.0, 0); // spans y = -14.0 to +58.0
+      const capGeo = markShared(new THREE.CylinderGeometry(1.9, 1.8, 1.4, 14));
+      capGeo.translate(0, 58.2, 0);
+      const ringTop = markShared(new THREE.TorusGeometry(2.15, 0.28, 6, 16));
+      ringTop.rotateX(Math.PI / 2);
+      ringTop.translate(0, 57.6, 0);
+      const ringMid = markShared(new THREE.TorusGeometry(2.95, 0.24, 6, 16));
+      ringMid.rotateX(Math.PI / 2);
+      ringMid.translate(0, 34.0, 0);
+      const h1 = new THREE.PlaneGeometry(8.0, 8.0); h1.translate(0, 58.2, 0);
+      const h2 = new THREE.PlaneGeometry(8.0, 8.0); h2.rotateY(Math.PI / 2); h2.translate(0, 58.2, 0);
+      const haloGeo = mergeGeometries(THREE, [h1, h2]);
+      h1.dispose(); h2.dispose();
+      return [
+        { geometry: stackGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, map: textures.smokestackStripe || null, roughness: 0.62, metalness: 0.18 })) },
+        { geometry: capGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x202630, roughness: 0.72 })) },
+        { geometry: ringTop, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff2828 })) },
+        { geometry: ringMid, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff3628 })) },
+        {
+          geometry: haloGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0xff2424, map: textures.glow, transparent: true, opacity: 0.85,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+          })),
+        },
+      ];
+    })(),
+
+    factoryTankCluster: (() => {
+      // Metallic storage tanks + industrial shed + white marine loading arms on solid concrete pier deck (-14 pilings)
+      const pierParts = [
+        (() => { const deck = new THREE.BoxGeometry(22.0, 1.4, 24.0); deck.translate(0, -0.7, 0); return deck; })(),
+        // Deep -14 buried concrete pilings anchored into canal floor
+        (() => { const p1 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p1.translate(-9.0, -7.5, -10.0); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p2.translate(9.0, -7.5, -10.0); return p2; })(),
+        (() => { const p3 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p3.translate(-9.0, -7.5, 10.0); return p3; })(),
+        (() => { const p4 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p4.translate(9.0, -7.5, 10.0); return p4; })(),
+        (() => { const s = new THREE.BoxGeometry(22.0, 12.6, 24.0); s.translate(0, -7.7, 0); return s; })(),
+      ];
+      const pierGeo = mergeGeometries(THREE, pierParts);
+      pierParts.forEach((g) => g.dispose());
+
+      const tankParts = [
+        (() => { const t1 = new THREE.CylinderGeometry(4.4, 4.4, 10.5, 14); t1.translate(-4.6, 5.25, -4.5); return t1; })(),
+        (() => { const t2 = new THREE.CylinderGeometry(3.6, 3.6, 8.8, 14); t2.translate(4.8, 4.4, -5.2); return t2; })(),
+        (() => { const sp = new THREE.SphereGeometry(3.4, 12, 10); sp.translate(-4.2, 4.2, 5.6); return sp; })(),
+      ];
+      const tankGeo = mergeGeometries(THREE, tankParts);
+      tankParts.forEach((g) => g.dispose());
+
+      const shedGeo = markShared(new THREE.BoxGeometry(8.5, 6.4, 10.0));
+      shedGeo.translate(4.8, 3.2, 5.4);
+
+      const armParts = [
+        (() => { const a1 = new THREE.BoxGeometry(0.65, 6.8, 0.65); a1.translate(9.2, 3.4, -1.0); return a1; })(),
+        (() => { const a2 = new THREE.BoxGeometry(4.6, 0.55, 0.55); a2.rotateZ(-0.25); a2.translate(11.3, 6.4, -1.0); return a2; })(),
+        (() => { const a3 = new THREE.BoxGeometry(0.55, 4.2, 0.55); a3.translate(13.2, 4.2, -1.0); return a3; })(),
+      ];
+      const armGeo = mergeGeometries(THREE, armParts);
+      armParts.forEach((g) => g.dispose());
+
+      const amberStrip = markShared(new THREE.CylinderGeometry(4.5, 4.5, 0.55, 14));
+      amberStrip.translate(-4.6, 9.2, -4.5);
+      const emeraldStrip = markShared(new THREE.CylinderGeometry(3.7, 3.7, 0.55, 14));
+      emeraldStrip.translate(4.8, 7.6, -5.2);
+
+      return [
+        { geometry: pierGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2a313c, roughness: 0.92 })) },
+        { geometry: tankGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xaab4c2, metalness: 0.58, roughness: 0.36 })) },
+        { geometry: shedGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x323b47, roughness: 0.82 })) },
+        { geometry: armGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.3 })) },
+        { geometry: amberStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffa838 })) },
+        { geometry: emeraldStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0x26f5a0 })) },
+      ];
+    })(),
+
+    factoryFloodlightMast: (() => {
+      // Highway-side industrial floodlight mast (-14 buried footing) with cool-white & warm-amber additive halos
+      const poleParts = [
+        (() => { const p = new THREE.CylinderGeometry(0.16, 0.28, 28.0, 7); p.translate(0, 0.0, 0); return p; })(), // -14..+14
+        (() => { const bar = new THREE.BoxGeometry(3.4, 0.28, 0.35); bar.translate(0, 14.0, 0); return bar; })(),
+      ];
+      const poleGeo = mergeGeometries(THREE, poleParts);
+      poleParts.forEach((g) => g.dispose());
+      const lampGeo = markShared(new THREE.BoxGeometry(3.1, 0.45, 0.55));
+      lampGeo.translate(0, 13.85, 0.25);
+      const h1 = new THREE.PlaneGeometry(7.2, 7.2); h1.translate(0, 13.8, 0.35);
+      const h2 = new THREE.PlaneGeometry(7.2, 7.2); h2.rotateY(Math.PI / 2); h2.translate(0, 13.8, 0.35);
+      const haloGeo = mergeGeometries(THREE, [h1, h2]);
+      h1.dispose(); h2.dispose();
+      return [
+        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x455060, metalness: 0.65, roughness: 0.4 })) },
+        { geometry: lampGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xe6f6ff })) },
+        {
+          geometry: haloGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0x99dcff, map: textures.glow, transparent: true, opacity: 0.65,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+          })),
+        },
+      ];
+    })(),
+
+    // --- 26. C1 Airport Route: Terminal Concourses, Apron Masts, Perimeter Fence & Runway Lights ---
+    airportTerminalBlock: (() => {
+      // Wide low-slung illuminated glass concourse terminal (-14 buried base skirt)
+      const bodyGeo = markShared(new THREE.BoxGeometry(28.0, 26.0, 14.0));
+      bodyGeo.translate(0, -1.0, 0); // spans y = -14.0 to +12.0
+      const roofGeo = markShared(new THREE.BoxGeometry(31.0, 1.3, 17.5));
+      roofGeo.translate(0, 12.6, 0);
+      const edgeStrip = markShared(new THREE.BoxGeometry(31.2, 0.35, 0.45));
+      edgeStrip.translate(0, 12.2, 8.8);
+      const termMat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: textures.airportTerminal || null,
+        emissive: 0xffffff,
+        emissiveMap: textures.airportTerminalEmissive || null,
+        emissiveIntensity: 1.4,
+        roughness: 0.25,
+        metalness: 0.48,
+      }));
+      return [
+        { geometry: bodyGeo, material: termMat },
+        { geometry: roofGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x384556, roughness: 0.52, metalness: 0.45 })) },
+        { geometry: edgeStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0x9beeff })) },
+      ];
+    })(),
+
+    airportApronMast: (() => {
+      // Tall multi-bulb apron floodlight tower (-14 buried footing)
+      const parts = [
+        (() => { const p = new THREE.CylinderGeometry(0.22, 0.42, 34.0, 8); p.translate(0, 3.0, 0); return p; })(), // -14..+20
+        (() => { const h = new THREE.BoxGeometry(5.8, 0.65, 0.8); h.translate(0, 20.0, 0); return h; })(),
+        (() => { const h2 = new THREE.BoxGeometry(4.4, 0.55, 0.7); h2.translate(0, 18.8, 0); return h2; })(),
+      ];
+      const poleGeo = mergeGeometries(THREE, parts);
+      parts.forEach((g) => g.dispose());
+      const bulbGeo = markShared(new THREE.BoxGeometry(5.4, 0.6, 0.9));
+      bulbGeo.translate(0, 20.0, 0.2);
+      const h1 = new THREE.PlaneGeometry(11.0, 11.0); h1.translate(0, 20.0, 0.35);
+      const h2 = new THREE.PlaneGeometry(11.0, 11.0); h2.rotateY(Math.PI / 2); h2.translate(0, 20.0, 0.35);
+      const haloGeo = mergeGeometries(THREE, [h1, h2]);
+      h1.dispose(); h2.dispose();
+      return [
+        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c687a, metalness: 0.68, roughness: 0.35 })) },
+        { geometry: bulbGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xf4fbff })) },
+        {
+          geometry: haloGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0xdaf2ff, map: textures.glow, transparent: true, opacity: 0.72,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+          })),
+        },
+      ];
+    })(),
+
+    airportPerimeterFence: (() => {
+      // Highway perimeter security fence with angled top arm & -14 buried concrete curb base
+      const parts = [
+        (() => { const base = new THREE.BoxGeometry(0.65, 14.6, 10.2); base.translate(0, -6.7, 0); return base; })(), // -14..+0.6
+        (() => { const p1 = new THREE.BoxGeometry(0.16, 2.8, 0.16); p1.translate(0, 2.0, -4.5); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(0.16, 2.8, 0.16); p2.translate(0, 2.0, 0); return p2; })(),
+        (() => { const p3 = new THREE.BoxGeometry(0.16, 2.8, 0.16); p3.translate(0, 2.0, 4.5); return p3; })(),
+        (() => { const rTop = new THREE.BoxGeometry(0.12, 0.12, 10.2); rTop.translate(0, 3.25, 0); return rTop; })(),
+        (() => { const rMid = new THREE.BoxGeometry(0.10, 0.10, 10.2); rMid.translate(0, 2.0, 0); return rMid; })(),
+        (() => { const mesh = new THREE.BoxGeometry(0.05, 2.55, 10.1); mesh.translate(0, 1.9, 0); return mesh; })(),
+      ];
+      const fGeo = mergeGeometries(THREE, parts);
+      parts.forEach((g) => g.dispose());
+      return [{ geometry: fGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x627082, roughness: 0.52, metalness: 0.65 })) }];
+    })(),
+
+    airportRunwayLightBlue: (() => {
+      // Low-profile glowing blue taxiway edge marker (-4 buried base)
+      const postGeo = markShared(new THREE.CylinderGeometry(0.12, 0.18, 4.6, 6));
+      postGeo.translate(0, -1.7, 0); // -4.0..+0.6
+      const bulbGeo = markShared(new THREE.SphereGeometry(0.26, 7, 6));
+      bulbGeo.translate(0, 0.72, 0);
+      const h1 = new THREE.PlaneGeometry(2.6, 2.6); h1.translate(0, 0.72, 0);
+      const h2 = new THREE.PlaneGeometry(2.6, 2.6); h2.rotateY(Math.PI / 2); h2.translate(0, 0.72, 0);
+      const haloGeo = mergeGeometries(THREE, [h1, h2]);
+      h1.dispose(); h2.dispose();
+      return [
+        { geometry: postGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2b3340, roughness: 0.7 })) },
+        { geometry: bulbGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x2ca8ff })) },
+        {
+          geometry: haloGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0x1d96ff, map: textures.glow, transparent: true, opacity: 0.78,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+          })),
+        },
+      ];
+    })(),
+
+    airportRunwayLightBar: (() => {
+      // Amber/white sequenced runway approach light bar parallel to highway (-6 buried stanchions)
+      const parts = [
+        (() => { const bar = new THREE.BoxGeometry(5.2, 0.24, 0.28); bar.translate(0, 1.35, 0); return bar; })(),
+        (() => { const p1 = new THREE.BoxGeometry(0.16, 7.4, 0.16); p1.translate(-2.1, -2.3, 0); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(0.16, 7.4, 0.16); p2.translate(2.1, -2.3, 0); return p2; })(),
+      ];
+      const frameGeo = mergeGeometries(THREE, parts);
+      parts.forEach((g) => g.dispose());
+      const bulbGeo = markShared(new THREE.BoxGeometry(4.8, 0.32, 0.4));
+      bulbGeo.translate(0, 1.55, 0);
+      const haloGeo = markShared(new THREE.PlaneGeometry(7.2, 3.0));
+      haloGeo.translate(0, 1.55, 0.15);
+      return [
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4452, roughness: 0.65 })) },
+        { geometry: bulbGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffe09c })) },
+        {
+          geometry: haloGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0xffb84d, map: textures.glow, transparent: true, opacity: 0.72,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+          })),
+        },
+      ];
+    })(),
   };
 
   cache.props = props;
@@ -3087,6 +3725,750 @@ export function createTunnelPortal(THREE, textures, type = 'entrance', spanWidth
     tip.position.set(lx, 11.82, depth / 2 + 0.60);
     g.add(tip);
   }
+  return g;
+}
+
+// ============================================================================
+// DAIKOKU PA (DAIKOKU CAR PARKING AREA) LANDMARKS & INSTANCED JDM CAR MEET
+// ============================================================================
+export const JDM_MEET_PALETTE = [
+  0xf4f6f8, // Championship White
+  0x1656d6, // Bayside Blue
+  0xf5c818, // Sunburst Yellow
+  0xd92128, // Crimson Red
+  0x1a1d24, // Obsidian Black
+  0x7a8490, // Gunmetal Silver
+];
+
+/**
+ * Populates 100+ angled/perpendicular parked 90s JDM cars across 2 instanced groups
+ * (`jdmMeetSupercar` + `jdmMeetCoupe`) with vibrant per-instance paint colors.
+ * placements: Array<{ x, y, z, ry, type?: 'supercar'|'coupe', color?: number, scale?: number }>
+ */
+export function createDaikokuCarMeetRows(THREE, textures, placements = []) {
+  const g = new THREE.Group();
+  if (!placements.length) return g;
+  const tpl = getBiomePropTemplates(THREE, textures);
+  const supercarItems = [];
+  const coupeItems = [];
+
+  for (let i = 0; i < placements.length; i++) {
+    const p = placements[i];
+    const color = p.color ?? JDM_MEET_PALETTE[i % JDM_MEET_PALETTE.length];
+    const sc = p.scale ?? 1.0;
+    const entry = {
+      x: p.x,
+      y: p.y ?? 0,
+      z: p.z,
+      rx: p.rx || 0,
+      ry: p.ry || 0,
+      rz: p.rz || 0,
+      sx: sc,
+      sy: sc,
+      sz: sc,
+      color,
+    };
+    const isSupercar = p.type ? p.type === 'supercar' : (i % 3 === 0);
+    if (isSupercar) supercarItems.push(entry);
+    else coupeItems.push(entry);
+  }
+
+  if (supercarItems.length > 0 && tpl.jdmMeetSupercar) {
+    g.add(buildInstancedPropLayers(THREE, tpl.jdmMeetSupercar, supercarItems));
+  }
+  if (coupeItems.length > 0 && tpl.jdmMeetCoupe) {
+    g.add(buildInstancedPropLayers(THREE, tpl.jdmMeetCoupe, coupeItems));
+  }
+  return g;
+}
+
+/**
+ * Iconic white twin H-frame cable-stayed Yokohama Bay Bridge landmark with -14 buried piers,
+ * fanned steel stay cables, double-deck viaduct spans, and elevated concrete approach ramps.
+ */
+export function createYokohamaBayBridge(THREE, textures) {
+  const g = new THREE.Group();
+  const whiteSteel = markShared(new THREE.MeshStandardMaterial({
+    color: 0xf2f5f9,
+    emissive: 0x3b4860,
+    emissiveIntensity: 0.45,
+    roughness: 0.42,
+    metalness: 0.35,
+  }));
+  const deckMat = markShared(new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.82, metalness: 0.16 }));
+  const cableMat = markShared(new THREE.MeshBasicMaterial({ color: 0xd8e8ff }));
+  const beaconMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff2c2c }));
+
+  const pylonZ = [-96, 96];
+  const pylonH = 128;
+
+  for (const pz of pylonZ) {
+    // Deep -14 buried concrete pier footing in harbor water
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(36, 18, 18), deckMat);
+    pier.position.set(0, -5, pz); // y = -14 to +4
+    g.add(pier);
+
+    // Twin vertical white H-frame legs
+    for (const lx of [-13.5, 13.5]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(4.2, pylonH, 5.2), whiteSteel);
+      leg.position.set(lx, pylonH * 0.5, pz);
+      g.add(leg);
+
+      // Red aviation warning beacon atop each pylon leg
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), beaconMat);
+      tip.position.set(lx, pylonH + 1.4, pz);
+      g.add(tip);
+    }
+
+    // H-frame horizontal crossbeams (top, upper-mid, lower deck saddle)
+    for (const cy of [34, 86, 122]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(31.2, 4.4, 4.6), whiteSteel);
+      beam.position.set(0, cy, pz);
+      g.add(beam);
+    }
+
+    // Fanned diagonal steel stay cables radiating symmetrically along ±Z from both pylon legs
+    const cableGeo = new THREE.CylinderGeometry(0.18, 0.18, 1.0, 5);
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const lx of [-13.5, 13.5]) {
+      for (const dir of [-1, 1]) {
+        for (let k = 0; k < 5; k++) {
+          const anchorY = 114 - k * 9.5;
+          const deckZ = pz + dir * (22 + k * 17);
+          const p0 = new THREE.Vector3(lx, anchorY, pz);
+          const p1 = new THREE.Vector3(lx, 36, deckZ);
+          const diff = new THREE.Vector3().subVectors(p1, p0);
+          const cable = new THREE.Mesh(cableGeo, cableMat);
+          cable.scale.set(1, diff.length(), 1);
+          cable.position.copy(p0).add(p1).multiplyScalar(0.5);
+          cable.quaternion.setFromUnitVectors(up, diff.normalize());
+          g.add(cable);
+        }
+      }
+    }
+  }
+
+  // Double-deck steel truss bridge span + elevated approach viaducts (total length 380m)
+  const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(26, 3.2, 380), whiteSteel);
+  upperDeck.position.set(0, 36, 0);
+  g.add(upperDeck);
+  const lowerDeck = new THREE.Mesh(new THREE.BoxGeometry(22, 2.8, 380), deckMat);
+  lowerDeck.position.set(0, 29, 0);
+  g.add(lowerDeck);
+
+  // Elevated concrete approach ramp piers at both ends (-14 buried)
+  for (const az of [-178, 178]) {
+    const apPier = new THREE.Mesh(new THREE.BoxGeometry(20, 44, 6), deckMat);
+    apPier.position.set(0, 8, az); // y = -14 to +30
+    g.add(apPier);
+  }
+
+  return g;
+}
+
+/**
+ * Tall steel highway truss gantry spanning the expressway with glowing 大黒PA / DAIKOKU PARKING AREA sign
+ * and -14 buried support legs.
+ */
+export function createDaikokuTrussGantry(THREE, textures, spanWidth = 28) {
+  const g = new THREE.Group();
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4b5564, metalness: 0.72, roughness: 0.36 }));
+  const trussMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.steelTruss || null,
+    transparent: true,
+    alphaTest: 0.35,
+    metalness: 0.68,
+    roughness: 0.38,
+    side: THREE.DoubleSide,
+  }));
+  const half = spanWidth / 2;
+
+  // Heavy steel tower legs with -14 buried concrete/steel footings
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(1.05, 26.5, 1.05), steelMat);
+    leg.position.set(side * (half + 1.2), -0.75, 0); // spans y = -14.0 to +12.5
+    g.add(leg);
+  }
+
+  // Open steel lattice truss bridge beam
+  const trussSpan = spanWidth + 3.4;
+  const frontTruss = new THREE.Mesh(new THREE.PlaneGeometry(trussSpan, 2.2), trussMat);
+  frontTruss.position.set(0, 11.4, 0.55);
+  g.add(frontTruss);
+  const backTruss = new THREE.Mesh(new THREE.PlaneGeometry(trussSpan, 2.2), trussMat);
+  backTruss.position.set(0, 11.4, -0.55);
+  g.add(backTruss);
+  const topChord = new THREE.Mesh(new THREE.BoxGeometry(trussSpan, 0.24, 1.15), steelMat);
+  topChord.position.set(0, 12.45, 0);
+  g.add(topChord);
+  const botChord = new THREE.Mesh(new THREE.BoxGeometry(trussSpan, 0.24, 1.15), steelMat);
+  botChord.position.set(0, 10.35, 0);
+  g.add(botChord);
+
+  // Glowing green 大黒PA / DAIKOKU PARKING AREA sign board with blue P icon
+  const signTex = textures.makeDaikokuSignTexture ? textures.makeDaikokuSignTexture() : null;
+  const signMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: signTex,
+    emissive: 0xffffff,
+    emissiveMap: signTex?.userData?.emissiveMap || null,
+    emissiveIntensity: 1.32,
+    roughness: 0.38,
+  });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(18.0, 4.4, 0.45), [
+    steelMat, steelMat, steelMat, steelMat, signMat, signMat,
+  ]);
+  board.position.set(0, 10.8, 0.85);
+  g.add(board);
+
+  return g;
+}
+
+// ============================================================================
+// TOKYO TOWER (SHIBA PARK) & SHIBUYA CROSSING HERO LANDMARKS
+// ============================================================================
+
+/**
+ * Grand close-up hero Tokyo Tower (154m tall, -14 buried concrete plinth) with flared 4-legged open lattice base,
+ * Main & Top observatory decks, alternating orange/golden-white floodlit tiers, antenna spire, and red tip beacon.
+ */
+export function createShibaTokyoTower(THREE, textures) {
+  const g = new THREE.Group();
+
+  const plinthMat = markShared(new THREE.MeshStandardMaterial({ color: 0x202634, roughness: 0.9 }));
+  const latticeMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.tokyoTowerLattice || null,
+    emissive: 0xffffff,
+    emissiveMap: textures.tokyoTowerLatticeEmissive || null,
+    emissiveIntensity: 1.45,
+    alphaTest: 0.25,
+    transparent: false,
+    roughness: 0.42,
+    metalness: 0.35,
+    side: THREE.DoubleSide,
+  }));
+  const orangeSteelMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xff4c1e,
+    emissive: 0xff681c,
+    emissiveIntensity: 1.15,
+    roughness: 0.38,
+    metalness: 0.45,
+  }));
+  const whiteSteelMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xfff3de,
+    emissive: 0xffd79c,
+    emissiveIntensity: 0.95,
+    roughness: 0.36,
+    metalness: 0.42,
+  }));
+  const deckBodyMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffe4b8,
+    emissive: 0xffb34e,
+    emissiveIntensity: 1.25,
+    roughness: 0.35,
+  }));
+  const deckRimMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe6ffe8 }));
+
+  // Deep -14 buried reinforced foundation plinth
+  const baseSkirt = new THREE.Mesh(new THREE.BoxGeometry(36, 15.2, 36), plinthMat);
+  baseSkirt.position.y = -6.4; // spans y = -14.0 to +1.2
+  g.add(baseSkirt);
+
+  // Flared open 4-sided lattice shell (openEnded = true so interior arch reads airily!)
+  const latticeTiers = [
+    { rTop: 12.2, rBot: 20.5, h: 46, y: 24 },
+    { rTop: 7.4, rBot: 12.2, h: 52, y: 74 },
+  ];
+  for (const t of latticeTiers) {
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(t.rTop, t.rBot, t.h, 4, 1, true), latticeMat);
+    shell.rotation.y = Math.PI / 4;
+    shell.position.y = t.y;
+    g.add(shell);
+  }
+
+  // 4 sculptural solid flared corner steel legs tying the base skirt into the Main Deck and Top Deck
+  const legDefs = [
+    { rBot: 14.5, rTop: 8.6, y0: 0, y1: 47, mat: orangeSteelMat, rad: 1.35 },
+    { rBot: 8.6, rTop: 4.8, y0: 49, y1: 102, mat: whiteSteelMat, rad: 0.85 },
+  ];
+  for (const ld of legDefs) {
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const p0 = new THREE.Vector3(sx * ld.rBot, ld.y0, sz * ld.rBot);
+        const p1 = new THREE.Vector3(sx * ld.rTop, ld.y1, sz * ld.rTop);
+        const dir = new THREE.Vector3().subVectors(p1, p0);
+        const len = dir.length();
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(ld.rad * 0.72, ld.rad, len, 6), ld.mat);
+        leg.position.copy(p0).addScaledVector(dir, 0.5);
+        leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        g.add(leg);
+      }
+    }
+  }
+
+  // Warm orange uplight pods at base corners
+  if (textures?.glow) {
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const uplight = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: textures.glow,
+          color: 0xff8c2b,
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }));
+        uplight.position.set(sx * 14.0, 4.0, sz * 14.0);
+        uplight.scale.set(16, 20, 1);
+        g.add(uplight);
+      }
+    }
+  }
+
+  // Main Deck observatory collar (~y = 48) with dark window band + warm-white/greenish-gold rim light bands
+  const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(20.5, 6.2, 20.5), deckBodyMat);
+  mainDeck.position.y = 48.0;
+  g.add(mainDeck);
+  const mainWin = new THREE.Mesh(new THREE.BoxGeometry(21.0, 2.2, 21.0), markShared(new THREE.MeshBasicMaterial({ color: 0x1a2634 })));
+  mainWin.position.y = 48.2;
+  g.add(mainWin);
+  for (const ry of [45.0, 51.0]) {
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.65, 21.4), deckRimMat);
+    rim.position.y = ry;
+    g.add(rim);
+  }
+
+  // Compact Top Deck observatory collar (~y = 104)
+  const topDeck = new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.0, 10.2), deckBodyMat);
+  topDeck.position.y = 104.0;
+  g.add(topDeck);
+  const topRim = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.65, 10.8), deckRimMat);
+  topRim.position.y = 106.5;
+  g.add(topRim);
+
+  // Alternating illuminated red-orange / white vertical antenna spire
+  const spireSegs = [
+    { rTop: 2.3, rBot: 3.6, h: 12, y: 112.5, mat: orangeSteelMat },
+    { rTop: 1.4, rBot: 2.3, h: 12, y: 124.5, mat: whiteSteelMat },
+    { rTop: 0.72, rBot: 1.4, h: 12, y: 136.5, mat: orangeSteelMat },
+    { rTop: 0.25, rBot: 0.72, h: 12, y: 148.5, mat: whiteSteelMat },
+  ];
+  for (const s of spireSegs) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(s.rTop, s.rBot, s.h, 8), s.mat);
+    seg.position.y = s.y;
+    g.add(seg);
+  }
+
+  // Red aviation tip beacon + halo
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), markShared(new THREE.MeshBasicMaterial({ color: 0xff2020 })));
+  beacon.position.y = 155.2;
+  g.add(beacon);
+  if (textures?.glow) {
+    const tipHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow,
+      color: 0xff2626,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    tipHalo.position.y = 155.2;
+    tipHalo.scale.set(14, 14, 1);
+    g.add(tipHalo);
+
+    // Grand warm-orange atmospheric glow wrapping the upper landmark
+    const bodyGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow,
+      color: 0xff7228,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    bodyGlow.position.y = 66;
+    bodyGlow.scale.set(112, 165, 1);
+    g.add(bodyGlow);
+  }
+
+  return g;
+}
+
+function buildCustomGreenGantry(THREE, textures, signTex, spanWidth = 28) {
+  const g = new THREE.Group();
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4f5a6b, metalness: 0.72, roughness: 0.35 }));
+  const half = spanWidth / 2;
+
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.9, 25.0, 0.9), steelMat);
+    leg.position.set(side * (half + 1.0), -1.5, 0); // spans y = -14.0 to +11.0
+    g.add(leg);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 3.0, 0.9, 0.9), steelMat);
+  beam.position.set(0, 10.6, 0);
+  g.add(beam);
+
+  const signMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: signTex,
+    emissive: 0xffffff,
+    emissiveMap: signTex?.userData?.emissiveMap || null,
+    emissiveIntensity: 1.32,
+    roughness: 0.38,
+  });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(18.0, 4.4, 0.45), [
+    steelMat, steelMat, steelMat, steelMat, signMat, signMat,
+  ]);
+  board.position.set(0, 9.8, 0.55);
+  g.add(board);
+  return g;
+}
+
+export function createShibaSignGantry(THREE, textures, spanWidth = 28) {
+  const tex = textures.makeTokyoTowerSignTexture ? textures.makeTokyoTowerSignTexture() : null;
+  return buildCustomGreenGantry(THREE, textures, tex, spanWidth);
+}
+
+export function createShibuyaSignGantry(THREE, textures, spanWidth = 28) {
+  const tex = textures.makeShibuyaSignTexture ? textures.makeShibuyaSignTexture() : null;
+  return buildCustomGreenGantry(THREE, textures, tex, spanWidth);
+}
+
+/**
+ * QFRONT-style corner commercial building crowned with a large curved emissive wraparound video screen
+ * and -14 buried base skirt.
+ */
+export function createShibuyaCornerBillboard(THREE, textures, variant = 0) {
+  const g = new THREE.Group();
+  const frameMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c2233, metalness: 0.55, roughness: 0.42 }));
+
+  // Main building body (y = -14..32)
+  const storeMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.shibuyaStorefront || textures.tokyoSkyscraper || null,
+    emissive: 0xffffff,
+    emissiveMap: textures.shibuyaStorefrontEmissive || textures.tokyoSkyscraperEmissive || null,
+    emissiveIntensity: 1.35,
+    roughness: 0.4,
+    metalness: 0.25,
+  }));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(22.0, 46.0, 18.0), storeMat);
+  body.position.set(0, 9.0, 0); // spans y = -14.0 to +32.0
+  g.add(body);
+
+  // Curved wraparound steel bezel facing forward/roadside (+Z)
+  const bezelGeo = new THREE.CylinderGeometry(12.2, 12.2, 13.8, 18, 1, true, -Math.PI * 0.44, Math.PI * 0.88);
+  const bezel = new THREE.Mesh(bezelGeo, frameMat);
+  bezel.position.set(0, 22.8, 3.2);
+  g.add(bezel);
+
+  // Brightly emissive curved video screen sitting just proud of the bezel
+  const screenTex = textures.makeShibuyaBillboardTexture ? textures.makeShibuyaBillboardTexture(variant) : null;
+  const screenMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: screenTex,
+    emissive: 0xffffff,
+    emissiveMap: screenTex?.userData?.emissiveMap || null,
+    emissiveIntensity: 1.75,
+    roughness: 0.2,
+    side: THREE.DoubleSide,
+  });
+  const screenGeo = new THREE.CylinderGeometry(12.45, 12.45, 12.2, 18, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
+  const screen = new THREE.Mesh(screenGeo, screenMat);
+  screen.position.set(0, 22.8, 3.2);
+  g.add(screen);
+
+  // Glowing top/bottom LED crown trims on billboard frame
+  const rimCol = variant % 2 === 0 ? 0x26f2ff : 0xff3ec4;
+  const rimMat = markShared(new THREE.MeshBasicMaterial({ color: rimCol }));
+  for (const ry of [16.3, 29.3]) {
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.6, 0.55, 18, 1, true, -Math.PI * 0.44, Math.PI * 0.88), rimMat);
+    rim.position.set(0, ry, 3.2);
+    g.add(rim);
+  }
+
+  // Rooftop mechanical crown
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(16.0, 3.2, 12.0), frameMat);
+  crown.position.set(0, 33.6, -1.0);
+  g.add(crown);
+
+  return g;
+}
+
+/**
+ * 109-style tall cylindrical landmark tower with sleek silver-gray facade, vertical signage ribs,
+ * glowing magenta/violet top crown band, and -14 buried base skirt.
+ */
+export function createShibuya109Tower(THREE, textures) {
+  const g = new THREE.Group();
+  const baseMat = markShared(new THREE.MeshStandardMaterial({ color: 0x252c3c, roughness: 0.7, metalness: 0.35 }));
+  const cylMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.shibuya109Crown || textures.tokyoSkyscraper || null,
+    emissive: 0xffffff,
+    emissiveMap: textures.shibuya109CrownEmissive || textures.tokyoSkyscraperEmissive || null,
+    emissiveIntensity: 1.48,
+    roughness: 0.32,
+    metalness: 0.55,
+  }));
+
+  // Deep -14 buried foundation skirt
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 10.6, 15.0, 16), baseMat);
+  plinth.position.y = -6.5; // spans y = -14.0 to +1.0
+  g.add(plinth);
+
+  // Main sleek cylindrical tower body
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 8.9, 44.0, 20), cylMat);
+  tower.position.y = 22.0; // spans y = 0..44
+  g.add(tower);
+
+  // Glowing magenta top crown ring
+  const crownRing = new THREE.Mesh(new THREE.CylinderGeometry(9.05, 9.05, 1.1, 20), markShared(new THREE.MeshBasicMaterial({ color: 0xff46d4 })));
+  crownRing.position.y = 43.8;
+  g.add(crownRing);
+
+  // Flanking retail annex wing (also -14 buried)
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(11.0, 42.0, 11.0), baseMat);
+  wing.position.set(10.5, 7.0, -3.5);
+  g.add(wing);
+
+  // Vertical glowing cyan/magenta signage accent ribs along cylinder front
+  const ribCyan = markShared(new THREE.MeshBasicMaterial({ color: 0x3ef0ff }));
+  const ribMag = markShared(new THREE.MeshBasicMaterial({ color: 0xff4ad2 }));
+  for (const [ang, mat] of [[-0.42, ribCyan], [0.42, ribMag]]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.45, 28.0, 0.45), mat);
+    rib.position.set(Math.sin(ang) * 9.0, 19.5, Math.cos(ang) * 9.0);
+    g.add(rib);
+  }
+
+  // Aviation mast & red beacon
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 9.0, 6), baseMat);
+  mast.position.y = 48.5;
+  g.add(mast);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), markShared(new THREE.MeshBasicMaterial({ color: 0xff2828 })));
+  beacon.position.y = 53.2;
+  g.add(beacon);
+
+  return g;
+}
+
+/**
+ * Flat lightweight Shibuya scramble crosswalk overlay plane (polygonOffset enabled to prevent Z-fighting).
+ */
+export function createShibuyaCrosswalkOverlay(THREE, textures, width = 18.4, length = 26.0) {
+  const geo = new THREE.PlaneGeometry(width, length);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    map: textures.shibuyaCrosswalk || null,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = 0.035;
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
+// ============================================================================
+// C1 AIRPORT ROUTE & YOKOHAMA FACTORY STANDALONE HERO ASSETS
+// ============================================================================
+
+export function createAirportSignGantry(THREE, textures, spanWidth = 28) {
+  const tex = textures.makeAirportSignTexture ? textures.makeAirportSignTexture() : null;
+  return buildCustomGreenGantry(THREE, textures, tex, spanWidth);
+}
+
+export function createFactorySignGantry(THREE, textures, spanWidth = 28) {
+  const tex = textures.makeFactorySignTexture ? textures.makeFactorySignTexture() : null;
+  return buildCustomGreenGantry(THREE, textures, tex, spanWidth);
+}
+
+/**
+ * Tall tapered Haneda-style ATC control tower (-14 buried base skirt), flared dark-glass cyan/amber
+ * observation cab, and exposed userData.beaconGroup for rotating green/white rooftop aviation beacon.
+ */
+export function createAirportControlTower(THREE, textures) {
+  const g = new THREE.Group();
+  const shaftMat = markShared(new THREE.MeshStandardMaterial({ color: 0xbcc5d1, roughness: 0.68, metalness: 0.16 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x202938, roughness: 0.52, metalness: 0.5 }));
+
+  // Tapered concrete shaft (-14..+46)
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.4, 60.0, 12), shaftMat);
+  shaft.position.y = 16.0;
+  g.add(shaft);
+
+  // Lower equipment collar & flared support bowl
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 4.0, 5.5, 12), darkMat);
+  collar.position.y = 44.5;
+  g.add(collar);
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 5.8, 1.4, 12), shaftMat);
+  deck.position.y = 47.6;
+  g.add(deck);
+
+  // Illuminated dark-glass flared observation cab (cool cyan/amber glow)
+  const cabGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(7.8, 6.2, 5.8, 12),
+    markShared(new THREE.MeshStandardMaterial({
+      color: 0x243f54,
+      emissive: 0x52d4ff,
+      emissiveIntensity: 1.05,
+      roughness: 0.18,
+      metalness: 0.65,
+    }))
+  );
+  cabGlass.position.y = 51.2;
+  g.add(cabGlass);
+
+  // Amber perimeter interior glow band
+  const amberRing = new THREE.Mesh(new THREE.CylinderGeometry(6.85, 6.85, 0.45, 12), markShared(new THREE.MeshBasicMaterial({ color: 0xffc668 })));
+  amberRing.position.y = 49.4;
+  g.add(amberRing);
+
+  // Roof cap & radar dome
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(8.1, 8.1, 1.4, 12), darkMat);
+  roof.position.y = 54.6;
+  g.add(roof);
+  const radome = new THREE.Mesh(new THREE.SphereGeometry(2.0, 10, 8), markShared(new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: 0.42 })));
+  radome.position.y = 56.6;
+  g.add(radome);
+
+  // Rotating green/white rooftop aviation beacon
+  const beaconGroup = new THREE.Group();
+  beaconGroup.position.set(0, 61.2, 0);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 4.0, 6), darkMat);
+  mast.position.set(0, 58.6, 0);
+  g.add(mast);
+
+  const gLight = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), markShared(new THREE.MeshBasicMaterial({ color: 0x2eff98 })));
+  gLight.position.set(0.75, 0, 0);
+  const wLight = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), markShared(new THREE.MeshBasicMaterial({ color: 0xffffff })));
+  wLight.position.set(-0.75, 0, 0);
+  beaconGroup.add(gLight, wLight);
+
+  if (textures?.glow) {
+    const gHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x2cff96, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    gHalo.position.set(0.75, 0, 0);
+    gHalo.scale.set(9.0, 9.0, 1);
+    const wHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xffffff, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    wHalo.position.set(-0.75, 0, 0);
+    wHalo.scale.set(8.0, 8.0, 1);
+    beaconGroup.add(gHalo, wHalo);
+  }
+  g.add(beaconGroup);
+  g.userData.beaconGroup = beaconGroup;
+  return g;
+}
+
+/**
+ * Lightweight procedural commercial jetliner facing +Z (nose at +Z, wings along +/-X)
+ * with bright additive landing lights and red left / green right wingtip navigation beacons.
+ */
+export function createLandingJetliner(THREE, textures) {
+  const g = new THREE.Group();
+  const bodyMat = markShared(new THREE.MeshStandardMaterial({ color: 0xeef3f8, roughness: 0.34, metalness: 0.42 }));
+  const stripeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a4ea8, roughness: 0.38, metalness: 0.3 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x222c3c, roughness: 0.48, metalness: 0.55 }));
+
+  // Fuselage along Z (nose forward at +Z)
+  const fuse = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.55, 16.5, 12), bodyMat);
+  fuse.rotation.x = Math.PI / 2;
+  g.add(fuse);
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.65, 4.6, 12), bodyMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.z = 10.55;
+  g.add(nose);
+
+  const tailCone = new THREE.Mesh(new THREE.ConeGeometry(1.55, 5.2, 12), bodyMat);
+  tailCone.rotation.x = -Math.PI / 2;
+  tailCone.position.z = -10.85;
+  g.add(tailCone);
+
+  // Dark cockpit strip + subtle cabin window line
+  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.52, 1.3), markShared(new THREE.MeshBasicMaterial({ color: 0x99d9ff })));
+  cockpit.position.set(0, 0.92, 9.2);
+  g.add(cockpit);
+  const winStrip = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.36, 11.2), markShared(new THREE.MeshBasicMaterial({ color: 0xffe8b8 })));
+  winStrip.position.set(0, 0.36, 1.2);
+  g.add(winStrip);
+
+  // Swept main wings
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.35, 3.6), bodyMat);
+    wing.position.set(side * 6.8, -0.35, -0.6);
+    wing.rotation.y = side * -0.42;
+    g.add(wing);
+
+    // Underwing turbofan engine nacelle
+    const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.68, 3.4, 10), darkMat);
+    eng.rotation.x = Math.PI / 2;
+    eng.position.set(side * 4.4, -1.25, 0.7);
+    g.add(eng);
+
+    // Horizontal tail stabilizer
+    const hStab = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.25, 1.8), bodyMat);
+    hStab.position.set(side * 2.5, 0.35, -10.4);
+    hStab.rotation.y = side * -0.38;
+    g.add(hStab);
+  }
+
+  // Vertical tailfin
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.0, 3.6), stripeMat);
+  fin.position.set(0, 2.7, -10.2);
+  fin.rotation.x = -0.32;
+  g.add(fin);
+
+  // Forward landing lights + wingtip nav lights (red port / green starboard — facing +Z means +X is port/left!)
+  const landBulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), markShared(new THREE.MeshBasicMaterial({ color: 0xfff8dc })));
+  landBulb.position.set(0, -1.15, 10.6);
+  g.add(landBulb);
+
+  const navRed = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), markShared(new THREE.MeshBasicMaterial({ color: 0xff2424 })));
+  navRed.position.set(13.0, -0.2, -3.2);
+  g.add(navRed);
+
+  const navGreen = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), markShared(new THREE.MeshBasicMaterial({ color: 0x20ff78 })));
+  navGreen.position.set(-13.0, -0.2, -3.2);
+  g.add(navGreen);
+
+  if (textures?.glow) {
+    const landHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xfff2c2, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    landHalo.position.set(0, -1.15, 11.2);
+    landHalo.scale.set(14.0, 14.0, 1);
+    g.add(landHalo);
+
+    const redHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xff2828, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    redHalo.position.set(13.0, -0.2, -3.2);
+    redHalo.scale.set(5.5, 5.5, 1);
+    g.add(redHalo);
+
+    const greenHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x24ff82, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    greenHalo.position.set(-13.0, -0.2, -3.2);
+    greenHalo.scale.set(5.5, 5.5, 1);
+    g.add(greenHalo);
+  }
+
   return g;
 }
 

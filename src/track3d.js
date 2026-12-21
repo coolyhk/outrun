@@ -18,6 +18,18 @@ import {
   createJapaneseSignGantry,
   createTokyoTower,
   createTunnelPortal,
+  createShibaTokyoTower,
+  createShibaSignGantry,
+  createShibuyaSignGantry,
+  createShibuyaCornerBillboard,
+  createShibuya109Tower,
+  createShibuyaCrosswalkOverlay,
+  createAirportSignGantry,
+  createFactorySignGantry,
+  createAirportControlTower,
+  createDaikokuCarMeetRows,
+  createYokohamaBayBridge,
+  createDaikokuTrussGantry,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
@@ -336,9 +348,131 @@ export const BIOMES = {
     hemiSky: 0x6c68a8,
     hemiGround: 0x1c1c2e,
     ambient: 0.34,
-    nextLeft: null,
-    nextRight: null,
-    nextStage: 'harbor_tunnel',
+    nextLeft: 'shibuya',
+    nextRight: 'tokyo_tower',
+    nextStage: null,
+  },
+  shibuya: {
+    id: 'shibuya',
+    name: 'Shibuya Crossing',
+    shortName: 'SHIBUYA',
+    timeBonus: 44,
+    coastal: false,
+    isShibuya: true,
+    sky: {
+      top: 0x06102c,
+      mid: 0x16275a,
+      horizon: 0x4a3878,
+      sunColor: 0xff82c8,
+      sunElev: -0.07,
+      sunAzim: 0.14,
+      stars: 0.72,
+    },
+    fogColor: 0x20224a,
+    fogNear: 115,
+    fogFar: 470,
+    groundColor: 0x1c2030,
+    shoulderColor: 0x6c7484,
+    hillAmp: 0.0,
+    sunIntensity: 1.12,
+    hemiSky: 0x7084d4,
+    hemiGround: 0x242038,
+    ambient: 0.38,
+    nextLeft: 'airport',
+    nextRight: 'factory',
+    nextStage: null,
+  },
+  tokyo_tower: {
+    id: 'tokyo_tower',
+    name: 'Tokyo Tower',
+    shortName: 'TOKYO TWR',
+    timeBonus: 44,
+    coastal: false,
+    isTokyoTower: true,
+    sky: {
+      top: 0x05081a,
+      mid: 0x15183a,
+      horizon: 0x4f2c4e,
+      sunColor: 0xff9244,
+      sunElev: -0.09,
+      sunAzim: 0.12,
+      stars: 0.92,
+    },
+    fogColor: 0x201a34,
+    fogNear: 115,
+    fogFar: 470,
+    groundColor: 0x181c2c,
+    shoulderColor: 0x606878,
+    hillAmp: 0.10,
+    sunIntensity: 1.08,
+    hemiSky: 0x706ca8,
+    hemiGround: 0x221d30,
+    ambient: 0.35,
+    nextLeft: 'airport',
+    nextRight: 'factory',
+    nextStage: null,
+  },
+  airport: {
+    id: 'airport',
+    name: 'C1 Airport Route',
+    shortName: 'AIRPORT',
+    timeBonus: 42,
+    coastal: true,
+    isAirport: true,
+    seaDrop: 4.5,
+    sky: {
+      top: 0x04091b,
+      mid: 0x101c3f,
+      horizon: 0x2d3b66,
+      sunColor: 0x8cd2ff,
+      sunElev: -0.10,
+      sunAzim: 0.18,
+      stars: 0.95,
+    },
+    fogColor: 0x151f3c,
+    fogNear: 120,
+    fogFar: 485,
+    groundColor: 0x1b2230,
+    shoulderColor: 0x646e7e,
+    hillAmp: 0.0,
+    sunIntensity: 0.98,
+    hemiSky: 0x5c7ec2,
+    hemiGround: 0x1a2030,
+    ambient: 0.34,
+    nextLeft: 'harbor_tunnel',
+    nextRight: 'daikoku',
+    nextStage: null,
+  },
+  factory: {
+    id: 'factory',
+    name: 'Yokohama Factory',
+    shortName: 'FACTORY',
+    timeBonus: 42,
+    coastal: true,
+    isFactory: true,
+    seaDrop: 4.5,
+    sky: {
+      top: 0x04081c,
+      mid: 0x0e1842,
+      horizon: 0x24365c,
+      sunColor: 0x78e6d0,
+      sunElev: -0.11,
+      sunAzim: 0.16,
+      stars: 0.90,
+    },
+    fogColor: 0x141e3a,
+    fogNear: 118,
+    fogFar: 475,
+    groundColor: 0x1c222e,
+    shoulderColor: 0x5f6876,
+    hillAmp: 0.0,
+    sunIntensity: 0.96,
+    hemiSky: 0x5278b8,
+    hemiGround: 0x18222e,
+    ambient: 0.34,
+    nextLeft: 'harbor_tunnel',
+    nextRight: 'daikoku',
+    nextStage: null,
   },
   harbor_tunnel: {
     id: 'harbor_tunnel',
@@ -370,11 +504,42 @@ export const BIOMES = {
     nextRight: null,
     nextStage: 'tokyo_port',
   },
+  daikoku: {
+    id: 'daikoku',
+    name: 'Daikoku PA',
+    shortName: 'DAIKOKU PA',
+    timeBonus: 44,
+    coastal: true,
+    isDaikoku: true,
+    seaDrop: 5.5,
+    sky: {
+      top: 0x1c2452,
+      mid: 0x7c3e68,
+      horizon: 0xff9a48,
+      sunColor: 0xffe48c,
+      sunElev: 0.08,
+      sunAzim: 0.08,
+      stars: 0.14,
+    },
+    fogColor: 0xd97d54,
+    fogNear: 125,
+    fogFar: 520,
+    groundColor: 0x252a34,
+    shoulderColor: 0x707888,
+    hillAmp: 0.0,
+    sunIntensity: 2.15,
+    hemiSky: 0xffb878,
+    hemiGround: 0x2c3040,
+    ambient: 0.34,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'tokyo_port',
+  },
   tokyo_port: {
     id: 'tokyo_port',
     name: 'Tokyo Port',
     shortName: 'TOKYO PORT',
-    timeBonus: 44,
+    timeBonus: 40,
     coastal: true,
     isPort: true,
     seaDrop: 4.5,
@@ -1226,8 +1391,8 @@ export function buildStageGroup(THREE, stageData, textures) {
     // Harbor Tunnel: enclosed by arched tunnel rings (skip open outdoor terrain ribbons)
     if (biome.isTunnel) return;
 
-    // Bayfront Viaduct & Tokyo C1 Loop: elevated bridge box-girder lip on BOTH sides!
-    if (biome.isViaduct || biome.isTokyoC1) {
+    // Bayfront Viaduct, Tokyo C1 Loop & Tokyo Tower (Shiba Park): elevated bridge box-girder lip on BOTH sides!
+    if (biome.isViaduct || biome.isTokyoC1 || biome.isTokyoTower) {
       const girderGeo = buildRibbonGeo(
         THREE,
         nodes,
@@ -1251,15 +1416,87 @@ export function buildStageGroup(THREE, stageData, textures) {
       return;
     }
 
-    // Tokyo Port: solid dark concrete terminal apron (left/inland) + continuous harbor quay deck with -12 seawall drop (right/harbor)
-    if (biome.isPort) {
+    // Shibuya Crossing: wide flat urban sidewalks & commercial building blocks on BOTH sides
+    if (biome.isShibuya) {
+      const walkGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + 82.0), -(hw + 4.45)] : [hw + 4.45, hw + 82.0];
+        },
+        -0.01,
+        () => [0, 1],
+        20.0,
+        () => 0,
+        null,
+        true
+      );
+      const walkMesh = new THREE.Mesh(walkGeo, viaductDeckMat);
+      walkMesh.receiveShadow = true;
+      group.add(walkMesh);
+      return;
+    }
+
+    // Daikoku PA: wide concrete parking aprons on BOTH sides (painted bays texture), with -12 seawall drop into bay water!
+    if (biome.isDaikoku) {
+      const apronMat = new THREE.MeshStandardMaterial({
+        color: 0xd6dce6,
+        map: textures.daikokuApron || null,
+        roughness: 0.88,
+        metalness: 0.08,
+      });
+      const apronGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + 42.0), -(hw + 4.45)] : [hw + 4.45, hw + 42.0];
+        },
+        -0.02,
+        () => [0, 1],
+        24.0,
+        () => 0,
+        null,
+        true
+      );
+      const apronMesh = new THREE.Mesh(apronGeo, apronMat);
+      apronMesh.receiveShadow = true;
+      group.add(apronMesh);
+
+      // -12 concrete seawall skirt dropping cleanly into bay water along outer edge
+      const wallGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + 43.2), -(hw + 41.8)] : [hw + 41.8, hw + 43.2];
+        },
+        -0.02,
+        () => [0, 1],
+        24.0,
+        (d, nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return Math.abs(d) > hw + 42.2 ? -12.0 : 0;
+        },
+        null,
+        true
+      );
+      group.add(new THREE.Mesh(wallGeo, viaductDeckMat));
+      return;
+    }
+
+    // Tokyo Port, C1 Airport Route & Yokohama Factory:
+    // Left (inland) = wide solid dark concrete/tarmac apron; Right (waterfront) = concrete quay/runway strip + -12 seawall drop into bay/canal water!
+    if (biome.isPort || biome.isAirport || biome.isFactory) {
+      const rightEdge = biome.isPort ? 34.0 : 24.0;
       if (side < 0) {
         const apronGeo = buildRibbonGeo(
           THREE,
           nodes,
           (nd) => {
             const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
-            return [-(hw + 82.0), -(hw + 4.45)];
+            return [-(hw + 88.0), -(hw + 4.45)];
           },
           -0.02,
           () => [0, 1],
@@ -1272,13 +1509,12 @@ export function buildStageGroup(THREE, stageData, textures) {
         apronMesh.receiveShadow = true;
         group.add(apronMesh);
       } else {
-        // Quay surface from right guardrail shoulder (hw+4.45) out to seawall edge (hw+34.0)
         const quayGeo = buildRibbonGeo(
           THREE,
           nodes,
           (nd) => {
             const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
-            return [hw + 4.45, hw + 34.0];
+            return [hw + 4.45, hw + rightEdge];
           },
           -0.02,
           () => [0, 1],
@@ -1291,20 +1527,20 @@ export function buildStageGroup(THREE, stageData, textures) {
         quayMesh.receiveShadow = true;
         group.add(quayMesh);
 
-        // Deep -12.0 vertical concrete seawall skirt dropping into Tokyo Bay water
+        // Deep -12.0 vertical concrete seawall skirt dropping into bay/canal water
         const wallGeo = buildRibbonGeo(
           THREE,
           nodes,
           (nd) => {
             const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
-            return [hw + 33.8, hw + 35.0];
+            return [hw + rightEdge - 0.2, hw + rightEdge + 1.0];
           },
           -0.02,
           () => [0, 1],
           24.0,
           (d, nd) => {
             const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
-            return Math.abs(d) > hw + 34.2 ? -12.0 : 0;
+            return Math.abs(d) > hw + rightEdge + 0.2 ? -12.0 : 0;
           },
           null,
           true
@@ -1528,7 +1764,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     targetGroup.add(inst);
   };
 
-  if (!biome.isTunnel && !biome.isTokyoC1) {
+  if (!biome.isTunnel && !biome.isTokyoC1 && !biome.isTokyoTower && !biome.isShibuya) {
     addGuardrail(mainNodes, -1, false);
     addGuardrail(mainNodes, 1, false);
   }
@@ -1637,6 +1873,27 @@ export function buildStageGroup(THREE, stageData, textures) {
     portGantryCrane: [],
     shippingContainerStack: [],
     portLightMast: [],
+    daikokuRestBuilding: [],
+    daikokuFloodlight: [],
+    daikokuApronSlab: [],
+    shibaChevronBarrierLeft: [],
+    shibaChevronBarrierRight: [],
+    shibaParkTree: [],
+    shibaGlassSkyscraper: [],
+    shibuyaNeonBuilding: [],
+    shibuyaGlassTower: [],
+    shibuyaStreetTree: [],
+    shibuyaSidewalkGuardrail: [],
+    shibuyaPedestrianSignal: [],
+    factoryCrackingTower: [],
+    factorySmokestack: [],
+    factoryTankCluster: [],
+    factoryFloodlightMast: [],
+    airportTerminalBlock: [],
+    airportApronMast: [],
+    airportPerimeterFence: [],
+    airportRunwayLightBlue: [],
+    airportRunwayLightBar: [],
   };
 
   const pushProp = (key, nd, sideOffset, opts = {}) => {
@@ -1708,14 +1965,18 @@ export function buildStageGroup(THREE, stageData, textures) {
     const ls = nd.localS;
     const hw = nd.halfWidth;
 
-    // Curve chevron signs automatically on outer edge of sharp bends
-    if (Math.abs(nd.curvature) >= 0.0044 && i % 5 === 0) {
+    // Curve chevron signs automatically on outer edge of sharp bends (skip inside enclosed tunnel)
+    if (!biome.isTunnel && Math.abs(nd.curvature) >= 0.0044 && i % 5 === 0) {
       const outerSide = nd.curvature > 0 ? -1 : 1;
       const chev = createChevronSign(THREE, nd.curvature > 0 ? 1 : -1);
       placeOn(nd, outerSide * (hw + 5.6), chev);
     }
 
-    // Periodic crisp retro billboards (Mojave neon pole signs in Desert, dense neon boards on Strip, skip on Viaduct)
+    // Periodic crisp retro billboards (Mojave neon pole signs in Desert, dense neon boards on Strip, skip on Viaduct & Tokyo Wangan)
+    const isTokyoBiome = Boolean(
+      biome.isTokyoC1 || biome.isShibuya || biome.isTokyoTower ||
+      biome.isAirport || biome.isFactory || biome.isTunnel || biome.isDaikoku || biome.isPort
+    );
     if (biome.id === 'neon') {
       if (ls > 80 && ls < propEndS && i % 40 === 16) {
         const idx = Math.floor(i / 40);
@@ -1730,7 +1991,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         const [t, s, c] = desertSignTitles[idx % desertSignTitles.length];
         placeOn(nd, side * (hw + 10.2), createDesertNeonSign(THREE, textures, t, s, c), -0.4, side * -0.22);
       }
-    } else if (!biome.isViaduct && !biome.isCauseway && !biome.isTokyoC1 && !biome.isTunnel && !biome.isPort && ls > 120 && ls < propEndS && i % 62 === 22) {
+    } else if (!biome.isViaduct && !biome.isCauseway && !isTokyoBiome && ls > 120 && ls < propEndS && i % 62 === 22) {
       const idx = Math.floor(i / 62);
       const side = biome.isCliff ? -1 : (idx % 2 === 0 ? -1 : 1);
       const [t, s, c] = boardTitles[idx % boardTitles.length];
@@ -2061,7 +2322,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         }
       }
     } else if (biome.id === 'tokyo_c1') {
-      // Tokyo C1 Loop (Stage 1 Midnight): Jersey sound walls, sodium lamps, C1 sign gantries, dense skyline, Tokyo Tower & Tunnel Entrance Portal!
+      // Tokyo C1 Loop (Stage 1 Midnight): Jersey sound walls, sodium lamps, C1 sign gantries, dense skyline & distant Tokyo Tower
       if (i % 2 === 0) {
         pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
         pushProp('tokyoJerseyWall', nd, hw + 4.35);
@@ -2089,26 +2350,242 @@ export function buildStageGroup(THREE, stageData, textures) {
       if (i === 140) {
         placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '銀座  霞が関  芝浦', 'GINZA · KASUMIGASEKI · SHIBAURA', 28));
       } else if (i === 430) {
-        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝浦  浜崎橋  東京港', 'SHIBAURA · TOKYO PORT', 28));
+        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝公園  渋谷  都心環状', 'SHIBA PARK · SHIBUYA · C1 LOOP', 28));
       } else if (i === 720) {
-        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '海底トンネル  東京港', 'HARBOR TUNNEL · 1 KM', 28));
+        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '渋谷  東京タワー  分岐', 'SHIBUYA / TOKYO TOWER AHEAD', 28));
       }
       if (i === 280) {
         placeOn(nd, -(hw + 115), createTokyoTower(THREE, textures), -10);
       }
-      if (i === Math.round(CHECKPOINT_LOCAL_S / STEP)) {
-        placeOn(nd, 0, createTunnelPortal(THREE, textures, 'entrance', 28));
+    } else if (biome.id === 'shibuya') {
+      // Shibuya Crossing (Stage 2 Left — Blue-Hour / Neon Night):
+      // Wide urban boulevard, scramble zebra crosswalk decals, curved corner video billboards, 109 tower, neon storefronts, trees & curb rails
+      if (i % 2 === 0 && ls < propEndS) {
+        pushProp('shibuyaSidewalkGuardrail', nd, -(hw + 4.35));
+        pushProp('shibuyaSidewalkGuardrail', nd, hw + 4.35);
+      }
+      if (i % 10 === 0) {
+        pushProp('shibuyaStreetTree', nd, -(hw + 7.2), { scale: 0.92 + rng() * 0.28 });
+        pushProp('shibuyaStreetTree', nd, hw + 7.2, { scale: 0.92 + rng() * 0.28 });
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      if (i % 16 === 4 && ls < propEndS) {
+        pushProp('shibuyaPedestrianSignal', nd, -(hw + 5.1));
+        pushProp('shibuyaPedestrianSignal', nd, hw + 5.1, { yawAdd: Math.PI });
+      }
+      // Dense neon commercial storefronts along both sides
+      if (i % 7 === 2 && ls < propEndS) {
+        for (const side of [-1, 1]) {
+          pushProp('shibuyaNeonBuilding', nd, side * (hw + 17.5 + rng() * 4.5), {
+            y: 0,
+            sx: 0.92 + rng() * 0.35,
+            sy: 0.85 + rng() * 0.65,
+            sz: 0.95 + rng() * 0.3,
+            yawAdd: side < 0 ? 0 : Math.PI,
+            color: 0xffffff,
+          });
+        }
+      }
+      // Sleek high-rise glass towers rising behind the neon strip
+      if (i % 14 === 6) {
+        for (const side of [-1, 1]) {
+          pushProp('shibuyaGlassTower', nd, side * (hw + 42 + rng() * 22), {
+            y: 0,
+            sx: 0.9 + rng() * 0.65,
+            sy: 0.85 + rng() * 0.85,
+            sz: 0.9 + rng() * 0.65,
+            color: 0xd8e8ff,
+          });
+        }
+      }
+      // Periodic flat scramble zebra crosswalk decals (polygonOffset, zero Z-fighting)
+      if (i > 40 && i < propEndS / STEP - 40 && i % 95 === 30) {
+        placeOn(nd, 0, createShibuyaCrosswalkOverlay(THREE, textures, hw * 2.02, 26.0));
+      }
+      // Iconic curved corner QFRONT-style video billboards
+      if (i === 150 || i === 380 || i === 610) {
+        const side = i === 380 ? -1 : 1;
+        const variant = i === 150 ? 0 : i === 380 ? 1 : 2;
+        placeOn(nd, side * (hw + 21.5), createShibuyaCornerBillboard(THREE, textures, variant), 0, side < 0 ? 0.55 : -0.55);
+      }
+      // Iconic cylindrical 109-style landmark tower
+      if (i === 270 || i === 540) {
+        const side = i === 270 ? -1 : 1;
+        placeOn(nd, side * (hw + 26.0), createShibuya109Tower(THREE, textures), 0, side < 0 ? 0.25 : -0.25);
+      }
+      if (i === 110 || i === 490) {
+        placeOn(nd, 0, createShibuyaSignGantry(THREE, textures, 28));
+      }
+    } else if (biome.id === 'tokyo_tower') {
+      // Tokyo Tower (Stage 2 Right — Elevated C1 Shiba Park Midnight):
+      // Red/white chevron curve barriers, gray acoustic sound walls, sodium lamps, park trees, sleek glass towers left, hero Tokyo Tower right!
+      if (i % 2 === 0 && ls < propEndS) {
+        pushProp('shibaChevronBarrierLeft', nd, -(hw + 4.35));
+        pushProp('shibaChevronBarrierRight', nd, hw + 4.35);
+      }
+      if (i % 10 === 0) {
+        pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.9));
+        pushProp('tokyoSodiumLampRight', nd, hw + 4.9);
+        pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.4, { y: 0.068 });
+      }
+      // Shiba Park foliage peeking over the acoustic sound wall on both sides
+      if (i % 5 === 1 && ls < propEndS) {
+        pushProp('shibaParkTree', nd, hw + 9.5 + rng() * 8.0, { y: -1.2, scale: 0.9 + rng() * 0.45, color: 0x24422c });
+        if (i % 10 === 1) {
+          pushProp('shibaParkTree', nd, -(hw + 9.5 + rng() * 6.0), { y: -1.4, scale: 0.85 + rng() * 0.4, color: 0x1e3826 });
+        }
+      }
+      // Sleek dark-blue modern glass skyscrapers on the LEFT skyline
+      if (i % 9 === 3) {
+        pushProp('shibaGlassSkyscraper', nd, -(hw + 24 + rng() * 26), {
+          y: -4.0,
+          sx: 0.9 + rng() * 0.75,
+          sy: 0.85 + rng() * 1.1,
+          sz: 0.9 + rng() * 0.7,
+          color: 0xa8c8ff,
+        });
+      }
+      // Hero close-up illuminated Tokyo Tower looming dramatically beside the RIGHT-hand bend!
+      if (i === 260) {
+        placeOn(nd, hw + 46.0, createShibaTokyoTower(THREE, textures), -2.5);
+      } else if (i === 560) {
+        placeOn(nd, hw + 58.0, createShibaTokyoTower(THREE, textures), -4.0);
+      }
+      if (i === 130 || i === 450) {
+        placeOn(nd, 0, createShibaSignGantry(THREE, textures, 28));
+      }
+    } else if (biome.id === 'airport') {
+      // C1 Airport Route (Stage 3 Left — Late Midnight Haneda Expressway):
+      // Left (inland tarmac): illuminated terminals, apron masts, ATC control tower.
+      // Right (outer bay): perimeter fence, blue/amber runway approach lights, open dark bay beyond (ZERO buildings in water!).
+      if (i % 2 === 0 && ls < propEndS) {
+        pushProp('airportPerimeterFence', nd, hw + 5.0);
+      }
+      if (i % 10 === 0) {
+        pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
+        pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
+      }
+      // Left/inland illuminated terminal concourses & tall apron masts
+      if (i % 22 === 6 && ls < propEndS) {
+        pushProp('airportTerminalBlock', nd, -(hw + 32.0 + rng() * 10.0), {
+          y: -0.1,
+          sx: 1.0 + rng() * 0.45,
+          sy: 0.95 + rng() * 0.3,
+          sz: 1.0 + rng() * 0.35,
+          yawAdd: Math.PI / 2,
+        });
+      }
+      if (i % 16 === 2) {
+        pushProp('airportApronMast', nd, -(hw + 14.5), { y: -0.2 });
+      }
+      // Right/outer parallel blue taxiway lights & amber/white runway approach light bars (on concrete strip inside seawall)
+      if (i % 5 === 0) {
+        pushProp('airportRunwayLightBlue', nd, hw + 10.5, { y: -0.05 });
+      }
+      if (i % 14 === 4) {
+        pushProp('airportRunwayLightBar', nd, hw + 18.2, { y: -0.05 });
+      }
+      // Hero Haneda ATC Control Tower with rotating green/white rooftop aviation beacon
+      if (i === 240 || i === 580) {
+        const atc = createAirportControlTower(THREE, textures);
+        placeOn(nd, -(hw + 36.0), atc, -0.2);
+        if (atc.userData?.beaconGroup) animated.push(atc.userData.beaconGroup);
+      }
+      if (i === 140 || i === 480) {
+        placeOn(nd, 0, createAirportSignGantry(THREE, textures, 28));
+      }
+    } else if (biome.id === 'factory') {
+      // Yokohama Factory (Stage 3 Right — Deep Industrial Night):
+      // Left (inland concrete apron): dense cracking towers, red/white striped smokestacks, floodlight masts.
+      // Right (waterfront concrete quay): tank/pier clusters with marine loading arms + shimmering canal buoys (ZERO floating structures in water!).
+      if (i % 10 === 0) {
+        pushProp('factoryFloodlightMast', nd, -(hw + 6.5), { y: -0.1 });
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+      }
+      // Dense petrochemical cracking towers on LEFT solid apron
+      if (i % 11 === 3 && ls < propEndS) {
+        pushProp('factoryCrackingTower', nd, -(hw + 20.0 + rng() * 24.0), {
+          y: -0.2,
+          scale: 0.88 + rng() * 0.42,
+          yawAdd: (rng() - 0.5) * 0.6,
+        });
+      }
+      // Tall red-and-white striped smokestacks on LEFT solid apron
+      if (i % 24 === 8 && ls < propEndS) {
+        pushProp('factorySmokestack', nd, -(hw + 36.0 + rng() * 20.0), {
+          y: -0.3,
+          scale: 0.92 + rng() * 0.25,
+        });
+      }
+      // Waterfront tank & marine loading-arm pier clusters seated on RIGHT concrete quay edge (arm extends over canal)
+      if (i % 26 === 10 && ls < propEndS - 100) {
+        pushProp('factoryTankCluster', nd, hw + 17.5, {
+          y: -0.05,
+          scale: 0.85 + rng() * 0.15,
+          yawAdd: 0,
+        });
+      }
+      // Shimmering cyan / amber / emerald reflection buoys along right industrial canal
+      if (i % 14 === 5) {
+        const canalCols = [0x36f5e8, 0xffaa3c, 0x26f598];
+        pushProp('buoyLight', nd, hw + 38 + rng() * 34, {
+          y: stageData.seaLevel - nd.y - 0.1,
+          scale: 0.95 + rng() * 0.22,
+          color: canalCols[i % canalCols.length],
+        });
+      }
+      if (i === 150 || i === 490) {
+        placeOn(nd, 0, createFactorySignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'harbor_tunnel') {
-      // Harbor Tunnel (Stage 2 Undersea): Continuous overlapping high-clearance arched rings (8m step, 10.8m depth) + Exit Portal!
-      if (i % 2 === 0 && i < mainNodes.length - 1) {
+      // Harbor Tunnel (Stage 4 Left — Undersea Expressway):
+      // Entrance Portal at start of branch (i === 6), continuous overlapping rings (i >= 6), Exit Portal at Checkpoint!
+      if (i === 6) {
+        placeOn(nd, 0, createTunnelPortal(THREE, textures, 'entrance', 28));
+      }
+      if (i >= 6 && i % 2 === 0 && i < mainNodes.length - 1) {
         pushProp('tunnelRing', nd, 0);
       }
       if (i === Math.round(CHECKPOINT_LOCAL_S / STEP)) {
         placeOn(nd, 0, createTunnelPortal(THREE, textures, 'exit', 28));
       }
+    } else if (biome.id === 'daikoku') {
+      // Daikoku PA (Stage 4 Right — Golden Sunrise Car Meet):
+      // STRICT BRANCH ISOLATION: ZERO tunnel rings! Wide concrete parking aprons on BOTH sides packed with instanced 90s JDM meet cars,
+      // PA rest buildings, floodlights, steel truss gantries, and Yokohama Bay Bridge towering over left bay water!
+      if (i % 12 === 0) {
+        pushProp('daikokuFloodlight', nd, -(hw + 8.0), { y: -0.05 });
+        pushProp('daikokuFloodlight', nd, hw + 8.0, { y: -0.05 });
+      }
+      // Low PA rest-area buildings along outer right parking apron
+      if (i % 48 === 18 && ls < propEndS - 80) {
+        pushProp('daikokuRestBuilding', nd, hw + 31.0, {
+          y: -0.05,
+          yawAdd: Math.PI / 2,
+        });
+      }
+      // Silhouetted Yokohama skyline far across the left bay water
+      if (i % 28 === 10) {
+        pushProp('tokyoSkyscraper', nd, -(hw + 145 + rng() * 40), {
+          y: stageData.seaLevel - nd.y - 2.0,
+          sx: 1.1 + rng() * 0.7,
+          sy: 0.75 + rng() * 0.85,
+          sz: 1.1 + rng() * 0.6,
+          color: 0x3b3556,
+        });
+      }
+      // Iconic white twin H-pylon Yokohama Bay Bridge towering across the LEFT bay horizon!
+      if (i === 230 || i === 560) {
+        placeOn(nd, -(hw + 88.0), createYokohamaBayBridge(THREE, textures), stageData.seaLevel - nd.y, Math.PI / 2);
+      }
+      // Tall steel highway truss gantries with glowing 大黒PA / DAIKOKU PARKING AREA signs
+      if (i === 130 || i === 440 || i === 710) {
+        placeOn(nd, 0, createDaikokuTrussGantry(THREE, textures, 28));
+      }
     } else if (biome.id === 'tokyo_port') {
-      // Tokyo Port (Stage 3 Night -> Dawn Finale):
+      // Tokyo Port (Stage 5 Night -> Dawn Finale):
       // - Right (harbor side): concrete quay deck + red/white gantry cranes facing outward over open bay (yawAdd: 0 -> +X boom) + buoys; NO buildings in water!
       // - Left (inland side): solid terminal apron + harbor light masts + shipping container stacks + low port warehouses set back inland.
       const containerColors = [0xd4382c, 0x1d68b8, 0x159a8e, 0xe87b22, 0x2e4a7d];
@@ -2191,6 +2668,35 @@ export function buildStageGroup(THREE, stageData, textures) {
   for (const [key, list] of Object.entries(buckets)) {
     if (list.length > 0 && tpl[key]) {
       group.add(buildInstancedPropLayers(THREE, tpl[key], list));
+    }
+  }
+
+  // Daikoku PA Instanced 90s JDM Car Meet Fleet (120+ parked cars in neat rows on BOTH aprons, strictly clear of road lanes!)
+  if (biome.id === 'daikoku') {
+    const meetPlacements = [];
+    for (let i = 20; i < mainNodes.length - 30; i += 6) {
+      const nd = mainNodes[i];
+      if (nd.localS > propEndS - 40) break;
+      const hw = nd.halfWidth;
+      const rx = Math.cos(nd.yaw);
+      const rz = Math.sin(nd.yaw);
+      // Two neat perpendicular/angled bay rows on each side (outside hw+4.45 guardrail, inside hw+42 seawall)
+      for (const side of [-1, 1]) {
+        for (const bayOff of [12.5, 22.0]) {
+          if (rng() < 0.22) continue; // natural occasional open parking stall
+          const dist = side * (hw + bayOff);
+          meetPlacements.push({
+            x: nd.x + rx * dist,
+            y: nd.y - 0.02,
+            z: nd.z + rz * dist,
+            ry: -nd.yaw + (side < 0 ? Math.PI * 0.44 : -Math.PI * 0.44) + (rng() - 0.5) * 0.08,
+            variant: rng() < 0.45 ? 'supercar' : 'coupe',
+          });
+        }
+      }
+    }
+    if (meetPlacements.length > 0) {
+      group.add(createDaikokuCarMeetRows(THREE, textures, meetPlacements));
     }
   }
 

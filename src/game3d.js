@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createTrafficCar } from './models.js?v=20261221d';
+import { createPlayerCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261221d';
 import {
   BIOMES,
   STAGE_LEN,
@@ -49,12 +49,12 @@ const COURSES = {
     id: 'wangan',
     name: 'TOKYO WANGAN',
     kicker: 'TOKYO WANGAN EXPRESS · 1986',
-    stageCount: 3,
+    stageCount: 5,
     initialBiome: 'tokyo_c1',
-    tagline: 'Midnight C1 Loop → Harbor Tunnel → Dawn over Tokyo Port',
+    tagline: 'Five Branching Midnight-to-Dawn Tokyo Highways',
     clearTitle: 'WANGAN CLEAR!',
-    bestScoreKey: 'sunset_drive_86_wangan_best',
-    bestTimeKey: 'sunset_drive_86_wangan_best_time',
+    bestScoreKey: 'sunset_drive_86_wangan_best_5stg',
+    bestTimeKey: 'sunset_drive_86_wangan_best_time_5stg',
   },
 };
 
@@ -93,9 +93,14 @@ const MAP_NODE_POS = {
   desert: { x: 128, y: 18 },
   viaduct: { x: 128, y: 50 },
   neon: { x: 166, y: 34 },
-  tokyo_c1: { x: 22, y: 34 },
-  harbor_tunnel: { x: 90, y: 34 },
-  tokyo_port: { x: 158, y: 34 },
+  tokyo_c1: { x: 14, y: 34 },
+  shibuya: { x: 52, y: 18 },
+  tokyo_tower: { x: 52, y: 50 },
+  airport: { x: 90, y: 18 },
+  factory: { x: 90, y: 50 },
+  harbor_tunnel: { x: 128, y: 18 },
+  daikoku: { x: 128, y: 50 },
+  tokyo_port: { x: 166, y: 34 },
 };
 
 const ROUTE_EDGE_IDS = [
@@ -113,8 +118,18 @@ const ROUTE_EDGE_IDS = [
   ['causeway', 'viaduct', 'edge-causeway-viaduct'],
   ['desert', 'neon', 'edge-desert-neon'],
   ['viaduct', 'neon', 'edge-viaduct-neon'],
-  ['tokyo_c1', 'harbor_tunnel', 'edge-tokyo_c1-harbor_tunnel'],
+  ['tokyo_c1', 'shibuya', 'edge-tokyo_c1-shibuya'],
+  ['tokyo_c1', 'tokyo_tower', 'edge-tokyo_c1-tokyo_tower'],
+  ['shibuya', 'airport', 'edge-shibuya-airport'],
+  ['shibuya', 'factory', 'edge-shibuya-factory'],
+  ['tokyo_tower', 'airport', 'edge-tokyo_tower-airport'],
+  ['tokyo_tower', 'factory', 'edge-tokyo_tower-factory'],
+  ['airport', 'harbor_tunnel', 'edge-airport-harbor_tunnel'],
+  ['airport', 'daikoku', 'edge-airport-daikoku'],
+  ['factory', 'harbor_tunnel', 'edge-factory-harbor_tunnel'],
+  ['factory', 'daikoku', 'edge-factory-daikoku'],
   ['harbor_tunnel', 'tokyo_port', 'edge-harbor_tunnel-tokyo_port'],
+  ['daikoku', 'tokyo_port', 'edge-daikoku-tokyo_port'],
 ];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -394,6 +409,136 @@ const STAGE_VISUALS = {
     waterDeep: 0x080c24,
     waterShallow: 0x181c3a,
     shoreFoam: 0.0,
+  },
+  shibuya: {
+    top: 0x06102c,
+    upperMid: 0x16275a,
+    lowerMid: 0x342c6e,
+    horizon: 0x5c3e86,
+    sunColor: 0xff82c8,
+    sunBottom: 0xd93a98,
+    sunAzim: 0.14,
+    sunElev: -0.07,
+    sunLightColor: 0x9cb8ff,
+    sunIntensity: 1.12,
+    hemiSky: 0x7084d4,
+    hemiGround: 0x242038,
+    hemiIntensity: 0.90,
+    ambient: 0.38,
+    fogColor: 0x20224a,
+    fogDensity: 0.00235,
+    exposure: 1.10,
+    silNear: 0x0e1432,
+    silFar: 0x222656,
+    cityMix: 1.0,
+    stars: 0.72,
+    waterDeep: 0x0a122e,
+    waterShallow: 0x1c2852,
+    shoreFoam: 0.0,
+  },
+  tokyo_tower: {
+    top: 0x05081a,
+    upperMid: 0x15183a,
+    lowerMid: 0x362248,
+    horizon: 0x6c3852,
+    sunColor: 0xff9244,
+    sunBottom: 0xe64428,
+    sunAzim: 0.12,
+    sunElev: -0.09,
+    sunLightColor: 0xffb87e,
+    sunIntensity: 1.08,
+    hemiSky: 0x706ca8,
+    hemiGround: 0x221d30,
+    hemiIntensity: 0.86,
+    ambient: 0.35,
+    fogColor: 0x201a34,
+    fogDensity: 0.00238,
+    exposure: 1.08,
+    silNear: 0x0c0e24,
+    silFar: 0x201a3c,
+    cityMix: 1.0,
+    stars: 0.92,
+    waterDeep: 0x080c24,
+    waterShallow: 0x181c3a,
+    shoreFoam: 0.0,
+  },
+  airport: {
+    top: 0x04091b,
+    upperMid: 0x101c3f,
+    lowerMid: 0x1e2c54,
+    horizon: 0x354878,
+    sunColor: 0x8cd2ff,
+    sunBottom: 0x3c76c4,
+    sunAzim: 0.18,
+    sunElev: -0.10,
+    sunLightColor: 0x9ac6ff,
+    sunIntensity: 0.98,
+    hemiSky: 0x5c7ec2,
+    hemiGround: 0x1a2030,
+    hemiIntensity: 0.82,
+    ambient: 0.34,
+    fogColor: 0x151f3c,
+    fogDensity: 0.00225,
+    exposure: 1.08,
+    silNear: 0x091228,
+    silFar: 0x172448,
+    cityMix: 0.55,
+    stars: 0.95,
+    waterDeep: 0x061026,
+    waterShallow: 0x12264a,
+    shoreFoam: 0.25,
+  },
+  factory: {
+    top: 0x04081c,
+    upperMid: 0x0e1842,
+    lowerMid: 0x1b2a52,
+    horizon: 0x2a4066,
+    sunColor: 0x78e6d0,
+    sunBottom: 0x249688,
+    sunAzim: 0.16,
+    sunElev: -0.11,
+    sunLightColor: 0x8ad8f0,
+    sunIntensity: 0.96,
+    hemiSky: 0x5278b8,
+    hemiGround: 0x18222e,
+    hemiIntensity: 0.84,
+    ambient: 0.34,
+    fogColor: 0x141e3a,
+    fogDensity: 0.00232,
+    exposure: 1.09,
+    silNear: 0x081024,
+    silFar: 0x162442,
+    cityMix: 0.85,
+    stars: 0.90,
+    waterDeep: 0x061428,
+    waterShallow: 0x1a5664,
+    shoreFoam: 0.30,
+  },
+  daikoku: {
+    top: 0x1c2452,
+    upperMid: 0x7c3e68,
+    lowerMid: 0xe86e42,
+    horizon: 0xffb35c,
+    sunColor: 0xfff0a6,
+    sunBottom: 0xff6e32,
+    sunAzim: 0.08,
+    sunElev: 0.08,
+    sunLightColor: 0xffc67c,
+    sunIntensity: 2.15,
+    hemiSky: 0xffb878,
+    hemiGround: 0x2c3040,
+    hemiIntensity: 0.94,
+    ambient: 0.34,
+    fogColor: 0xd97d54,
+    fogDensity: 0.00200,
+    exposure: 1.11,
+    silNear: 0x2b2442,
+    silFar: 0x5c3c5c,
+    cityMix: 0.65,
+    stars: 0.14,
+    waterDeep: 0x183462,
+    waterShallow: 0x5c6882,
+    shoreFoam: 0.45,
   },
   harbor_tunnel: {
     top: 0x05060a,
@@ -1344,7 +1489,12 @@ class Outrun3DGame {
         viaduct: id('map-viaduct'),
         neon: id('map-neon'),
         tokyo_c1: id('map-tokyo_c1'),
+        shibuya: id('map-shibuya'),
+        tokyo_tower: id('map-tokyo_tower'),
+        airport: id('map-airport'),
+        factory: id('map-factory'),
         harbor_tunnel: id('map-harbor_tunnel'),
+        daikoku: id('map-daikoku'),
         tokyo_port: id('map-tokyo_port'),
       },
       hudGear: id('hud-gear'),
@@ -1954,8 +2104,18 @@ class Outrun3DGame {
 
     // Sync F40 headlights & V8 tunnel reverb cleanly to active biome/progress
     let targetHeadlights = 0.0;
-    if (activeId === 'tokyo_c1' || activeId === 'harbor_tunnel') {
+    if (
+      activeId === 'tokyo_c1' ||
+      activeId === 'tokyo_tower' ||
+      activeId === 'airport' ||
+      activeId === 'factory' ||
+      activeId === 'harbor_tunnel'
+    ) {
       targetHeadlights = 1.0;
+    } else if (activeId === 'shibuya') {
+      targetHeadlights = 0.85;
+    } else if (activeId === 'daikoku') {
+      targetHeadlights = lerp(0.65, 0.20, stageProgress);
     } else if (activeId === 'tokyo_port') {
       targetHeadlights = clamp(0.85 * (1 - stageProgress / 0.78), 0, 0.85);
     } else if (activeId === 'neon') {
@@ -2035,6 +2195,75 @@ class Outrun3DGame {
     this.tunnelGlareDuration = Math.max(0.15, Number(duration) || 0.9);
     this.tunnelGlarePeak = Math.max(0, Number(peakBoost) || 0.95);
     this.tunnelGlareTimer = this.tunnelGlareDuration;
+  }
+
+  /**
+   * Pooled zero-allocation helper guiding a low-flying landing jetliner diagonally across
+   * the sky ahead of the player toward the airport runway during `C1 Airport Route`.
+   */
+  updateOverheadJetliner(dt, active, roadPose) {
+    if (!this.overheadJetliner) {
+      this.overheadJetliner = createLandingJetliner(THREE, this.textures);
+      this.overheadJetliner.visible = false;
+      this.overheadJetlinerCycle = 0;
+      this._jetPos = new THREE.Vector3();
+      this._jetTarget = new THREE.Vector3();
+      this._jetRight = new THREE.Vector3();
+      this._jetFwd = new THREE.Vector3();
+      this.scene.add(this.overheadJetliner);
+    }
+    if (!active || !roadPose) {
+      this.overheadJetliner.visible = false;
+      return;
+    }
+
+    const cycleLen = 12.0;
+    const activeSpan = 8.4; // glides across for 8.4s, then short breather before next approach
+    this.overheadJetlinerCycle = (this.overheadJetlinerCycle + Math.max(0, dt)) % cycleLen;
+    if (this.overheadJetlinerCycle > activeSpan) {
+      this.overheadJetliner.visible = false;
+      return;
+    }
+
+    const t = this.overheadJetlinerCycle / activeSpan; // 0..1
+    this.overheadJetliner.visible = true;
+
+    const fx = roadPose.fx ?? roadPose.fwd?.x ?? 0;
+    const fz = roadPose.fz ?? roadPose.fwd?.z ?? -1;
+    this._jetFwd.set(fx, 0, fz).normalize();
+    if (roadPose.rx !== undefined && roadPose.rz !== undefined) {
+      this._jetRight.set(roadPose.rx, 0, roadPose.rz).normalize();
+    } else {
+      this._jetRight.set(-this._jetFwd.z, 0, this._jetFwd.x);
+    }
+
+    const bx = roadPose.x ?? roadPose.pos?.x ?? 0;
+    const by = roadPose.y ?? roadPose.pos?.y ?? 0;
+    const bz = roadPose.z ?? roadPose.pos?.z ?? 0;
+
+    // Cross diagonally from far right/high over the highway down toward the left/inland runway
+    const lat = lerp(145, -135, t);
+    const fwdDist = lerp(260, 110, t);
+    const alt = lerp(64, 24, t);
+
+    const nextT = Math.min(1.0, t + 0.02);
+    const nLat = lerp(145, -135, nextT);
+    const nFwd = lerp(260, 110, nextT);
+    const nAlt = lerp(64, 24, nextT);
+
+    this._jetPos.set(
+      bx + this._jetFwd.x * fwdDist + this._jetRight.x * lat,
+      by + alt,
+      bz + this._jetFwd.z * fwdDist + this._jetRight.z * lat
+    );
+    this._jetTarget.set(
+      bx + this._jetFwd.x * nFwd + this._jetRight.x * nLat,
+      by + nAlt,
+      bz + this._jetFwd.z * nFwd + this._jetRight.z * nLat
+    );
+
+    this.overheadJetliner.position.copy(this._jetPos);
+    this.overheadJetliner.lookAt(this._jetTarget);
   }
 
   getCourseConfig() {
@@ -3376,6 +3605,7 @@ class Outrun3DGame {
     const pw = this.course.worldPos(this.physics.s, this.physics.d, 0.04);
     const roadPose = this.course.sample(this.physics.s);
     const activeStage = this.course.getActiveStage(this.physics.s);
+    this.updateOverheadJetliner(dt, activeStage?.biomeId === 'airport', roadPose);
     const throttleHeld = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
     const brakingNow = this.keys.down && this.physics.speed > 5;
     const boostingNow = this.physics.boostTimer > 0;
