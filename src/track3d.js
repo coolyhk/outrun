@@ -4,6 +4,7 @@
 import {
   buildInstancedPropLayers,
   getBiomePropTemplates,
+  createAlpineArch,
   createCanyonArch,
   createCliffOverpass,
   createDesertNeonSign,
@@ -92,9 +93,9 @@ export const BIOMES = {
     hemiSky: 0xffc692,
     hemiGround: 0x7d4222,
     ambient: 0.6,
-    nextLeft: null,
-    nextRight: null,
-    nextStage: 'cliffside',
+    nextLeft: 'alpine',
+    nextRight: 'cliffside',
+    nextStage: null,
   },
   riviera: {
     id: 'riviera',
@@ -122,9 +123,9 @@ export const BIOMES = {
     hemiSky: 0xffcba4,
     hemiGround: 0x4c6e44,
     ambient: 0.62,
-    nextLeft: null,
-    nextRight: null,
-    nextStage: 'cliffside',
+    nextLeft: 'cliffside',
+    nextRight: 'causeway',
+    nextStage: null,
   },
   cliffside: {
     id: 'cliffside',
@@ -221,29 +222,60 @@ export const BIOMES = {
     id: 'alpine',
     name: 'Alpine Pass',
     shortName: 'ALPINE',
-    timeBonus: 48,
+    timeBonus: 50,
     coastal: false,
     sky: {
-      top: 0x162a59,
-      mid: 0x3b69a8,
-      horizon: 0xf0b89c,
-      sunColor: 0xffe0a3,
-      sunElev: 0.16,
-      sunAzim: 0.12,
-      stars: 0.55,
+      top: 0x1a2858,
+      mid: 0x7a5078,
+      horizon: 0xf6b876,
+      sunColor: 0xffe49e,
+      sunElev: 0.15,
+      sunAzim: -0.14,
+      stars: 0.28,
     },
-    fogColor: 0xaabfe0,
-    fogNear: 120,
-    fogFar: 460,
-    groundColor: 0x3b7a54,
-    shoulderColor: 0xcbd4df,
+    fogColor: 0xdca57c,
+    fogNear: 125,
+    fogFar: 490,
+    groundColor: 0x56646e,
+    shoulderColor: 0xb7bcc4,
     hillAmp: 2.35,
-    sunIntensity: 1.55,
-    hemiSky: 0x9abbe8,
-    hemiGround: 0x2d4d3a,
+    sunIntensity: 2.0,
+    hemiSky: 0xffc896,
+    hemiGround: 0x3b4844,
     ambient: 0.58,
-    nextLeft: null,
-    nextRight: null,
+    nextLeft: 'desert',
+    nextRight: 'viaduct',
+    nextStage: null,
+  },
+  causeway: {
+    id: 'causeway',
+    name: 'Coral Causeway',
+    shortName: 'CAUSEWAY',
+    timeBonus: 50,
+    coastal: true,
+    isCauseway: true,
+    seaDrop: 1.9,
+    sky: {
+      top: 0x1c2c66,
+      mid: 0xe06872,
+      horizon: 0xffb88c,
+      sunColor: 0xffe6a6,
+      sunElev: 0.13,
+      sunAzim: 0.28,
+      stars: 0.22,
+    },
+    fogColor: 0xf4a088,
+    fogNear: 135,
+    fogFar: 510,
+    groundColor: 0xe5c49c,
+    shoulderColor: 0xf2dfc2,
+    hillAmp: 0.35,
+    sunIntensity: 2.1,
+    hemiSky: 0xffb89c,
+    hemiGround: 0x406c78,
+    ambient: 0.60,
+    nextLeft: 'desert',
+    nextRight: 'viaduct',
     nextStage: null,
   },
   neon: {
@@ -419,7 +451,7 @@ export function buildStageData(
   let yaw = startPose.yaw;
 
   const returnEndS = hasFork ? FORK_WIDEN_START : STAGE_LEN - 80;
-  const maxCoastalRise = biome.isViaduct ? 4.5 : biome.isCliff ? 12.5 : 10.0;
+  const maxCoastalRise = biome.isViaduct ? 4.5 : biome.isCauseway ? 3.5 : biome.isCliff ? 12.5 : 10.0;
 
   for (let i = 0; i <= count; i++) {
     const localS = i * STEP;
@@ -1122,18 +1154,21 @@ export function buildStageGroup(THREE, stageData, textures) {
       return;
     }
 
-    const isBeachRight = side > 0 && biome.coastal && !biome.isCliff;
+    const isCausewaySide = Boolean(biome.isCauseway);
+    const isBeachRight = side > 0 && biome.coastal && !biome.isCliff && !isCausewaySide;
     const isCliffRight = side > 0 && biome.isCliff;
     const isDesert = biome.id === 'desert';
-    const mat = isBeachRight
+    const mat = (isBeachRight || isCausewaySide)
       ? sandMat
       : (biome.isCliff ? cliffMat : (isDesert ? hillMat : hillMat));
 
-    const stops = isBeachRight
-      ? [4.45, 16, 52]
-      : isCliffRight
-        ? [4.45, 9, 22, 46]
-        : [4.45, 10, 28, 56, 86, 118];
+    const stops = isCausewaySide
+      ? [4.45, 11, 28, 48]
+      : isBeachRight
+        ? [4.45, 16, 52]
+        : isCliffRight
+          ? [4.45, 9, 22, 46]
+          : [4.45, 10, 28, 56, 86, 118];
 
     const blendFromCoastalRight =
       stageData.stageIndex > 0 &&
@@ -1161,6 +1196,16 @@ export function buildStageGroup(THREE, stageData, textures) {
           const distOut = Math.max(0, Math.abs(d) - (hw + 4.45));
           if (distOut <= 0.5) return 0;
           const bRamp = boundaryHillScale(nd);
+          if (isCausewaySide) {
+            // Coral Causeway: low sandy embankment plunging cleanly into shallow turquoise water on BOTH sides,
+            // with intermittent gentle tropical coral islets rising just above sea level!
+            const frac = clamp(distOut / (48 - 4.45), 0, 1);
+            const targetWorldY = stageData.seaLevel - 1.5;
+            const isletWave = Math.sin(nd.s * 0.011 + (side < 0 ? 0.5 : 3.4));
+            const isletMask = isletWave > 0.30 ? smoothstep((isletWave - 0.30) / 0.50) * Math.sin(frac * Math.PI) : 0;
+            const baseDrop = (targetWorldY - nd.y) * Math.pow(frac, 0.72);
+            return baseDrop + isletMask * 2.15 * bRamp;
+          }
           if (isBeachRight) {
             const frac = clamp(distOut / (52 - 4.45), 0, 1);
             const targetWorldY = stageData.seaLevel - 1.4;
@@ -1188,7 +1233,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         },
         null,
         true,
-        isBeachRight ? null : groundColorFn
+        (isBeachRight || isCausewaySide) ? null : groundColorFn
       );
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
@@ -1203,53 +1248,67 @@ export function buildStageGroup(THREE, stageData, textures) {
     addTerrain(stageData.rightBranch, 1, true);
   }
 
-  // Biome-specific barriers (timber + stone in Canyon, concrete coastal parapet in Cliffside, desert timber in Desert, concrete expressway wall on Viaduct, cream rail in Riviera, steel W-beam elsewhere)
+  // Biome-specific barriers (stone retaining wall in Alpine, white coastal rail in Causeway, timber/stone in Canyon, concrete parapet in Cliffside, etc.)
   const isCanyon = biome.id === 'canyon';
   const isRiviera = biome.id === 'riviera';
   const isCliff = biome.id === 'cliffside';
+  const isAlpine = biome.id === 'alpine';
+  const isCauseway = biome.id === 'causeway';
   const isDesert = biome.id === 'desert';
   const isViaduct = biome.id === 'viaduct';
 
   const barrierRailMat = isCanyon
     ? new THREE.MeshStandardMaterial({ color: 0x7c4f2e, roughness: 0.88, metalness: 0.05 })
-    : isCliff
-      ? new THREE.MeshStandardMaterial({ color: 0xd4c6b4, roughness: 0.90, metalness: 0.04 })
-      : isDesert
-        ? new THREE.MeshStandardMaterial({ color: 0x6f5038, roughness: 0.90, metalness: 0.06 })
-        : isViaduct
-          ? new THREE.MeshStandardMaterial({ color: 0x9ea8b8, roughness: 0.62, metalness: 0.28 })
-          : isRiviera
-            ? new THREE.MeshStandardMaterial({ color: 0xe8e4dc, metalness: 0.42, roughness: 0.36 })
-            : railMat;
+    : isAlpine
+      ? new THREE.MeshStandardMaterial({ color: 0x8e98a6, roughness: 0.90, metalness: 0.06 })
+      : isCauseway
+        ? new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.34, metalness: 0.25 })
+        : isCliff
+          ? new THREE.MeshStandardMaterial({ color: 0xd4c6b4, roughness: 0.90, metalness: 0.04 })
+          : isDesert
+            ? new THREE.MeshStandardMaterial({ color: 0x6f5038, roughness: 0.90, metalness: 0.06 })
+            : isViaduct
+              ? new THREE.MeshStandardMaterial({ color: 0x9ea8b8, roughness: 0.62, metalness: 0.28 })
+              : isRiviera
+                ? new THREE.MeshStandardMaterial({ color: 0xe8e4dc, metalness: 0.42, roughness: 0.36 })
+                : railMat;
   const barrierFaceMat = isCanyon
     ? new THREE.MeshStandardMaterial({ color: 0x6f4426, roughness: 0.90, metalness: 0.04, side: THREE.DoubleSide })
-    : isCliff
-      ? new THREE.MeshStandardMaterial({ color: 0xc2b29e, roughness: 0.92, metalness: 0.04, side: THREE.DoubleSide })
-      : isDesert
-        ? new THREE.MeshStandardMaterial({ color: 0x624630, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide })
-        : isViaduct
-          ? new THREE.MeshStandardMaterial({ color: 0x8692a6, roughness: 0.68, metalness: 0.24, side: THREE.DoubleSide })
-          : isRiviera
-            ? new THREE.MeshStandardMaterial({ color: 0xddd7cc, metalness: 0.38, roughness: 0.38, side: THREE.DoubleSide })
-            : new THREE.MeshStandardMaterial({ color: 0xc8d4e0, metalness: 0.72, roughness: 0.32, side: THREE.DoubleSide });
+    : isAlpine
+      ? new THREE.MeshStandardMaterial({ color: 0x768191, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide })
+      : isCauseway
+        ? new THREE.MeshStandardMaterial({ color: 0xeef2f7, roughness: 0.36, metalness: 0.22, side: THREE.DoubleSide })
+        : isCliff
+          ? new THREE.MeshStandardMaterial({ color: 0xc2b29e, roughness: 0.92, metalness: 0.04, side: THREE.DoubleSide })
+          : isDesert
+            ? new THREE.MeshStandardMaterial({ color: 0x624630, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide })
+            : isViaduct
+              ? new THREE.MeshStandardMaterial({ color: 0x8692a6, roughness: 0.68, metalness: 0.24, side: THREE.DoubleSide })
+              : isRiviera
+                ? new THREE.MeshStandardMaterial({ color: 0xddd7cc, metalness: 0.38, roughness: 0.38, side: THREE.DoubleSide })
+                : new THREE.MeshStandardMaterial({ color: 0xc8d4e0, metalness: 0.72, roughness: 0.32, side: THREE.DoubleSide });
   const barrierPostMat = isCanyon
     ? new THREE.MeshStandardMaterial({ color: 0xb97a54, roughness: 0.95, metalness: 0.04 })
-    : isCliff
-      ? new THREE.MeshStandardMaterial({ color: 0xbaa894, roughness: 0.94, metalness: 0.04 })
-      : isViaduct
-        ? new THREE.MeshStandardMaterial({ color: 0x525d72, roughness: 0.72, metalness: 0.35 })
-        : barrierRailMat;
+    : isAlpine
+      ? new THREE.MeshStandardMaterial({ color: 0x6c7788, roughness: 0.94, metalness: 0.06 })
+      : isCliff
+        ? new THREE.MeshStandardMaterial({ color: 0xbaa894, roughness: 0.94, metalness: 0.04 })
+        : isViaduct
+          ? new THREE.MeshStandardMaterial({ color: 0x525d72, roughness: 0.72, metalness: 0.35 })
+          : barrierRailMat;
   const barrierPostGeo = isCliff
     ? new THREE.BoxGeometry(0.54, 1.02, 0.54)
-    : isCanyon
-      ? new THREE.BoxGeometry(0.46, 0.98, 0.46)
-      : isViaduct
-        ? new THREE.BoxGeometry(0.36, 1.04, 0.36)
-        : new THREE.BoxGeometry(0.18, 0.92, 0.18);
+    : isAlpine
+      ? new THREE.BoxGeometry(0.50, 1.00, 0.50)
+      : isCanyon
+        ? new THREE.BoxGeometry(0.46, 0.98, 0.46)
+        : isViaduct
+          ? new THREE.BoxGeometry(0.36, 1.04, 0.36)
+          : new THREE.BoxGeometry(0.18, 0.92, 0.18);
 
   const addGuardrail = (nodes, side, isBranchOuter = false, targetGroup = group) => {
-    const railTopY = isCliff || isViaduct ? 0.92 : 0.84;
-    const railHalfW = isCliff || isViaduct ? 0.24 : 0.14;
+    const railTopY = isCliff || isAlpine || isViaduct ? 0.92 : 0.84;
+    const railHalfW = isCliff || isAlpine || isViaduct ? 0.24 : 0.14;
     const railGeo = buildRibbonGeo(
       THREE,
       nodes,
@@ -1265,7 +1324,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     targetGroup.add(new THREE.Mesh(railGeo, barrierRailMat));
 
     // Vertical barrier face so guardrail reads as a solid highway barrier from chase camera
-    const faceDrop = isCliff || isViaduct ? -0.78 : -0.32;
+    const faceDrop = isCliff || isAlpine || isViaduct ? -0.78 : -0.32;
     const beamFaceGeo = buildRibbonGeo(
       THREE,
       nodes,
@@ -1403,6 +1462,9 @@ export function buildStageGroup(THREE, stageData, textures) {
     desertMarker: [],
     viaductPier: [],
     viaductBollard: [],
+    alpineCliff: [],
+    pierPost: [],
+    buoyLight: [],
   };
 
   const pushProp = (key, nd, sideOffset, opts = {}) => {
@@ -1496,7 +1558,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         const [t, s, c] = desertSignTitles[idx % desertSignTitles.length];
         placeOn(nd, side * (hw + 10.2), createDesertNeonSign(THREE, textures, t, s, c), 0, side * -0.22);
       }
-    } else if (!biome.isViaduct && ls > 120 && ls < propEndS && i % 62 === 22) {
+    } else if (!biome.isViaduct && !biome.isCauseway && ls > 120 && ls < propEndS && i % 62 === 22) {
       const idx = Math.floor(i / 62);
       const side = biome.isCliff ? -1 : (idx % 2 === 0 ? -1 : 1);
       const [t, s, c] = boardTitles[idx % boardTitles.length];
@@ -1746,19 +1808,84 @@ export function buildStageGroup(THREE, stageData, textures) {
         }
       }
     } else if (biome.id === 'alpine') {
-      if (i % 5 === 0) {
-        pushProp('pine', nd, -(hw + 8.5 + rng() * 18), { y: 0.4, scale: 1.0 + rng() * 0.55, yawAdd: rng() * Math.PI });
-      }
-      if (i % 6 === 2) {
-        pushProp('pine', nd, hw + 8.5 + rng() * 18, { y: 0.4, scale: 1.0 + rng() * 0.55, yawAdd: rng() * Math.PI });
-      }
-      if (i % 18 === 8) {
-        pushProp('alpineRock', nd, (rng() < 0.5 ? -1 : 1) * (hw + 24 + rng() * 20), {
-          y: 0.5,
-          scale: 1.5 + rng() * 1.4,
+      // Alpine Pass (Stage 3 Left): Cool-slate granite cliff walls, clustered alpine pines & mountain rock arches!
+      if (i % 7 === 0) {
+        const side = i % 14 === 0 ? -1 : 1;
+        const off = 14 + rng() * 20;
+        const sc = 1.05 + rng() * 1.15;
+        pushProp('alpineCliff', nd, side * (hw + off), {
+          y: hillHeightAt(nd, off - 4.45, side) - 1.2,
+          sx: sc * (0.95 + rng() * 0.45),
+          sy: sc * (1.05 + rng() * 0.55),
+          sz: sc * (0.95 + rng() * 0.40),
           yawAdd: rng() * Math.PI * 2,
           color: alpineRockColors[Math.floor(rng() * alpineRockColors.length)],
         });
+      }
+      if (i % 4 === 0) {
+        const offL = 8.0 + rng() * 14;
+        pushProp('pine', nd, -(hw + offL), {
+          y: hillHeightAt(nd, offL - 4.45, -1) - 0.15,
+          scale: 1.0 + rng() * 0.65,
+          yawAdd: rng() * Math.PI,
+        });
+      }
+      if (i % 5 === 2) {
+        const offR = 8.0 + rng() * 14;
+        pushProp('pine', nd, hw + offR, {
+          y: hillHeightAt(nd, offR - 4.45, 1) - 0.15,
+          scale: 1.0 + rng() * 0.65,
+          yawAdd: rng() * Math.PI,
+        });
+      }
+      if (i % 13 === 6) {
+        const side = rng() < 0.5 ? -1 : 1;
+        const off = 22 + rng() * 24;
+        pushProp('alpineRock', nd, side * (hw + off), {
+          y: hillHeightAt(nd, off - 4.45, side) - 0.2,
+          scale: 1.3 + rng() * 1.2,
+          yawAdd: rng() * Math.PI * 2,
+          color: alpineRockColors[Math.floor(rng() * alpineRockColors.length)],
+        });
+      }
+      // Occasional dramatic short granite mountain arches spanning the highway
+      if ((i === 110 || i === 390 || i === 660) && ls < propEndS - 60) {
+        placeOn(nd, 0, createAlpineArch(THREE, textures, 28));
+      }
+    } else if (biome.id === 'causeway') {
+      // Coral Causeway (Stage 3 Right): Dual-side rose-gold/turquoise water, tropical islets with palms & pier posts, sailboats & buoy lights!
+      for (const side of [-1, 1]) {
+        const isletWave = Math.sin(nd.s * 0.011 + (side < 0 ? 0.5 : 3.4));
+        if (isletWave > 0.36 && i % 5 === (side < 0 ? 0 : 2)) {
+          const off = 11.5 + rng() * 14;
+          pushProp('palm', nd, side * (hw + off), {
+            y: stageData.seaLevel - nd.y + 0.15,
+            scale: 0.90 + rng() * 0.42,
+            yawAdd: (side < 0 ? 0 : Math.PI) + (rng() - 0.5) * 0.8,
+          });
+        }
+        if (i % 11 === (side < 0 ? 3 : 7)) {
+          pushProp('pierPost', nd, side * (hw + 9.2 + rng() * 4.5), {
+            y: stageData.seaLevel - nd.y - 0.5,
+            scale: 0.92 + rng() * 0.24,
+            yawAdd: rng() * Math.PI,
+          });
+        }
+        if (i % 19 === (side < 0 ? 4 : 13)) {
+          const buoyCol = (i % 38 < 19) ? 0xffb85c : 0x38f0e8;
+          pushProp('buoyLight', nd, side * (hw + 22 + rng() * 16), {
+            y: stageData.seaLevel - nd.y - 0.1,
+            scale: 0.95 + rng() * 0.2,
+            color: buoyCol,
+          });
+        }
+        if (i % 32 === (side < 0 ? 10 : 24)) {
+          pushProp('sailboat', nd, side * (hw + 52 + rng() * 38), {
+            y: stageData.seaLevel - nd.y,
+            yawAdd: Math.PI * 0.42 + rng() * 0.35,
+            scale: 0.90 + rng() * 0.35,
+          });
+        }
       }
     } else {
       // Sunset Strip (Stage 5 Midnight-Neon Finale): Glowing neon palms, highway lamps with pools & skyline!

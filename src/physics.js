@@ -15,10 +15,11 @@ export const CHECKPOINT_TIME_BONUSES = {
   beach: 44,
   canyon: 44,
   riviera: 44,
+  alpine: 42,
   cliffside: 42,
+  causeway: 42,
   desert: 44,
   viaduct: 44,
-  alpine: 44,
   neon: 40,
 };
 

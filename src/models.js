@@ -517,15 +517,14 @@ export function createPlayerCar(THREE, textures) {
     roughness: 0.28,
   });
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x182534,
-    metalness: 0.25,
-    roughness: 0.06,
+    color: 0x09111c,
+    metalness: 0.32,
+    roughness: 0.05,
     transparent: true,
-    opacity: 0.60,
+    opacity: 0.82,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.25,
-    side: THREE.DoubleSide,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 1.85,
   });
   const lexanMat = new THREE.MeshPhysicalMaterial({
     color: 0x17181f,
@@ -685,25 +684,48 @@ export function createPlayerCar(THREE, textures) {
     bodyGroup.add(seat);
   }
 
-  // Tinted raked windshield + painted A-pillars
-  const windshield = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.62), glassMat);
-  windshield.position.set(0, 0.98, -0.58);
-  windshield.rotation.x = -0.96;
+  // Tinted raked front windshield (positive rotation.x rakes smoothly backward from hood cowl to roof edge)
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.58, 0.028), glassMat);
+  windshield.position.set(0, 0.955, -0.625);
+  windshield.rotation.x = 0.93;
   bodyGroup.add(windshield);
+
+  // Matte-black windshield cowl & roof-header rubber seals for flush glazing seams
+  const cowlSeal = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.036, 0.055), blackTrimMat);
+  cowlSeal.position.set(0, 0.78, -0.855);
+  bodyGroup.add(cowlSeal);
+  const headerSeal = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.032, 0.055), blackTrimMat);
+  headerSeal.position.set(0, 1.12, -0.39);
+  bodyGroup.add(headerSeal);
+
+  const upAxis = new THREE.Vector3(0, 1, 0);
   for (const side of [-1, 1]) {
-    const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.64, 0.06), paintMat);
-    aPillar.position.set(side * 0.70, 0.98, -0.58);
-    aPillar.rotation.x = -0.96;
-    aPillar.rotation.z = side * 0.12;
+    // Symmetric A-pillar aligned directly from cowl (side*0.72, 0.78, -0.86) to roof corner (side*0.68, 1.13, -0.39)
+    const pBase = new THREE.Vector3(side * 0.715, 0.78, -0.86);
+    const pTop = new THREE.Vector3(side * 0.675, 1.13, -0.39);
+    const pDir = new THREE.Vector3().subVectors(pTop, pBase);
+    const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.056, pDir.length() + 0.02, 0.056), paintMat);
+    aPillar.position.copy(pBase).add(pTop).multiplyScalar(0.5);
+    aPillar.quaternion.setFromUnitVectors(upAxis, pDir.normalize());
     bodyGroup.add(aPillar);
 
-    // Side coupe glass + classic F40 horizontal sliding-window divider
-    const sGlass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.30, 0.88), glassMat);
-    sGlass.position.set(side * 0.70, 0.98, 0.04);
+    // Recessed smoked side coupe glass + black frame/B-pillar trim + classic F40 horizontal divider
+    const sGlass = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.31, 0.88), glassMat);
+    sGlass.position.set(side * 0.705, 0.965, 0.03);
     sGlass.rotation.z = side * 0.16;
     bodyGroup.add(sGlass);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.024, 0.86), blackTrimMat);
-    bar.position.set(side * 0.71, 0.91, 0.04);
+
+    const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.31, 0.065), blackTrimMat);
+    bPillar.position.set(side * 0.71, 0.965, 0.455);
+    bPillar.rotation.z = side * 0.16;
+    bodyGroup.add(bPillar);
+
+    const topFrame = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.026, 0.90), blackTrimMat);
+    topFrame.position.set(side * 0.68, 1.11, 0.03);
+    bodyGroup.add(topFrame);
+
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.022, 0.86), blackTrimMat);
+    bar.position.set(side * 0.715, 0.915, 0.03);
     bodyGroup.add(bar);
 
     // Rear fastback flying-buttress C-pillar sweeping down into engine deck
@@ -1867,6 +1889,70 @@ export function getBiomePropTemplates(THREE, textures) {
         },
       ];
     })(),
+
+    // --- 17. Alpine Pass: Layered Cool-Slate Granite Cliff Wall ---
+    alpineCliff: (() => {
+      const cParts = [
+        (() => { const a = new THREE.DodecahedronGeometry(4.4, 0); a.scale(1.15, 2.25, 0.95); a.translate(0, 6.2, 0); return a; })(),
+        (() => { const b = new THREE.DodecahedronGeometry(3.4, 0); b.scale(1.25, 1.65, 1.05); b.translate(2.6, 3.8, 0.8); return b; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(3.1, 0); c.scale(1.1, 1.85, 0.95); c.translate(-2.4, 4.4, -0.7); return c; })(),
+      ];
+      const geo = mergeGeometries(THREE, cParts);
+      cParts.forEach((g) => g.dispose());
+      const mat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        bumpMap: textures.cliffRockBump || textures.canyonRockBump,
+        bumpScale: 0.10,
+        roughness: 0.92,
+        flatShading: true,
+      }));
+      return [{ geometry: geo, material: mat, castShadow: true, receiveShadow: true, useInstanceColor: true }];
+    })(),
+
+    // --- 18. Coral Causeway: Wooden Pier Piling Cluster & Glowing Channel Buoy ---
+    pierPost: (() => {
+      const pParts = [
+        (() => { const a = new THREE.CylinderGeometry(0.20, 0.24, 3.6, 7); a.translate(-0.45, 1.2, 0); return a; })(),
+        (() => { const b = new THREE.CylinderGeometry(0.18, 0.22, 3.0, 7); b.translate(0.42, 0.9, 0.25); return b; })(),
+        (() => { const c = new THREE.CylinderGeometry(0.17, 0.21, 2.6, 7); c.translate(0.05, 0.7, -0.42); return c; })(),
+        (() => { const tie = new THREE.BoxGeometry(1.15, 0.16, 0.20); tie.translate(0, 1.55, 0.05); return tie; })(),
+      ];
+      const geo = mergeGeometries(THREE, pParts);
+      pParts.forEach((g) => g.dispose());
+      return [{ geometry: geo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x7c5a40, roughness: 0.93 })) }];
+    })(),
+
+    buoyLight: (() => {
+      const base = new THREE.CylinderGeometry(0.55, 0.72, 0.75, 8);
+      base.translate(0, 0.32, 0);
+      const tower = new THREE.CylinderGeometry(0.14, 0.34, 1.35, 8);
+      tower.translate(0, 1.32, 0);
+      const bodyGeo = mergeGeometries(THREE, [base, tower]);
+      base.dispose(); tower.dispose();
+      const lamp = markShared(new THREE.SphereGeometry(0.24, 8, 6));
+      lamp.translate(0, 2.08, 0);
+      const h1 = new THREE.PlaneGeometry(2.6, 2.6); h1.translate(0, 2.08, 0);
+      const h2 = new THREE.PlaneGeometry(2.6, 2.6); h2.rotateY(Math.PI / 2); h2.translate(0, 2.08, 0);
+      const hGeo = mergeGeometries(THREE, [h1, h2]);
+      h1.dispose(); h2.dispose();
+      return [
+        { geometry: bodyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.45, metalness: 0.15 })) },
+        { geometry: lamp, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffffff })), useInstanceColor: true },
+        {
+          geometry: hGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+            map: textures.glow,
+            transparent: true,
+            opacity: 0.58,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })),
+          useInstanceColor: true,
+        },
+      ];
+    })(),
   };
 
   cache.props = props;
@@ -1876,6 +1962,38 @@ export function getBiomePropTemplates(THREE, textures) {
 // ============================================================================
 // HERO STANDALONE LANDMARKS, BILLBOARDS, SIGNS & OVERHEAD GANTRIES
 // ============================================================================
+export function createAlpineArch(THREE, textures, spanWidth = 28) {
+  const g = new THREE.Group();
+  const mat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x6f7d8f,
+    bumpMap: textures.cliffRockBump || textures.canyonRockBump,
+    bumpScale: 0.12,
+    roughness: 0.94,
+    flatShading: true,
+  }));
+
+  const half = spanWidth / 2;
+  const archShape = new THREE.Shape();
+  archShape.moveTo(-(half + 8.5), 0);
+  archShape.lineTo(-(half + 6.4), 18.8);
+  archShape.quadraticCurveTo(0, 23.0, half + 6.4, 18.8);
+  archShape.lineTo(half + 8.5, 0);
+  archShape.lineTo(half + 1.8, 0);
+  archShape.lineTo(half + 1.1, 10.6);
+  archShape.quadraticCurveTo(0, 14.4, -(half + 1.1), 10.6);
+  archShape.lineTo(-(half + 1.8), 0);
+  archShape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(archShape, { depth: 7.2, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 0.65, bevelSegments: 1 });
+  geo.center();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = 11.4;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  g.add(mesh);
+  return g;
+}
+
 export function createCanyonArch(THREE, textures, spanWidth = 28) {
   const g = new THREE.Group();
   const mat = markShared(new THREE.MeshStandardMaterial({

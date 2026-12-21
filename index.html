@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261221" />
+  <link rel="stylesheet" href="style.css?v=20261221b" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -34,20 +34,28 @@
 
         <div class="route-map" aria-label="Branching 5-stage course map">
           <svg viewBox="0 0 180 68" width="164" height="58" id="route-svg">
-            <line id="edge-beach-canyon" x1="14" y1="34" x2="52" y2="16" class="map-edge"/>
-            <line id="edge-beach-riviera" x1="14" y1="34" x2="52" y2="52" class="map-edge"/>
-            <line id="edge-canyon-cliffside" x1="52" y1="16" x2="90" y2="34" class="map-edge"/>
-            <line id="edge-riviera-cliffside" x1="52" y1="52" x2="90" y2="34" class="map-edge"/>
-            <line id="edge-cliffside-desert" x1="90" y1="34" x2="128" y2="16" class="map-edge"/>
-            <line id="edge-cliffside-viaduct" x1="90" y1="34" x2="128" y2="52" class="map-edge"/>
-            <line id="edge-desert-neon" x1="128" y1="16" x2="166" y2="34" class="map-edge"/>
-            <line id="edge-viaduct-neon" x1="128" y1="52" x2="166" y2="34" class="map-edge"/>
+            <line id="edge-beach-canyon" x1="14" y1="34" x2="52" y2="18" class="map-edge"/>
+            <line id="edge-beach-riviera" x1="14" y1="34" x2="52" y2="50" class="map-edge"/>
+            <line id="edge-canyon-alpine" x1="52" y1="18" x2="90" y2="10" class="map-edge"/>
+            <line id="edge-canyon-cliffside" x1="52" y1="18" x2="90" y2="34" class="map-edge"/>
+            <line id="edge-riviera-cliffside" x1="52" y1="50" x2="90" y2="34" class="map-edge"/>
+            <line id="edge-riviera-causeway" x1="52" y1="50" x2="90" y2="58" class="map-edge"/>
+            <line id="edge-alpine-desert" x1="90" y1="10" x2="128" y2="18" class="map-edge"/>
+            <line id="edge-alpine-viaduct" x1="90" y1="10" x2="128" y2="50" class="map-edge"/>
+            <line id="edge-cliffside-desert" x1="90" y1="34" x2="128" y2="18" class="map-edge"/>
+            <line id="edge-cliffside-viaduct" x1="90" y1="34" x2="128" y2="50" class="map-edge"/>
+            <line id="edge-causeway-desert" x1="90" y1="58" x2="128" y2="18" class="map-edge"/>
+            <line id="edge-causeway-viaduct" x1="90" y1="58" x2="128" y2="50" class="map-edge"/>
+            <line id="edge-desert-neon" x1="128" y1="18" x2="166" y2="34" class="map-edge"/>
+            <line id="edge-viaduct-neon" x1="128" y1="50" x2="166" y2="34" class="map-edge"/>
             <circle id="map-beach" cx="14" cy="34" r="5" class="map-node active"/>
-            <circle id="map-canyon" cx="52" cy="16" r="4.4" class="map-node"/>
-            <circle id="map-riviera" cx="52" cy="52" r="4.4" class="map-node"/>
-            <circle id="map-cliffside" cx="90" cy="34" r="4.6" class="map-node"/>
-            <circle id="map-desert" cx="128" cy="16" r="4.4" class="map-node"/>
-            <circle id="map-viaduct" cx="128" cy="52" r="4.4" class="map-node"/>
+            <circle id="map-canyon" cx="52" cy="18" r="4.3" class="map-node"/>
+            <circle id="map-riviera" cx="52" cy="50" r="4.3" class="map-node"/>
+            <circle id="map-alpine" cx="90" cy="10" r="4.3" class="map-node"/>
+            <circle id="map-cliffside" cx="90" cy="34" r="4.3" class="map-node"/>
+            <circle id="map-causeway" cx="90" cy="58" r="4.3" class="map-node"/>
+            <circle id="map-desert" cx="128" cy="18" r="4.3" class="map-node"/>
+            <circle id="map-viaduct" cx="128" cy="50" r="4.3" class="map-node"/>
             <circle id="map-neon" cx="166" cy="34" r="5" class="map-node"/>
             <circle id="map-player" cx="14" cy="34" r="2.8" fill="#ffe15a"/>
           </svg>
@@ -359,6 +367,19 @@
           </div>
         </div>
 
+        <div class="audio-mixer" role="group" aria-label="Audio volume">
+          <label class="vol-row" for="vol-bgm-title">
+            <span class="vol-label">BGM</span>
+            <input id="vol-bgm-title" class="vol-slider" data-bus="bgm" type="range" min="0" max="100" value="70" />
+            <span id="vol-bgm-title-val" class="vol-val mono">70%</span>
+          </label>
+          <label class="vol-row" for="vol-sfx-title">
+            <span class="vol-label">SFX</span>
+            <input id="vol-sfx-title" class="vol-slider" data-bus="sfx" type="range" min="0" max="100" value="85" />
+            <span id="vol-sfx-title-val" class="vol-val mono">85%</span>
+          </label>
+        </div>
+
         <div class="title-actions">
           <button id="btn-play" class="btn-primary" type="button">
             <span>START RACE</span>
@@ -396,6 +417,18 @@
             <button type="button" class="traffic-btn selected" data-traffic="HIGH">HIGH</button>
             <button type="button" class="traffic-btn" data-traffic="JAM">JAM</button>
           </div>
+        </div>
+        <div class="audio-mixer pause-audio-mixer" role="group" aria-label="Audio volume">
+          <label class="vol-row" for="vol-bgm-pause">
+            <span class="vol-label">BGM</span>
+            <input id="vol-bgm-pause" class="vol-slider" data-bus="bgm" type="range" min="0" max="100" value="70" />
+            <span id="vol-bgm-pause-val" class="vol-val mono">70%</span>
+          </label>
+          <label class="vol-row" for="vol-sfx-pause">
+            <span class="vol-label">SFX</span>
+            <input id="vol-sfx-pause" class="vol-slider" data-bus="sfx" type="range" min="0" max="100" value="85" />
+            <span id="vol-sfx-pause-val" class="vol-val mono">85%</span>
+          </label>
         </div>
         <div class="modal-actions">
           <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
@@ -456,6 +489,6 @@
     </section>
   </main>
 
-  <script type="module" src="src/game3d.js?v=20261221"></script>
+  <script type="module" src="src/game3d.js?v=20261221b"></script>
 </body>
 </html>

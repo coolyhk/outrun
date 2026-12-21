@@ -8,6 +8,20 @@ export const RADIO_STATIONS = [
   { id: 'off', name: 'RADIO OFF', shortName: 'OFF', bpm: 0, genre: 'Engine Only' },
 ];
 
+// Drop self-supplied Genesis-style .wav clips at assets/sfx/{get_ready,checkpoint,congratulations}.wav
+// and flip USE_CUSTOM_VOICE_FILES to true to play them through the retro arcade speaker chain.
+const USE_CUSTOM_VOICE_FILES = false;
+const VOICE_FILES = {
+  get_ready: 'assets/sfx/get_ready.wav',
+  checkpoint: 'assets/sfx/checkpoint.wav',
+  congratulations: 'assets/sfx/congratulations.wav',
+};
+const VOICE_PHRASES = {
+  get_ready: 'Get ready!',
+  checkpoint: 'Checkpoint!',
+  congratulations: 'Congratulations!',
+};
+
 const midiToFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
 // High-octane Initial D / Dave Rodgers ("Deja Vu" 0:30–1:38) style Super Eurobeat tracks.
@@ -173,8 +187,12 @@ export class SoundEngine {
   constructor() {
     this._ctx = null;
     this._masterGain = null;
-    this._musicGain = null;
+    this._bgmGain = null;
+    this._musicGain = null; // Alias of _bgmGain for existing music nodes
     this._sfxGain = null;
+    this._voiceBus = null;
+    this._voiceBuffers = {};
+    this._voiceLoadStarted = false;
     this._guitarBus = null;
     this._clapBus = null;
     this._hatOpenBus = null;
@@ -194,6 +212,8 @@ export class SoundEngine {
     this._windSrc = null;
 
     this._muted = false;
+    this._bgmVolume = 0.70; // 0..1 user slider (0.70 * 0.80 = 0.56 baseline)
+    this._sfxVolume = 0.85; // 0..1 user slider (0.85 * 0.88 = 0.75 baseline)
     this._stationIndex = 0;
     this._musicPlaying = false;
     this._schedulerTimer = null;
@@ -274,18 +294,39 @@ export class SoundEngine {
       this._masterGain.gain.value = this._muted ? 0 : 0.72;
       this._masterGain.connect(compressor);
 
-      this._musicGain = ctx.createGain();
-      this._musicGain.gain.value = 0.56;
-      this._musicGain.connect(this._masterGain);
+      this._bgmGain = ctx.createGain();
+      this._bgmGain.gain.value = this._getBgmTargetGain();
+      this._bgmGain.connect(this._masterGain);
+      this._musicGain = this._bgmGain;
 
       this._sfxGain = ctx.createGain();
-      this._sfxGain.gain.value = 0.75;
+      this._sfxGain.gain.value = this._getSfxTargetGain();
       this._sfxGain.connect(this._masterGain);
+
+      // Retro 1991 Genesis speaker crunch chain for optional custom voice .wav clips (300Hz–3.6kHz + soft clip)
+      this._voiceBus = ctx.createGain();
+      this._voiceBus.gain.value = 1.0;
+      const vHp = ctx.createBiquadFilter();
+      vHp.type = 'highpass';
+      vHp.frequency.value = 300;
+      vHp.Q.value = 0.7;
+      const vLp = ctx.createBiquadFilter();
+      vLp.type = 'lowpass';
+      vLp.frequency.value = 3600;
+      vLp.Q.value = 0.9;
+      const vClip = ctx.createWaveShaper();
+      vClip.curve = this._makeOverdriveCurve(6);
+      vClip.oversample = '2x';
+      this._voiceBus.connect(vHp);
+      vHp.connect(vLp);
+      vLp.connect(vClip);
+      vClip.connect(this._sfxGain);
 
       this._noiseBuffer = this._createNoiseBuffer(ctx, 2.0);
       this._guitarCurve = this._makeOverdriveCurve(26);
       this._setupMusicBuses(ctx);
       this._setupEngineNodes(ctx);
+      this._preloadVoiceFiles(ctx);
       this._initialized = true;
       return ctx;
     } catch {
@@ -468,12 +509,47 @@ export class SoundEngine {
     }
   }
 
+  _getBgmTargetGain() {
+    return this._bgmVolume * 0.80; // 0.70 -> 0.56 baseline
+  }
+
+  _getSfxTargetGain() {
+    return this._sfxVolume * 0.88; // 0.85 -> 0.75 baseline
+  }
+
+  setBgmVolume(vol) {
+    const v = Math.max(0, Math.min(1, Number(vol) || 0));
+    this._bgmVolume = v;
+    if (this._bgmGain && this._ctx) {
+      const now = this._ctx.currentTime;
+      this._bgmGain.gain.setTargetAtTime(this._getBgmTargetGain(), now, 0.02);
+    }
+  }
+
+  getBgmVolume() {
+    return this._bgmVolume;
+  }
+
+  setSfxVolume(vol) {
+    const v = Math.max(0, Math.min(1, Number(vol) || 0));
+    this._sfxVolume = v;
+    if (this._sfxGain && this._ctx) {
+      const now = this._ctx.currentTime;
+      this._sfxGain.gain.setTargetAtTime(this._getSfxTargetGain(), now, 0.02);
+    }
+  }
+
+  getSfxVolume() {
+    return this._sfxVolume;
+  }
+
   setMuted(muted) {
     this._muted = Boolean(muted);
     if (this._masterGain && this._ctx) {
       const now = this._ctx.currentTime;
       this._masterGain.gain.setTargetAtTime(this._muted ? 0 : 0.72, now, 0.03);
     }
+    if (this._muted) this.cancelVoice();
   }
 
   isMuted() {
@@ -487,11 +563,11 @@ export class SoundEngine {
     if (this._ctx) {
       const now = this._ctx.currentTime;
       this._nextStepTime = now + 0.06;
-      if (this._musicGain) {
+      if (this._bgmGain) {
         // Brief click-free duck on station switch so old lookahead tails don't clash
-        this._musicGain.gain.cancelScheduledValues(now);
-        this._musicGain.gain.setTargetAtTime(0.001, now, 0.015);
-        this._musicGain.gain.setTargetAtTime(0.56, now + 0.05, 0.025);
+        this._bgmGain.gain.cancelScheduledValues(now);
+        this._bgmGain.gain.setTargetAtTime(0.001, now, 0.015);
+        this._bgmGain.gain.setTargetAtTime(this._getBgmTargetGain(), now + 0.05, 0.025);
       }
     }
     const station = this.getStation();
@@ -1243,9 +1319,92 @@ export class SoundEngine {
     }
   }
 
+  // Optional silent preload of self-supplied Genesis-style .wav clips (gated by USE_CUSTOM_VOICE_FILES)
+  _preloadVoiceFiles(ctx) {
+    if (!USE_CUSTOM_VOICE_FILES || this._voiceLoadStarted || typeof fetch !== 'function') return;
+    this._voiceLoadStarted = true;
+    for (const [cue, url] of Object.entries(VOICE_FILES)) {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((buf) => (buf ? ctx.decodeAudioData(buf) : null))
+        .then((decoded) => {
+          if (decoded && !this._disposed) this._voiceBuffers[cue] = decoded;
+        })
+        .catch(() => {
+          // Silently fall back to speechSynthesis when optional .wav files are absent.
+        });
+    }
+  }
+
+  cancelVoice() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speech cancellation errors in restricted browsers.
+      }
+    }
+  }
+
+  // OutRun-style arcade voice announcer ('get_ready' | 'checkpoint' | 'congratulations')
+  playVoiceCue(cue) {
+    if (this._disposed) return;
+    const phrase = VOICE_PHRASES[cue];
+    if (!phrase) return;
+
+    const ctx = this._ensureContext();
+    // Crisp arcade radio-click / chime transient so the cue pops like a 1991 cabinet
+    if (ctx && ctx.state === 'running' && this._sfxGain) {
+      const now = ctx.currentTime;
+      const click = ctx.createOscillator();
+      const cg = ctx.createGain();
+      click.type = 'triangle';
+      click.frequency.setValueAtTime(cue === 'congratulations' ? 1320 : 1046.5, now);
+      click.frequency.exponentialRampToValueAtTime(cue === 'congratulations' ? 1760 : 784, now + 0.045);
+      cg.gain.setValueAtTime(0.0001, now);
+      cg.gain.linearRampToValueAtTime(0.11, now + 0.004);
+      cg.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+      click.connect(cg);
+      cg.connect(this._sfxGain);
+      click.start(now);
+      click.stop(now + 0.065);
+
+      const customBuf = this._voiceBuffers[cue];
+      if (customBuf && this._voiceBus) {
+        const src = ctx.createBufferSource();
+        src.buffer = customBuf;
+        src.connect(this._voiceBus);
+        src.start(now + 0.03);
+        return;
+      }
+    }
+
+    if (this._muted || this._sfxVolume <= 0.005) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return;
+    }
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const utt = new SpeechSynthesisUtterance(phrase);
+      const voices = synth.getVoices ? synth.getVoices() : [];
+      const preferred = voices.find((v) => /^en[-_](US|GB)/i.test(v.lang) && /google|samantha|alex|daniel|fred/i.test(v.name))
+        || voices.find((v) => /^en[-_](US|GB)/i.test(v.lang))
+        || voices.find((v) => /^en/i.test(v.lang));
+      if (preferred) utt.voice = preferred;
+      utt.rate = 1.15;
+      utt.pitch = 1.10;
+      utt.volume = this._muted ? 0 : Math.max(0, Math.min(1, this._sfxVolume));
+      synth.speak(utt);
+    } catch {
+      // Gracefully ignore speechSynthesis failures when blocked by autoplay policy.
+    }
+  }
+
   dispose() {
     this._disposed = true;
     this.stopMusic();
+    this.cancelVoice();
     if (typeof document !== 'undefined' && this._onVisibilityChange) {
       document.removeEventListener('visibilitychange', this._onVisibilityChange);
     }

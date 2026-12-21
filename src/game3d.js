@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261220';
-import { createPlayerCar, createTrafficCar } from './models.js?v=20261220';
+import { createPlayerCar, createTrafficCar } from './models.js?v=20261221b';
 import {
   BIOMES,
   STAGE_LEN,
@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261220';
+} from './track3d.js?v=20261221b';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -21,14 +21,16 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261221';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261220p3';
+} from './physics.js?v=20261221b';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261221b';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
 const STORAGE_CRT_KEY = 'sunset_drive_86_crt';
 const STORAGE_TRAFFIC_KEY = 'sunset_drive_86_traffic';
 const STORAGE_STEER_KEY = 'sunset_drive_86_steer';
+const STORAGE_BGM_VOL_KEY = 'sunset_drive_86_bgm_vol';
+const STORAGE_SFX_VOL_KEY = 'sunset_drive_86_sfx_vol';
 
 const BASE_TRAFFIC_COUNT = 20;
 const TRAFFIC_PRESETS = {
@@ -57,21 +59,29 @@ const TRAFFIC_SPECS = [
 
 const MAP_NODE_POS = {
   beach: { x: 14, y: 34 },
-  canyon: { x: 52, y: 16 },
-  riviera: { x: 52, y: 52 },
+  canyon: { x: 52, y: 18 },
+  riviera: { x: 52, y: 50 },
+  alpine: { x: 90, y: 10 },
   cliffside: { x: 90, y: 34 },
-  desert: { x: 128, y: 16 },
-  viaduct: { x: 128, y: 52 },
+  causeway: { x: 90, y: 58 },
+  desert: { x: 128, y: 18 },
+  viaduct: { x: 128, y: 50 },
   neon: { x: 166, y: 34 },
 };
 
 const ROUTE_EDGE_IDS = [
   ['beach', 'canyon', 'edge-beach-canyon'],
   ['beach', 'riviera', 'edge-beach-riviera'],
+  ['canyon', 'alpine', 'edge-canyon-alpine'],
   ['canyon', 'cliffside', 'edge-canyon-cliffside'],
   ['riviera', 'cliffside', 'edge-riviera-cliffside'],
+  ['riviera', 'causeway', 'edge-riviera-causeway'],
+  ['alpine', 'desert', 'edge-alpine-desert'],
+  ['alpine', 'viaduct', 'edge-alpine-viaduct'],
   ['cliffside', 'desert', 'edge-cliffside-desert'],
   ['cliffside', 'viaduct', 'edge-cliffside-viaduct'],
+  ['causeway', 'desert', 'edge-causeway-desert'],
+  ['causeway', 'viaduct', 'edge-causeway-viaduct'],
   ['desert', 'neon', 'edge-desert-neon'],
   ['viaduct', 'neon', 'edge-viaduct-neon'],
 ];
@@ -250,30 +260,57 @@ const STAGE_VISUALS = {
     shoreFoam: 0.0,
   },
   alpine: {
-    top: 0x111f4d,
-    upperMid: 0x38589c,
-    lowerMid: 0xc27b9e,
-    horizon: 0xf5baa2,
-    sunColor: 0xffe4a8,
-    sunBottom: 0xf26464,
-    sunAzim: 0.14,
-    sunElev: 0.11,
-    sunLightColor: 0xffd2a8,
-    sunIntensity: 1.95,
-    hemiSky: 0x92b4e8,
-    hemiGround: 0x2d483a,
-    hemiIntensity: 0.85,
-    ambient: 0.26,
-    fogColor: 0xb8a6c4,
-    fogDensity: 0.00265,
-    exposure: 1.05,
-    silNear: 0x233352,
-    silFar: 0x45587c,
+    top: 0x162452,
+    upperMid: 0x6c426e,
+    lowerMid: 0xd97d54,
+    horizon: 0xfac282,
+    sunColor: 0xffe8a6,
+    sunBottom: 0xf05838,
+    sunAzim: -0.14,
+    sunElev: 0.095,
+    sunLightColor: 0xffc686,
+    sunIntensity: 2.15,
+    hemiSky: 0xffc494,
+    hemiGround: 0x3b4844,
+    hemiIntensity: 0.88,
+    ambient: 0.27,
+    fogColor: 0xdca47a,
+    fogDensity: 0.00230,
+    exposure: 1.06,
+    silNear: 0x263248,
+    silFar: 0x4c5870,
     cityMix: 0.0,
-    stars: 0.58,
+    stars: 0.26,
     waterDeep: 0x113660,
     waterShallow: 0x2a769a,
     shoreFoam: 0.0,
+  },
+  causeway: {
+    top: 0x1a2a64,
+    upperMid: 0xc24c6c,
+    lowerMid: 0xf57e6e,
+    horizon: 0xffc292,
+    sunColor: 0xffeaa6,
+    sunBottom: 0xf24658,
+    sunAzim: 0.28,
+    sunElev: 0.088,
+    sunLightColor: 0xffb88c,
+    sunIntensity: 2.25,
+    hemiSky: 0xffb49a,
+    hemiGround: 0x346a76,
+    hemiIntensity: 0.92,
+    ambient: 0.28,
+    fogColor: 0xf49e86,
+    fogDensity: 0.00215,
+    exposure: 1.07,
+    silNear: 0x3c264e,
+    silFar: 0x764266,
+    cityMix: 0.08,
+    stars: 0.22,
+    waterDeep: 0x165e7a,
+    waterShallow: 0x3ec8c6,
+    shoreFoam: 0.92,
+    dualShore: 1.0,
   },
   neon: {
     top: 0x050718,
@@ -509,6 +546,7 @@ function createOceanMaterial(textures) {
       uFogColor: { value: new THREE.Color(v.fogColor) },
       uFogDensity: { value: v.fogDensity },
       uShoreFoam: { value: v.shoreFoam ?? 1.0 },
+      uDualShore: { value: v.dualShore ?? 0.0 },
       uRoadOrigin: { value: new THREE.Vector2(0.0, 0.0) },
       uRoadRight: { value: new THREE.Vector2(1.0, 0.0) },
     },
@@ -533,6 +571,7 @@ function createOceanMaterial(textures) {
       uniform vec3 uFogColor;
       uniform float uFogDensity;
       uniform float uShoreFoam;
+      uniform float uDualShore;
       uniform vec2 uRoadOrigin;
       uniform vec2 uRoadRight;
       varying vec3 vWorldPos;
@@ -552,9 +591,10 @@ function createOceanMaterial(textures) {
         // Perturbed wave normal for Fresnel sky sheen & solar specular glitter
         vec3 N = normalize(vec3((b1 - 0.5) * 0.42 + (b2 - 0.5) * 0.24, 1.0, (b2 - 0.5) * 0.42 - (b1 - 0.5) * 0.24));
 
-        // Coastal shallows near the right beach edge -> deep turquoise ocean offshore
+        // Coastal shallows near the beach edge (or both sides on Coral Causeway) -> deep turquoise ocean offshore
         float latDist = dot(vWorldPos.xz - uRoadOrigin, uRoadRight);
-        float shallowMask = (1.0 - smoothstep(24.0, 88.0, latDist)) * uShoreFoam;
+        float shoreDist = mix(latDist, abs(latDist), uDualShore);
+        float shallowMask = (1.0 - smoothstep(24.0, 88.0, shoreDist)) * uShoreFoam;
         vec3 waterBase = mix(uDeepColor, uShallowColor, shallowMask * 0.72 + (tex1.g * 0.5 + tex2.g * 0.5) * 0.28);
         waterBase *= 0.76 + 0.36 * (tex1 * 0.55 + tex2 * 0.45);
 
@@ -570,11 +610,11 @@ function createOceanMaterial(textures) {
         col += uSunColor * (glint + microSparkle);
 
         // Animated white shoreline surf foam lapping along the sandy coastal beach (suppressed on open bay viaduct)
-        float shoreBand = smoothstep(14.0, 22.0, latDist) * (1.0 - smoothstep(32.0, 48.0, latDist)) * uShoreFoam;
+        float shoreBand = smoothstep(14.0, 22.0, shoreDist) * (1.0 - smoothstep(32.0, 48.0, shoreDist)) * uShoreFoam;
         if (shoreBand > 0.005) {
-          float surfWave = sin(latDist * 0.52 - uTime * 2.8 + (b1 + b2) * 3.8);
+          float surfWave = sin(shoreDist * 0.52 - uTime * 2.8 + (b1 + b2) * 3.8);
           float foamLine = smoothstep(0.45, 0.88, surfWave) * shoreBand;
-          float shoreEdge = (1.0 - smoothstep(18.0, 30.0, latDist)) * smoothstep(13.0, 19.0, latDist) * (0.55 + 0.45 * b1) * uShoreFoam;
+          float shoreEdge = (1.0 - smoothstep(18.0, 30.0, shoreDist)) * smoothstep(13.0, 19.0, shoreDist) * (0.55 + 0.45 * b1) * uShoreFoam;
           float foam = clamp(foamLine * 0.78 + shoreEdge * 0.85, 0.0, 1.0);
           col = mix(col, vec3(0.96, 0.98, 1.0), foam * 0.82);
         }
@@ -723,6 +763,14 @@ class Outrun3DGame {
 
     this.crtEnabled = localStorage.getItem(STORAGE_CRT_KEY) === '1';
     this.syncCrtUi();
+
+    const savedBgm = localStorage.getItem(STORAGE_BGM_VOL_KEY);
+    const savedSfx = localStorage.getItem(STORAGE_SFX_VOL_KEY);
+    const initBgm = savedBgm !== null && Number.isFinite(Number(savedBgm)) ? clamp(Number(savedBgm), 0, 1) : 0.70;
+    const initSfx = savedSfx !== null && Number.isFinite(Number(savedSfx)) ? clamp(Number(savedSfx), 0, 1) : 0.85;
+    this.audio.setBgmVolume(initBgm);
+    this.audio.setSfxVolume(initSfx);
+    this.syncVolumeUi();
 
     const savedTraffic = (localStorage.getItem(STORAGE_TRAFFIC_KEY) || 'HIGH').toUpperCase();
     this.trafficDensity = TRAFFIC_PRESETS[savedTraffic] ? savedTraffic : 'HIGH';
@@ -1102,7 +1150,9 @@ class Outrun3DGame {
         beach: id('map-beach'),
         canyon: id('map-canyon'),
         riviera: id('map-riviera'),
+        alpine: id('map-alpine'),
         cliffside: id('map-cliffside'),
+        causeway: id('map-causeway'),
         desert: id('map-desert'),
         viaduct: id('map-viaduct'),
         neon: id('map-neon'),
@@ -1155,6 +1205,14 @@ class Outrun3DGame {
       btnSteerTitle: id('btn-steer-title'),
       btnSteerPause: id('btn-steer-pause'),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
+      volBgmTitle: id('vol-bgm-title'),
+      volBgmTitleVal: id('vol-bgm-title-val'),
+      volSfxTitle: id('vol-sfx-title'),
+      volSfxTitleVal: id('vol-sfx-title-val'),
+      volBgmPause: id('vol-bgm-pause'),
+      volBgmPauseVal: id('vol-bgm-pause-val'),
+      volSfxPause: id('vol-sfx-pause'),
+      volSfxPauseVal: id('vol-sfx-pause-val'),
       btnDismissRotate: id('btn-dismiss-rotate'),
     };
   }
@@ -1681,6 +1739,7 @@ class Outrun3DGame {
     ou.uFogColor.value.setHex(vis.fogColor);
     ou.uFogDensity.value = vis.fogDensity;
     ou.uShoreFoam.value = vis.shoreFoam ?? 1.0;
+    ou.uDualShore.value = vis.dualShore ?? 0.0;
 
     const activeStage = this.course?.stages?.[0];
     this.oceanY = activeStage ? activeStage.seaLevel : (biome.coastal ? -(biome.seaDrop ?? 2.4) : -40);
@@ -1739,6 +1798,7 @@ class Outrun3DGame {
     ou.uFogColor.value.copy(this.scene.fog.color);
     ou.uFogDensity.value = this.scene.fog.density;
     ou.uShoreFoam.value = lerp(ou.uShoreFoam.value, vis.shoreFoam ?? 1.0, kMed);
+    ou.uDualShore.value = lerp(ou.uDualShore.value, vis.dualShore ?? 0.0, kMed);
 
     if (this.biomeBlend >= 1) {
       this.activeBiome = nextBiome;
@@ -1838,6 +1898,48 @@ class Outrun3DGame {
     this.syncTrafficUi();
     this.applyTrafficDensityLive();
     this.audio.playSfx('ui_click');
+  }
+
+  syncVolumeUi() {
+    const bgmPct = Math.round(this.audio.getBgmVolume() * 100);
+    const sfxPct = Math.round(this.audio.getSfxVolume() * 100);
+    const apply = (input, valEl, pct) => {
+      if (input) {
+        input.value = String(pct);
+        input.style.setProperty('--pct', `${pct}%`);
+      }
+      if (valEl) valEl.textContent = `${pct}%`;
+    };
+    apply(this.ui?.volBgmTitle, this.ui?.volBgmTitleVal, bgmPct);
+    apply(this.ui?.volBgmPause, this.ui?.volBgmPauseVal, bgmPct);
+    apply(this.ui?.volSfxTitle, this.ui?.volSfxTitleVal, sfxPct);
+    apply(this.ui?.volSfxPause, this.ui?.volSfxPauseVal, sfxPct);
+  }
+
+  setBgmVolumePct(pct) {
+    const clamped = clamp(Math.round(Number(pct) || 0), 0, 100);
+    const vol = clamped / 100;
+    this.audio.unlock();
+    this.audio.setBgmVolume(vol);
+    try {
+      localStorage.setItem(STORAGE_BGM_VOL_KEY, String(vol));
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+    this.syncVolumeUi();
+  }
+
+  setSfxVolumePct(pct) {
+    const clamped = clamp(Math.round(Number(pct) || 0), 0, 100);
+    const vol = clamped / 100;
+    this.audio.unlock();
+    this.audio.setSfxVolume(vol);
+    try {
+      localStorage.setItem(STORAGE_SFX_VOL_KEY, String(vol));
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+    this.syncVolumeUi();
   }
 
   syncSteerModeUi() {
@@ -1989,6 +2091,13 @@ class Outrun3DGame {
         btn.addEventListener('click', () => this.setTrafficDensity(btn.dataset.traffic));
       }
     }
+    const bindVol = (el, fn) => {
+      if (el) el.addEventListener('input', (e) => fn(e.target.value));
+    };
+    bindVol(this.ui.volBgmTitle, (v) => this.setBgmVolumePct(v));
+    bindVol(this.ui.volBgmPause, (v) => this.setBgmVolumePct(v));
+    bindVol(this.ui.volSfxTitle, (v) => this.setSfxVolumePct(v));
+    bindVol(this.ui.volSfxPause, (v) => this.setSfxVolumePct(v));
     if (this.ui.btnFullscreen) this.ui.btnFullscreen.addEventListener('click', () => this.toggleFullscreen());
     if (this.ui.btnTitleFs) this.ui.btnTitleFs.addEventListener('click', () => this.toggleFullscreen());
     document.addEventListener('fullscreenchange', () => this.syncFullscreenUi());
@@ -2276,7 +2385,10 @@ class Outrun3DGame {
     if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
     if (this.ui.checkpointBanner) this.ui.checkpointBanner.classList.add('hidden');
     if (this.ui.passStack) this.ui.passStack.innerHTML = '';
-    if (!silent) this.audio.startMusic();
+    if (!silent) {
+      this.audio.startMusic();
+      this.audio.playVoiceCue('get_ready');
+    }
     this.updateHud();
   }
 
@@ -2296,6 +2408,7 @@ class Outrun3DGame {
 
   returnToTitle() {
     this.audio.stopMusic();
+    this.audio.cancelVoice();
     this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1 });
     this.mode = 'title';
     this.resetAnalogSteer();
@@ -2339,6 +2452,7 @@ class Outrun3DGame {
       this.physics.score += bonus;
       this.finishCelebration = 4.5;
       this.audio.playSfx('finish');
+      this.audio.playVoiceCue('congratulations');
       this.showCallout(`GOAL! BONUS +${bonus}!`, 'good', 2.0);
     } else {
       this.audio.playSfx('gameover');
@@ -2739,6 +2853,7 @@ class Outrun3DGame {
         this.targetBiome = nb;
         this.biomeBlend = 0.0;
         this.audio.playSfx('checkpoint');
+        this.audio.playVoiceCue('checkpoint');
 
         if (this.ui.checkpointBanner && this.ui.checkpointExtend && this.ui.checkpointSplit) {
           this.ui.checkpointExtend.textContent = `EXTEND TIME +${bonus}s`;
