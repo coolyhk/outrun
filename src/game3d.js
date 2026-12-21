@@ -37,9 +37,10 @@ const COURSES = {
   coastal: {
     id: 'coastal',
     name: 'COASTAL GP',
+    kicker: 'COASTAL GRAND PRIX · 1986',
     stageCount: 5,
     initialBiome: 'beach',
-    tagline: 'Chase the golden horizon across five branching coastal highways.',
+    tagline: 'Five branching coastal highways · Golden coast to neon night',
     clearTitle: 'SUNSET CLEAR!',
     bestScoreKey: STORAGE_BEST_KEY,
     bestTimeKey: 'sunset_drive_86_coastal_best_time',
@@ -47,9 +48,10 @@ const COURSES = {
   wangan: {
     id: 'wangan',
     name: 'TOKYO WANGAN',
+    kicker: 'TOKYO WANGAN EXPRESS · 1986',
     stageCount: 3,
     initialBiome: 'tokyo_c1',
-    tagline: 'Midnight C1 Loop → Undersea Harbor Tunnel → Dawn over Tokyo Port.',
+    tagline: 'Midnight C1 Loop → Harbor Tunnel → Dawn over Tokyo Port',
     clearTitle: 'WANGAN CLEAR!',
     bestScoreKey: 'sunset_drive_86_wangan_best',
     bestTimeKey: 'sunset_drive_86_wangan_best_time',
@@ -1392,7 +1394,10 @@ class Outrun3DGame {
       steerSliderPuck: id('steer-slider-puck'),
       btnSteerTitle: id('btn-steer-title'),
       btnSteerPause: id('btn-steer-pause'),
+      titleKicker: id('title-kicker'),
       titleTagline: id('title-tagline'),
+      btnSettingsTitle: id('btn-settings-title'),
+      titleSettingsDrawer: id('title-settings-drawer'),
       courseBtns: Array.from(document.querySelectorAll('.course-btn')),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
       volBgmTitle: id('vol-bgm-title'),
@@ -2055,6 +2060,7 @@ class Outrun3DGame {
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     }
+    if (this.ui?.titleKicker) this.ui.titleKicker.textContent = cfg.kicker;
     if (this.ui?.titleTagline) this.ui.titleTagline.textContent = cfg.tagline;
     if (this.ui?.titleBest) {
       const timeSuffix = this.bestTime !== null ? ` · ${fmtSplit(this.bestTime)}` : '';
@@ -2062,6 +2068,19 @@ class Outrun3DGame {
     }
     if (this.ui?.routeSvgCoastal) this.ui.routeSvgCoastal.classList.toggle('hidden', isWangan);
     if (this.ui?.routeSvgWangan) this.ui.routeSvgWangan.classList.toggle('hidden', !isWangan);
+  }
+
+  toggleTitleSettings(forceState = null) {
+    const drawer = this.ui?.titleSettingsDrawer;
+    const btn = this.ui?.btnSettingsTitle;
+    if (!drawer || !btn) return;
+    const shouldOpen = forceState !== null ? Boolean(forceState) : drawer.classList.contains('hidden');
+    drawer.classList.toggle('hidden', !shouldOpen);
+    btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    if (forceState === null) {
+      this.audio.unlock();
+      this.audio.playSfx('ui_click');
+    }
   }
 
   setCourse(courseId) {
@@ -2421,6 +2440,7 @@ class Outrun3DGame {
     if (this.ui.btnCrtPause) this.ui.btnCrtPause.addEventListener('click', () => this.toggleCrt());
     if (this.ui.btnSteerTitle) this.ui.btnSteerTitle.addEventListener('click', () => this.toggleSteerMode());
     if (this.ui.btnSteerPause) this.ui.btnSteerPause.addEventListener('click', () => this.toggleSteerMode());
+    if (this.ui.btnSettingsTitle) this.ui.btnSettingsTitle.addEventListener('click', () => this.toggleTitleSettings());
     if (this.ui.courseBtns) {
       for (const btn of this.ui.courseBtns) {
         btn.addEventListener('click', () => this.setCourse(btn.dataset.course));
@@ -2718,6 +2738,7 @@ class Outrun3DGame {
     this.player.group.visible = true;
     this.mode = 'countdown';
 
+    this.toggleTitleSettings(false);
     this.ui.titleScreen.classList.add('hidden');
     this.ui.pauseScreen.classList.add('hidden');
     this.ui.resultScreen.classList.add('hidden');

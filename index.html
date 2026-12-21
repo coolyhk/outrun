@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261221d" />
+  <link rel="stylesheet" href="style.css?v=20261221f" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -355,68 +355,85 @@
 
     <!-- Start / Attract Overlay -->
     <section id="title-screen" class="overlay-screen title-screen" aria-label="Start screen">
+      <div class="title-top-vignette" aria-hidden="true"></div>
       <div class="title-hero">
-        <p class="eyebrow">COASTAL GRAND PRIX · 1986</p>
+        <p id="title-kicker" class="eyebrow">COASTAL GRAND PRIX · 1986</p>
         <h1 class="game-title">SUNSET DRIVE <span class="title-year">'86</span></h1>
-        <p id="title-tagline" class="title-tagline">Chase the golden horizon across five branching coastal highways.</p>
+        <p id="title-tagline" class="title-tagline">Five branching coastal highways · Golden coast to neon night</p>
 
-        <div class="course-picker" role="group" aria-label="Select course">
-          <span class="picker-label">COURSE</span>
-          <div id="course-buttons" class="course-buttons">
-            <button type="button" class="course-btn selected" data-course="coastal" aria-pressed="true">COASTAL GP</button>
-            <button type="button" class="course-btn" data-course="wangan" aria-pressed="false">TOKYO WANGAN</button>
+        <div class="title-dock">
+          <!-- Row 1: Course Segmented Toggle + Record Pill -->
+          <div class="dock-row dock-row-top">
+            <div class="course-picker" role="group" aria-label="Select course">
+              <div id="course-buttons" class="course-buttons">
+                <button type="button" class="course-btn selected" data-course="coastal" aria-pressed="true">COASTAL GP</button>
+                <button type="button" class="course-btn" data-course="wangan" aria-pressed="false">TOKYO WANGAN</button>
+              </div>
+            </div>
+            <span id="title-best" class="best-badge mono">BEST 000000</span>
+          </div>
+
+          <!-- Row 2: Single-Row FM Radio Pill Bar -->
+          <div class="dock-row dock-row-radio" role="group" aria-label="Select radio station">
+            <span class="dock-label">FM</span>
+            <div id="station-buttons" class="station-buttons"></div>
+          </div>
+
+          <!-- Row 3: Primary Action Bar -->
+          <div class="dock-row dock-row-actions">
+            <button id="btn-play" class="btn-primary dock-play-btn" type="button">
+              <span>START RACE</span>
+              <span class="btn-arrow">→</span>
+            </button>
+            <button id="btn-settings-title" class="btn-ghost dock-util-btn" type="button" aria-expanded="false" aria-controls="title-settings-drawer">
+              <span class="settings-gear" aria-hidden="true">⚙</span>
+              <span>SETTINGS</span>
+            </button>
+            <button id="btn-title-fs" class="btn-ghost btn-title-fs dock-util-btn" type="button" title="Toggle fullscreen (F)">FULLSCREEN</button>
+          </div>
+
+          <!-- Collapsible Settings Drawer (closed by default) -->
+          <div id="title-settings-drawer" class="title-settings-drawer hidden" aria-label="Game settings">
+            <div class="drawer-row">
+              <span class="picker-label">TRAFFIC</span>
+              <div id="traffic-buttons-title" class="traffic-buttons">
+                <button type="button" class="traffic-btn" data-traffic="LOW">LOW</button>
+                <button type="button" class="traffic-btn" data-traffic="MID">MID</button>
+                <button type="button" class="traffic-btn selected" data-traffic="HIGH">HIGH</button>
+                <button type="button" class="traffic-btn" data-traffic="JAM">JAM</button>
+              </div>
+            </div>
+
+            <div class="audio-mixer drawer-mixer" role="group" aria-label="Audio volume">
+              <label class="vol-row" for="vol-bgm-title">
+                <span class="vol-label">BGM</span>
+                <input id="vol-bgm-title" class="vol-slider" data-bus="bgm" type="range" min="0" max="100" value="70" />
+                <span id="vol-bgm-title-val" class="vol-val mono">70%</span>
+              </label>
+              <label class="vol-row" for="vol-sfx-title">
+                <span class="vol-label">SFX</span>
+                <input id="vol-sfx-title" class="vol-slider" data-bus="sfx" type="range" min="0" max="100" value="85" />
+                <span id="vol-sfx-title-val" class="vol-val mono">85%</span>
+              </label>
+            </div>
+
+            <div class="drawer-toggles">
+              <button id="btn-steer-title" class="btn-ghost btn-steer-toggle drawer-toggle-btn" type="button" aria-pressed="true">STEER: SLIDER</button>
+              <button id="btn-crt-title" class="btn-ghost btn-crt-toggle drawer-toggle-btn" type="button" aria-pressed="false">CRT: OFF</button>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div class="station-picker" role="group" aria-label="Select radio station">
-          <span class="picker-label">FM RADIO</span>
-          <div id="station-buttons" class="station-buttons"></div>
-        </div>
-
-        <div class="traffic-picker" role="group" aria-label="Select traffic density">
-          <span class="picker-label">TRAFFIC</span>
-          <div id="traffic-buttons-title" class="traffic-buttons">
-            <button type="button" class="traffic-btn" data-traffic="LOW">LOW</button>
-            <button type="button" class="traffic-btn" data-traffic="MID">MID</button>
-            <button type="button" class="traffic-btn selected" data-traffic="HIGH">HIGH</button>
-            <button type="button" class="traffic-btn" data-traffic="JAM">JAM</button>
-          </div>
-        </div>
-
-        <div class="audio-mixer" role="group" aria-label="Audio volume">
-          <label class="vol-row" for="vol-bgm-title">
-            <span class="vol-label">BGM</span>
-            <input id="vol-bgm-title" class="vol-slider" data-bus="bgm" type="range" min="0" max="100" value="70" />
-            <span id="vol-bgm-title-val" class="vol-val mono">70%</span>
-          </label>
-          <label class="vol-row" for="vol-sfx-title">
-            <span class="vol-label">SFX</span>
-            <input id="vol-sfx-title" class="vol-slider" data-bus="sfx" type="range" min="0" max="100" value="85" />
-            <span id="vol-sfx-title-val" class="vol-val mono">85%</span>
-          </label>
-        </div>
-
-        <div class="title-actions">
-          <button id="btn-play" class="btn-primary" type="button">
-            <span>START RACE</span>
-            <span class="btn-arrow">→</span>
-          </button>
-          <button id="btn-steer-title" class="btn-ghost btn-steer-toggle" type="button" aria-pressed="true">STEER: SLIDER</button>
-          <button id="btn-crt-title" class="btn-ghost btn-crt-toggle" type="button" aria-pressed="false">CRT: OFF</button>
-          <button id="btn-title-fs" class="btn-ghost btn-title-fs" type="button" title="Toggle fullscreen (F)">FULLSCREEN</button>
-          <span id="title-best" class="best-badge mono">BEST 000000</span>
-        </div>
-
-        <div class="controls-strip">
-          <span><kbd>↑</kbd><kbd>W</kbd> Gas</span>
-          <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Steer</span>
-          <span><kbd>↓</kbd><kbd>S</kbd> Brake</span>
-          <span><kbd>Shift</kbd> / <kbd>Space</kbd> Drift &amp; Boost</span>
-          <span><kbd>C</kbd> Cam</span>
-          <span><kbd>T</kbd> Radio</span>
-          <span><kbd>F</kbd> Fullscreen</span>
-          <span><kbd>M</kbd> Mute</span>
-        </div>
+      <div class="controls-strip">
+        <span><kbd>↑</kbd><kbd>W</kbd> Gas</span>
+        <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Steer</span>
+        <span><kbd>↓</kbd><kbd>S</kbd> Brake</span>
+        <span><kbd>Shift</kbd> / <kbd>Space</kbd> Drift &amp; Boost</span>
+        <span><kbd>C</kbd> Cam</span>
+        <span><kbd>T</kbd> Radio</span>
+        <span><kbd>F</kbd> Fullscreen</span>
+        <span><kbd>M</kbd> Mute</span>
       </div>
     </section>
 
@@ -505,6 +522,6 @@
     </section>
   </main>
 
-  <script type="module" src="src/game3d.js?v=20261221e"></script>
+  <script type="module" src="src/game3d.js?v=20261221f"></script>
 </body>
 </html>
