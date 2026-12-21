@@ -1132,15 +1132,171 @@ body.crt-enabled .crt-overlay {
   background: rgba(33, 198, 190, 0.88);
 }
 
+/* Wide spring-centered analog steering slider (mobile SLIDER mode, default) */
+.touch-steer-slider {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(214px, 34vw);
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  z-index: 14;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.steer-slider-track {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 246, 230, 0.36);
+  background: linear-gradient(180deg, rgba(12, 22, 34, 0.62) 0%, rgba(16, 30, 46, 0.52) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36), inset 0 2px 10px rgba(0, 0, 0, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-steer-slider.active .steer-slider-track {
+  border-color: rgba(255, 212, 84, 0.72);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.42), 0 0 14px rgba(33, 198, 190, 0.28), inset 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.steer-center-tick {
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: rgba(255, 246, 230, 0.34);
+  pointer-events: none;
+}
+
+.steer-chev {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: rgba(255, 246, 230, 0.36);
+  pointer-events: none;
+  transition: color 0.08s ease;
+}
+
+.touch-steer-slider.steer-left .steer-chev-l,
+.touch-steer-slider.steer-right .steer-chev-r {
+  color: var(--sun);
+  text-shadow: 0 0 8px rgba(255, 212, 84, 0.75);
+}
+
+.steer-slider-puck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 32%, #fff8dc 0%, #ffd454 38%, #ff6b3d 100%);
+  border: 2px solid rgba(255, 248, 230, 0.92);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48), 0 0 14px rgba(255, 168, 56, 0.55);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.touch-steer-slider.active .steer-slider-puck {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.52), 0 0 22px rgba(255, 212, 84, 0.92);
+}
+
+/* Traffic density picker (Title Screen & Pause Menu) */
+.traffic-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.traffic-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.traffic-btn {
+  padding: 6px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 246, 230, 0.28);
+  background: rgba(16, 28, 40, 0.68);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 246, 230, 0.84);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.traffic-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--sun);
+}
+
+.traffic-btn.selected {
+  background: linear-gradient(135deg, var(--sun), var(--amber));
+  color: var(--ink);
+  border-color: #fff6e6;
+  box-shadow: 0 4px 14px rgba(255, 180, 40, 0.45);
+}
+
+.btn-steer-toggle.active {
+  border-color: rgba(126, 255, 212, 0.65);
+  background: rgba(33, 198, 190, 0.24);
+}
+
 /* Show touch pads on coarse pointers or when ?mobilePreview=1 adds body.touch-mode */
 @media (pointer: coarse) {
-  .touch-pad {
+  .touch-action-pad,
+  .touch-steer-slider {
     display: flex;
+  }
+  .touch-steer-pad {
+    display: none;
+  }
+  body.steer-buttons .touch-steer-pad {
+    display: flex;
+  }
+  body.steer-buttons .touch-steer-slider {
+    display: none;
   }
 }
 
-body.touch-mode .touch-pad {
+body.touch-mode .touch-action-pad,
+body.touch-mode .touch-steer-slider {
   display: flex;
+}
+
+body.touch-mode .touch-steer-pad {
+  display: none;
+}
+
+body.touch-mode.steer-buttons .touch-steer-pad {
+  display: flex;
+}
+
+body.touch-mode.steer-buttons .touch-steer-slider {
+  display: none;
 }
 
 /* ==================== PORTRAIT ROTATE HINT ==================== */
@@ -1705,10 +1861,22 @@ body.touch-mode .touch-pad {
     font-size: 11px;
     padding: 4px 8px;
   }
-  .touch-steer-pad {
+  .touch-steer-pad,
+  .touch-steer-slider {
     left: 10px;
     bottom: max(10px, env(safe-area-inset-bottom));
     gap: 6px;
+  }
+  .touch-steer-slider {
+    width: min(176px, 46vw);
+    height: 56px;
+  }
+  .steer-slider-track {
+    height: 46px;
+  }
+  .steer-slider-puck {
+    width: 38px;
+    height: 38px;
   }
   .tc-steer {
     width: 58px;
@@ -1927,13 +2095,15 @@ body.touch-mode .touch-pad {
     font-size: 12px;
     text-shadow: 0 2px 10px rgba(8, 18, 30, 0.92), 0 0 20px rgba(8, 18, 30, 0.65);
   }
-  .station-picker {
+  .station-picker,
+  .traffic-picker {
     margin-top: 2px;
-    gap: 4px;
+    gap: 3px;
   }
-  .station-btn {
-    padding: 5px 11px;
-    font-size: 11px;
+  .station-btn,
+  .traffic-btn {
+    padding: 4px 10px;
+    font-size: 10.5px;
   }
   .title-actions {
     margin-top: 4px;
@@ -2092,9 +2262,21 @@ body.touch-mode .dial-cluster {
 
 /* Ultra-short mobile landscape (e.g., iPhone Safari with URL + Tab bar open, ~260–340px tall) */
 @media (max-height: 360px) {
-  .touch-steer-pad {
+  .touch-steer-pad,
+  .touch-steer-slider {
     bottom: max(8px, env(safe-area-inset-bottom));
     gap: 8px;
+  }
+  .touch-steer-slider {
+    width: min(192px, 32vw);
+    height: 54px;
+  }
+  .steer-slider-track {
+    height: 46px;
+  }
+  .steer-slider-puck {
+    width: 38px;
+    height: 38px;
   }
   .tc-steer {
     width: 62px;

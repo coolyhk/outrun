@@ -19,13 +19,25 @@ import {
   BOOST_SPEED,
   MS_TO_KMH,
   START_TIME,
+  MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261220';
+} from './physics.js?v=20261221';
 import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261220p3';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
 const STORAGE_CRT_KEY = 'sunset_drive_86_crt';
+const STORAGE_TRAFFIC_KEY = 'sunset_drive_86_traffic';
+const STORAGE_STEER_KEY = 'sunset_drive_86_steer';
+
+const BASE_TRAFFIC_COUNT = 20;
+const TRAFFIC_PRESETS = {
+  LOW: { mult: 0.45, count: Math.round(BASE_TRAFFIC_COUNT * 0.45) },  // 9
+  MID: { mult: 0.70, count: Math.round(BASE_TRAFFIC_COUNT * 0.70) },  // 14
+  HIGH: { mult: 1.00, count: BASE_TRAFFIC_COUNT },                    // 20 (baseline)
+  JAM: { mult: 1.50, count: Math.round(BASE_TRAFFIC_COUNT * 1.50) },  // 30
+};
+const MAX_TRAFFIC_POOL = TRAFFIC_PRESETS.JAM.count; // 30 (>= 1.5x HIGH cap)
 
 const CAMERA_MODES = [
   { id: 'chase', label: 'CHASE', back: 6.2, height: 2.02, lookAhead: 24.0, baseFov: 54 },
@@ -712,6 +724,17 @@ class Outrun3DGame {
     this.crtEnabled = localStorage.getItem(STORAGE_CRT_KEY) === '1';
     this.syncCrtUi();
 
+    const savedTraffic = (localStorage.getItem(STORAGE_TRAFFIC_KEY) || 'HIGH').toUpperCase();
+    this.trafficDensity = TRAFFIC_PRESETS[savedTraffic] ? savedTraffic : 'HIGH';
+    this.syncTrafficUi();
+
+    const savedSteer = (localStorage.getItem(STORAGE_STEER_KEY) || 'SLIDER').toUpperCase();
+    this.steerMode = savedSteer === 'BTNS' ? 'BTNS' : 'SLIDER';
+    this.analogSteer = 0;
+    this.analogSteerActive = false;
+    this.steerSliderPointerId = null;
+    this.syncSteerModeUi();
+
     this.autoGas = this.isTouch;
     if (this.isTouch) {
       document.body.classList.add('touch-mode');
@@ -752,7 +775,8 @@ class Outrun3DGame {
 
     this.course = null;
     this.stageGroups = []; // { stageIndex, group, animated, startGlobalS, endGlobalS }
-    this.traffic = [];
+    this.trafficPool = []; // Pre-sized pool (>= 1.5x HIGH = 30) so JAM never caps/nulls
+    this.traffic = [];     // Active subset rendered & stepped
     this.routeHistory = [this.initialBiome];
     this.activeBiome = BIOMES[this.initialBiome];
     this.targetBiome = BIOMES[this.initialBiome];
@@ -1125,6 +1149,12 @@ class Outrun3DGame {
       tcGas: id('tc-gas'),
       tcAuto: id('tc-auto'),
       touchSteerPad: id('touch-steer-pad'),
+      touchSteerSlider: id('touch-steer-slider'),
+      steerSliderTrack: id('steer-slider-track'),
+      steerSliderPuck: id('steer-slider-puck'),
+      btnSteerTitle: id('btn-steer-title'),
+      btnSteerPause: id('btn-steer-pause'),
+      trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
       btnDismissRotate: id('btn-dismiss-rotate'),
     };
   }
@@ -1431,10 +1461,11 @@ class Outrun3DGame {
       disposeObjectTree(THREE, sg.group);
     }
     this.stageGroups = [];
-    for (const t of this.traffic) {
+    for (const t of this.trafficPool) {
       this.scene.remove(t.mesh.group);
       disposeObjectTree(THREE, t.mesh.group);
     }
+    this.trafficPool = [];
     this.traffic = [];
     this.clearSkidMarks();
   }
@@ -1444,7 +1475,7 @@ class Outrun3DGame {
     this.course = new RoadCourse(biomeId, this.isPreviewOnly, initialStageIndex);
     this.routeHistory = historyOverride ? [...historyOverride] : [biomeId];
     this.mountStage(this.course.stages[0]);
-    this.spawnTraffic(20);
+    this.spawnTraffic(this.getTrafficPreset().count);
     this.forkAnnounced = false;
     this.checkpointCrossedFor = initialStageIndex;
     this.preCheckpointDingedFor = -1;
@@ -1494,25 +1525,114 @@ class Outrun3DGame {
     return this.mountStage(previewData, side);
   }
 
-  spawnTraffic(count = 20) {
+  getTrafficPreset() {
+    return TRAFFIC_PRESETS[this.trafficDensity] || TRAFFIC_PRESETS.HIGH;
+  }
+
+  getTrafficDensityMult() {
+    return this.getTrafficPreset().mult;
+  }
+
+  _placeTrafficCarSafe(car, baseS, lanes, existingCars) {
+    let candS = baseS;
+    let chosenLane = Math.floor(Math.random() * lanes.length);
+    let placed = false;
+    for (let attempt = 0; attempt < 6 && !placed; attempt++) {
+      const tryS = baseS + attempt * 28;
+      const startIdx = Math.floor(Math.random() * lanes.length);
+      for (let k = 0; k < lanes.length; k++) {
+        const li = (startIdx + k) % lanes.length;
+        if (this.physics._lanePlacementSafe(existingCars, car, tryS, li, null, lanes)) {
+          candS = tryS;
+          chosenLane = li;
+          placed = true;
+          break;
+        }
+      }
+    }
+    const lane = lanes[chosenLane];
+    car.s = candS;
+    car.d = lane;
+    car.targetD = lane;
+    car.previewBranch = null;
+    car.nearMissAwarded = false;
+  }
+
+  spawnTraffic(activeCount = BASE_TRAFFIC_COUNT) {
     const lanes = [-6.4, -2.15, 2.15, 6.4];
-    for (let i = 0; i < count; i++) {
+    const poolTarget = Math.max(MAX_TRAFFIC_POOL, activeCount);
+    const spacing = Math.max(18, Math.round(28 / Math.sqrt(this.getTrafficDensityMult())));
+    for (let i = 0; i < poolTarget; i++) {
       const spec = TRAFFIC_SPECS[i % TRAFFIC_SPECS.length];
       const mesh = createTrafficCar(THREE, this.textures, spec.variant, spec.color, i);
       this.enhanceVehicleReflections(mesh.group);
       this.scene.add(mesh.group);
-      const lane = lanes[i % lanes.length];
-      const s = 65 + i * 28 + Math.random() * 14;
       const spd = 24 + Math.random() * 20;
-      this.traffic.push({
+      const car = {
         mesh,
-        s,
-        d: lane,
-        targetD: lane,
+        s: 65 + i * spacing + Math.random() * 14,
+        d: lanes[i % lanes.length],
+        targetD: lanes[i % lanes.length],
         speed: spd,
         baseSpeed: spd,
         previewBranch: null,
         nearMissAwarded: false,
+      };
+      this.trafficPool.push(car);
+      if (i < activeCount) {
+        this._placeTrafficCarSafe(car, 65 + i * spacing + Math.random() * 14, lanes, this.traffic);
+        mesh.group.visible = true;
+        this.traffic.push(car);
+      } else {
+        mesh.group.visible = false;
+      }
+    }
+  }
+
+  applyTrafficDensityLive() {
+    if (!this.course || !this.trafficPool.length) return;
+    const targetCount = this.getTrafficPreset().count;
+    const lanes = [-6.4, -2.15, 2.15, 6.4];
+
+    // Scale UP: activate pooled inactive cars safely ahead of player (respecting anti-wall rule)
+    if (this.traffic.length < targetCount) {
+      const activeSet = new Set(this.traffic);
+      const curStage = this.course.getCurrentStage();
+      let idxOffset = 0;
+      for (const car of this.trafficPool) {
+        if (this.traffic.length >= targetCount) break;
+        if (activeSet.has(car)) continue;
+        let nextS = this.physics.s + 220 + idxOffset * 26 + Math.random() * 60;
+        if (!curStage.committedSide && !curStage.isFinal && curStage.hasFork !== false && nextS >= curStage.endGlobalS) {
+          nextS = Math.max(this.physics.s + 90, curStage.endGlobalS - 40 - idxOffset * 20);
+        }
+        this._placeTrafficCarSafe(car, nextS, lanes, this.traffic);
+        car.speed = car.baseSpeed;
+        car.mesh.group.visible = true;
+        this.traffic.push(car);
+        activeSet.add(car);
+        idxOffset++;
+      }
+    } else if (this.traffic.length > targetCount) {
+      // Scale DOWN: trim excess far-ahead cars first so nothing pops right in front of the player
+      const excess = this.traffic.length - targetCount;
+      const ranked = [...this.traffic].sort((a, b) => {
+        const da = a.s - this.physics.s;
+        const db = b.s - this.physics.s;
+        const aAhead = da > 35 ? 1 : 0;
+        const bAhead = db > 35 ? 1 : 0;
+        if (aAhead !== bAhead) return bAhead - aAhead;
+        return Math.abs(db) - Math.abs(da);
+      });
+      const toRemove = new Set(ranked.slice(0, excess));
+      this.traffic = this.traffic.filter((car) => {
+        if (toRemove.has(car)) {
+          car.mesh.group.visible = false;
+          car.previewBranch = null;
+          car.nearMissAwarded = false;
+          return false;
+        }
+        return true;
       });
     }
   }
@@ -1696,6 +1816,74 @@ class Outrun3DGame {
     this.audio.playSfx('ui_click');
   }
 
+  syncTrafficUi() {
+    if (!this.ui?.trafficBtns) return;
+    for (const btn of this.ui.trafficBtns) {
+      const active = btn.dataset.traffic === this.trafficDensity;
+      btn.classList.toggle('selected', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  setTrafficDensity(level) {
+    const key = String(level || '').toUpperCase();
+    if (!TRAFFIC_PRESETS[key]) return;
+    this.audio.unlock();
+    this.trafficDensity = key;
+    try {
+      localStorage.setItem(STORAGE_TRAFFIC_KEY, key);
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+    this.syncTrafficUi();
+    this.applyTrafficDensityLive();
+    this.audio.playSfx('ui_click');
+  }
+
+  syncSteerModeUi() {
+    const isSlider = this.steerMode === 'SLIDER';
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('steer-buttons', !isSlider);
+    }
+    const label = isSlider ? 'STEER: SLIDER' : 'STEER: BTNS';
+    if (this.ui?.btnSteerTitle) {
+      this.ui.btnSteerTitle.textContent = label;
+      this.ui.btnSteerTitle.classList.toggle('active', isSlider);
+      this.ui.btnSteerTitle.setAttribute('aria-pressed', isSlider ? 'true' : 'false');
+    }
+    if (this.ui?.btnSteerPause) {
+      this.ui.btnSteerPause.textContent = label;
+      this.ui.btnSteerPause.classList.toggle('active', isSlider);
+      this.ui.btnSteerPause.setAttribute('aria-pressed', isSlider ? 'true' : 'false');
+    }
+  }
+
+  toggleSteerMode() {
+    this.audio.unlock();
+    this.steerMode = this.steerMode === 'SLIDER' ? 'BTNS' : 'SLIDER';
+    try {
+      localStorage.setItem(STORAGE_STEER_KEY, this.steerMode);
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+    this.resetAnalogSteer();
+    this.syncSteerModeUi();
+    this.audio.playSfx('ui_click');
+  }
+
+  resetAnalogSteer() {
+    this.steerSliderPointerId = null;
+    this.analogSteer = 0;
+    this.analogSteerActive = false;
+    if (this.ui?.touchSteerSlider) {
+      this.ui.touchSteerSlider.classList.remove('active', 'steer-left', 'steer-right');
+      this.ui.touchSteerSlider.setAttribute('aria-valuenow', '0');
+    }
+    if (this.ui?.steerSliderPuck) {
+      this.ui.steerSliderPuck.style.transform = 'translate(-50%, -50%)';
+    }
+  }
+
   pushPassPopup(points, combo = 1) {
     const stack = this.ui.passStack;
     if (!stack) return;
@@ -1778,6 +1966,7 @@ class Outrun3DGame {
     window.addEventListener('keyup', (e) => setKey(e.code, false));
     window.addEventListener('blur', () => {
       this.keys.left = this.keys.right = this.keys.up = this.keys.down = this.keys.drift = false;
+      this.resetAnalogSteer();
     });
 
     this.ui.btnPlay.addEventListener('click', () => this.startRace(false));
@@ -1793,6 +1982,13 @@ class Outrun3DGame {
     if (this.ui.btnCrt) this.ui.btnCrt.addEventListener('click', () => this.toggleCrt());
     if (this.ui.btnCrtTitle) this.ui.btnCrtTitle.addEventListener('click', () => this.toggleCrt());
     if (this.ui.btnCrtPause) this.ui.btnCrtPause.addEventListener('click', () => this.toggleCrt());
+    if (this.ui.btnSteerTitle) this.ui.btnSteerTitle.addEventListener('click', () => this.toggleSteerMode());
+    if (this.ui.btnSteerPause) this.ui.btnSteerPause.addEventListener('click', () => this.toggleSteerMode());
+    if (this.ui.trafficBtns) {
+      for (const btn of this.ui.trafficBtns) {
+        btn.addEventListener('click', () => this.setTrafficDensity(btn.dataset.traffic));
+      }
+    }
     if (this.ui.btnFullscreen) this.ui.btnFullscreen.addEventListener('click', () => this.toggleFullscreen());
     if (this.ui.btnTitleFs) this.ui.btnTitleFs.addEventListener('click', () => this.toggleFullscreen());
     document.addEventListener('fullscreenchange', () => this.syncFullscreenUi());
@@ -1856,7 +2052,7 @@ class Outrun3DGame {
     bindMultiHold(this.ui.tcDrift, 'drift');
     bindMultiHold(this.ui.tcGas, 'up');
 
-    // Left-thumb steering pad with fluid slide left <-> right tracking
+    // Left-thumb binary steering pad (BTNS mode) with fluid slide left <-> right tracking
     if (this.ui.touchSteerPad) {
       const steerPad = this.ui.touchSteerPad;
       const steerTouches = new Map(); // pointerId -> 'left' | 'right'
@@ -1898,6 +2094,61 @@ class Outrun3DGame {
       steerPad.addEventListener('pointerup', clearSteer);
       steerPad.addEventListener('pointercancel', clearSteer);
       steerPad.addEventListener('lostpointercapture', clearSteer);
+    }
+
+    // Left-thumb spring-centered analog steering slider (SLIDER mode, dedicated pointerId + pointer capture)
+    if (this.ui.touchSteerSlider && this.ui.steerSliderTrack && this.ui.steerSliderPuck) {
+      const sliderEl = this.ui.touchSteerSlider;
+      const trackEl = this.ui.steerSliderTrack;
+      const puckEl = this.ui.steerSliderPuck;
+      const DEADZONE = 0.05;
+
+      const updateFromClientX = (clientX) => {
+        const rect = trackEl.getBoundingClientRect();
+        const puckHalf = (puckEl.offsetWidth || 44) * 0.5;
+        const usableHalf = Math.max(12, rect.width * 0.5 - puckHalf - 4);
+        const centerX = rect.left + rect.width * 0.5;
+        const raw = clamp((clientX - centerX) / usableHalf, -1, 1);
+
+        let v = 0;
+        if (Math.abs(raw) > DEADZONE) {
+          v = Math.sign(raw) * ((Math.abs(raw) - DEADZONE) / (1 - DEADZONE));
+        }
+        const shaped = Math.sign(v) * Math.pow(Math.abs(v), 1.35);
+
+        this.analogSteer = shaped;
+        this.analogSteerActive = true;
+        const px = raw * usableHalf;
+        puckEl.style.transform = `translate(calc(-50% + ${px.toFixed(1)}px), -50%)`;
+        sliderEl.classList.add('active');
+        sliderEl.classList.toggle('steer-left', shaped < -0.05);
+        sliderEl.classList.toggle('steer-right', shaped > 0.05);
+        sliderEl.setAttribute('aria-valuenow', String(Math.round(shaped * 100)));
+      };
+
+      sliderEl.addEventListener('pointerdown', (e) => {
+        if (this.steerSliderPointerId !== null) return;
+        e.preventDefault();
+        this.audio.unlock();
+        this.steerSliderPointerId = e.pointerId;
+        sliderEl.setPointerCapture?.(e.pointerId);
+        updateFromClientX(e.clientX);
+      });
+
+      sliderEl.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== this.steerSliderPointerId) return;
+        e.preventDefault();
+        updateFromClientX(e.clientX);
+      });
+
+      const releaseSlider = (e) => {
+        if (e.pointerId !== this.steerSliderPointerId) return;
+        e.preventDefault();
+        this.resetAnalogSteer();
+      };
+      sliderEl.addEventListener('pointerup', releaseSlider);
+      sliderEl.addEventListener('pointercancel', releaseSlider);
+      sliderEl.addEventListener('lostpointercapture', releaseSlider);
     }
   }
 
@@ -2033,6 +2284,7 @@ class Outrun3DGame {
     if (pause && (this.mode === 'playing' || this.mode === 'countdown')) {
       this.prevMode = this.mode;
       this.mode = 'paused';
+      this.resetAnalogSteer();
       this.ui.pauseScreen.classList.remove('hidden');
       this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1 });
     } else if (!pause && this.mode === 'paused') {
@@ -2046,6 +2298,7 @@ class Outrun3DGame {
     this.audio.stopMusic();
     this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1 });
     this.mode = 'title';
+    this.resetAnalogSteer();
     this.initCourse(this.initialBiome);
     this.applyBiomeImmediate(BIOMES[this.initialBiome]);
     this.physics.reset(26, 0);
@@ -2066,6 +2319,7 @@ class Outrun3DGame {
 
   finishRace(victory) {
     this.mode = victory ? 'finished' : 'gameover';
+    this.resetAnalogSteer();
     this.ui.forkBanner.classList.add('hidden');
     this.ui.countdownOverlay.classList.add('hidden');
     if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
@@ -2161,6 +2415,11 @@ class Outrun3DGame {
         cameraMode: CAMERA_MODES[this.camModeIdx].id,
         autoGas: this.autoGas,
         isTouch: this.isTouch,
+        steerMode: this.steerMode,
+        analogSteer: Number(this.analogSteer.toFixed(3)),
+        trafficDensity: this.trafficDensity,
+        trafficCount: this.traffic.length,
+        trafficPoolSize: this.trafficPool.length,
         station: this.audio.getStation().shortName,
         fps: Math.round(this.smoothedFps),
         fogDensity: Number((this.scene.fog?.density ?? 0).toFixed(5)),
@@ -2245,7 +2504,7 @@ class Outrun3DGame {
       }
       this.physics.rpm = throttleHeld ? lerp(this.physics.rpm, 0.88, dt * 6) : lerp(this.physics.rpm, 0.2, dt * 4);
       this.audio.updateEngine({ speedRatio: 0.08, rpm: this.physics.rpm, gear: 1, active: true });
-      this.physics.stepTraffic(dt, this.traffic, this.course, true);
+      this.physics.stepTraffic(dt, this.traffic, this.course, true, this.getTrafficDensityMult());
       if (this.countdownTimer <= 0) {
         this.mode = 'playing';
         this.ui.countdownText.textContent = 'GO!';
@@ -2256,7 +2515,7 @@ class Outrun3DGame {
     } else if (this.mode === 'finished' || this.mode === 'gameover') {
       this.physics.speed = Math.max(0, this.physics.speed - 18 * dt);
       this.physics.s += this.physics.speed * dt;
-      this.physics.stepTraffic(dt, this.traffic, this.course, true);
+      this.physics.stepTraffic(dt, this.traffic, this.course, true, this.getTrafficDensityMult());
       if (this.mode === 'finished') this.updateFireworks(dt);
       this.audio.updateEngine({ speedRatio: this.physics.speed / TOP_SPEED, rpm: 0.2, gear: 1, active: this.physics.speed > 4 });
     } else {
@@ -2276,8 +2535,17 @@ class Outrun3DGame {
       }
 
       const roadSample = this.course.sample(this.physics.s);
-      const physEvents = this.physics.step(dt, { ...this.keys, autoGas: this.autoGas }, roadSample);
-      const trafEvents = this.physics.stepTraffic(dt, this.traffic, this.course, false);
+      const physEvents = this.physics.step(
+        dt,
+        {
+          ...this.keys,
+          autoGas: this.autoGas,
+          analogSteer: this.analogSteer,
+          analogSteerActive: this.analogSteerActive,
+        },
+        roadSample
+      );
+      const trafEvents = this.physics.stepTraffic(dt, this.traffic, this.course, false, this.getTrafficDensityMult());
       this.handleEvents(physEvents);
       this.handleEvents(trafEvents);
 
@@ -2463,7 +2731,7 @@ class Outrun3DGame {
         this.checkpointCrossedFor = activeStage.stageIndex;
         const nb = activeStage.biome;
         const bonus = CHECKPOINT_TIME_BONUSES[nb.id] ?? nb.timeBonus;
-        this.timeLeft += bonus;
+        this.timeLeft = Math.min(MAX_TIME_CAP, this.timeLeft + bonus);
         this.physics.score += 3500;
         if (this.routeHistory[this.routeHistory.length - 1] !== nb.id) {
           this.routeHistory.push(nb.id);
@@ -2538,7 +2806,7 @@ class Outrun3DGame {
       this.physics.s = 30;
       for (const c of this.traffic) c.s = 65 + Math.random() * 600;
     }
-    this.physics.stepTraffic(dt, this.traffic, this.course, true);
+    this.physics.stepTraffic(dt, this.traffic, this.course, true, this.getTrafficDensityMult());
   }
 
   handleEvents(events) {
