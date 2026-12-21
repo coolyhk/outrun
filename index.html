@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261221c" />
+  <link rel="stylesheet" href="style.css?v=20261221d" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -58,6 +58,14 @@
             <circle id="map-viaduct" cx="128" cy="50" r="4.3" class="map-node"/>
             <circle id="map-neon" cx="166" cy="34" r="5" class="map-node"/>
             <circle id="map-player" cx="14" cy="34" r="2.8" fill="#ffe15a"/>
+          </svg>
+          <svg viewBox="0 0 180 68" width="164" height="58" id="route-svg-wangan" class="hidden" aria-label="Tokyo Wangan 3-stage course map">
+            <line id="edge-tokyo_c1-harbor_tunnel" x1="22" y1="34" x2="90" y2="34" class="map-edge"/>
+            <line id="edge-harbor_tunnel-tokyo_port" x1="90" y1="34" x2="158" y2="34" class="map-edge"/>
+            <circle id="map-tokyo_c1" cx="22" cy="34" r="5.4" class="map-node active"/>
+            <circle id="map-harbor_tunnel" cx="90" cy="34" r="5.0" class="map-node"/>
+            <circle id="map-tokyo_port" cx="158" cy="34" r="5.4" class="map-node"/>
+            <circle id="map-player-wangan" cx="22" cy="34" r="3.0" fill="#ffe15a"/>
           </svg>
           <div class="route-caption" id="map-caption">COCONUT BEACH</div>
         </div>
@@ -350,7 +358,15 @@
       <div class="title-hero">
         <p class="eyebrow">COASTAL GRAND PRIX · 1986</p>
         <h1 class="game-title">SUNSET DRIVE <span class="title-year">'86</span></h1>
-        <p class="title-tagline">Chase the golden horizon across five branching coastal highways.</p>
+        <p id="title-tagline" class="title-tagline">Chase the golden horizon across five branching coastal highways.</p>
+
+        <div class="course-picker" role="group" aria-label="Select course">
+          <span class="picker-label">COURSE</span>
+          <div id="course-buttons" class="course-buttons">
+            <button type="button" class="course-btn selected" data-course="coastal" aria-pressed="true">COASTAL GP</button>
+            <button type="button" class="course-btn" data-course="wangan" aria-pressed="false">TOKYO WANGAN</button>
+          </div>
+        </div>
 
         <div class="station-picker" role="group" aria-label="Select radio station">
           <span class="picker-label">FM RADIO</span>
@@ -489,6 +505,6 @@
     </section>
   </main>
 
-  <script type="module" src="src/game3d.js?v=20261221c"></script>
+  <script type="module" src="src/game3d.js?v=20261221d"></script>
 </body>
 </html>

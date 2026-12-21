@@ -210,6 +210,10 @@ export class SoundEngine {
     this._windGain = null;
     this._windFilter = null;
     this._windSrc = null;
+    this._tunnelSend = null;
+    this._tunnelDelay = null;
+    this._tunnelFilter = null;
+    this._tunnelReverbAmount = 0;
 
     this._muted = false;
     this._bgmVolume = 0.70; // 0..1 user slider (0.70 * 0.80 = 0.56 baseline)
@@ -429,6 +433,23 @@ export class SoundEngine {
     this._engineFilter.connect(this._engineGain);
     this._engineGain.connect(this._sfxGain);
 
+    // Lightweight V8 tunnel echo send (0.072s delay, 0.26 feedback, 2400Hz lowpass -> _sfxGain)
+    this._tunnelSend = ctx.createGain();
+    this._tunnelSend.gain.value = this._tunnelReverbAmount;
+    this._tunnelDelay = ctx.createDelay(0.25);
+    this._tunnelDelay.delayTime.value = 0.072;
+    this._tunnelFilter = ctx.createBiquadFilter();
+    this._tunnelFilter.type = 'lowpass';
+    this._tunnelFilter.frequency.value = 2400;
+    const tunnelFb = ctx.createGain();
+    tunnelFb.gain.value = 0.26;
+    this._tunnelSend.connect(this._tunnelDelay);
+    this._tunnelDelay.connect(this._tunnelFilter);
+    this._tunnelFilter.connect(this._sfxGain);
+    this._tunnelFilter.connect(tunnelFb);
+    tunnelFb.connect(this._tunnelDelay);
+    this._engineGain.connect(this._tunnelSend);
+
     this._engineOsc1.start();
     this._engineOsc2.start();
 
@@ -541,6 +562,19 @@ export class SoundEngine {
 
   getSfxVolume() {
     return this._sfxVolume;
+  }
+
+  setTunnelReverb(amount = 0) {
+    const v = Math.max(0, Math.min(1, Number(amount) || 0));
+    this._tunnelReverbAmount = v;
+    if (this._tunnelSend && this._ctx) {
+      const now = this._ctx.currentTime;
+      this._tunnelSend.gain.setTargetAtTime(v, now, 0.08);
+    }
+  }
+
+  getTunnelReverb() {
+    return this._tunnelReverbAmount;
   }
 
   setMuted(muted) {
@@ -1292,6 +1326,21 @@ export class SoundEngine {
       case 'gear_shift':
         tone(220, 150, 0.05, 'triangle', 0.14, 0);
         noise(0.04, 'highpass', 1800, 0.06, 0);
+        if (this._tunnelSend && this._tunnelReverbAmount > 0.02) {
+          const pop = ctx.createBufferSource();
+          pop.buffer = this._noiseBuffer;
+          const pf = ctx.createBiquadFilter();
+          pf.type = 'bandpass';
+          pf.frequency.value = 620;
+          const pg = ctx.createGain();
+          pg.gain.setValueAtTime(0.18, now);
+          pg.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          pop.connect(pf);
+          pf.connect(pg);
+          pg.connect(this._tunnelSend);
+          pop.start(now);
+          pop.stop(now + 0.08);
+        }
         break;
       case 'finish': {
         const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];

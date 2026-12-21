@@ -21,6 +21,9 @@ export const CHECKPOINT_TIME_BONUSES = {
   desert: 44,
   viaduct: 44,
   neon: 40,
+  tokyo_c1: 44,
+  harbor_tunnel: 44,
+  tokyo_port: 44,
 };
 
 // Near-miss tightening (1x per car, 0.35s cooldown, ~17% tighter lateral window)

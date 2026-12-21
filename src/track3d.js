@@ -15,6 +15,9 @@ import {
   createOverheadGantry,
   createForkGantry,
   createImpactBarrels,
+  createJapaneseSignGantry,
+  createTokyoTower,
+  createTunnelPortal,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
@@ -303,6 +306,97 @@ export const BIOMES = {
     hemiSky: 0x7c48a8,
     hemiGround: 0x1a1a32,
     ambient: 0.58,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: null,
+  },
+  tokyo_c1: {
+    id: 'tokyo_c1',
+    name: 'Tokyo C1 Loop',
+    shortName: 'C1 LOOP',
+    timeBonus: 44,
+    coastal: false,
+    isTokyoC1: true,
+    sky: {
+      top: 0x05081a,
+      mid: 0x16193c,
+      horizon: 0x422a54,
+      sunColor: 0xffa654,
+      sunElev: -0.09,
+      sunAzim: 0.10,
+      stars: 0.95,
+    },
+    fogColor: 0x1e1b36,
+    fogNear: 115,
+    fogFar: 460,
+    groundColor: 0x161b2a,
+    shoulderColor: 0x5c6472,
+    hillAmp: 0.15,
+    sunIntensity: 1.05,
+    hemiSky: 0x6c68a8,
+    hemiGround: 0x1c1c2e,
+    ambient: 0.34,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'harbor_tunnel',
+  },
+  harbor_tunnel: {
+    id: 'harbor_tunnel',
+    name: 'Harbor Tunnel',
+    shortName: 'TUNNEL',
+    timeBonus: 44,
+    coastal: false,
+    isTunnel: true,
+    sky: {
+      top: 0x06070c,
+      mid: 0x10121a,
+      horizon: 0x1c1922,
+      sunColor: 0xffb864,
+      sunElev: -0.18,
+      sunAzim: 0.0,
+      stars: 0.0,
+    },
+    fogColor: 0x16141a,
+    fogNear: 75,
+    fogFar: 320,
+    groundColor: 0x1a1d24,
+    shoulderColor: 0x626874,
+    hillAmp: 0.0,
+    sunIntensity: 0.35,
+    hemiSky: 0xffc688,
+    hemiGround: 0x262830,
+    ambient: 0.42,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'tokyo_port',
+  },
+  tokyo_port: {
+    id: 'tokyo_port',
+    name: 'Tokyo Port',
+    shortName: 'TOKYO PORT',
+    timeBonus: 44,
+    coastal: true,
+    isPort: true,
+    seaDrop: 4.5,
+    sky: {
+      top: 0x091336,
+      mid: 0x2b295e,
+      horizon: 0xa64e78,
+      sunColor: 0xffcf84,
+      sunElev: -0.04,
+      sunAzim: 0.24,
+      stars: 0.72,
+    },
+    fogColor: 0x3b2f58,
+    fogNear: 125,
+    fogFar: 500,
+    groundColor: 0x2a3140,
+    shoulderColor: 0x767f8e,
+    hillAmp: 0.25,
+    sunIntensity: 1.45,
+    hemiSky: 0x7c86c4,
+    hemiGround: 0x1e2838,
+    ambient: 0.32,
     nextLeft: null,
     nextRight: null,
     nextStage: null,
@@ -1129,8 +1223,11 @@ export function buildStageGroup(THREE, stageData, textures) {
   // Sculpted watertight rounded-ridge terrain ribbons (plus viaduct box-girder & coastal cliff plunge!)
   const innerSide = stageData.entryFromSide === 'left' ? 1 : stageData.entryFromSide === 'right' ? -1 : 0;
   const addTerrain = (nodes, side, isBranchOuter = false) => {
-    // Bayfront Viaduct: elevated bridge box-girder lip above open reflective twilight bay water on BOTH sides!
-    if (biome.isViaduct) {
+    // Harbor Tunnel: enclosed by arched tunnel rings (skip open outdoor terrain ribbons)
+    if (biome.isTunnel) return;
+
+    // Bayfront Viaduct & Tokyo C1 Loop: elevated bridge box-girder lip on BOTH sides!
+    if (biome.isViaduct || biome.isTokyoC1) {
       const girderGeo = buildRibbonGeo(
         THREE,
         nodes,
@@ -1366,8 +1463,10 @@ export function buildStageGroup(THREE, stageData, textures) {
     targetGroup.add(inst);
   };
 
-  addGuardrail(mainNodes, -1, false);
-  addGuardrail(mainNodes, 1, false);
+  if (!biome.isTunnel && !biome.isTokyoC1) {
+    addGuardrail(mainNodes, -1, false);
+    addGuardrail(mainNodes, 1, false);
+  }
   const stubs = { left: null, right: null };
   if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
     addGuardrail(stageData.leftBranch, -1, true);
@@ -1465,6 +1564,14 @@ export function buildStageGroup(THREE, stageData, textures) {
     alpineCliff: [],
     pierPost: [],
     buoyLight: [],
+    tokyoJerseyWall: [],
+    tokyoSodiumLampLeft: [],
+    tokyoSodiumLampRight: [],
+    tokyoSkyscraper: [],
+    tunnelRing: [],
+    portGantryCrane: [],
+    shippingContainerStack: [],
+    portLightMast: [],
   };
 
   const pushProp = (key, nd, sideOffset, opts = {}) => {
@@ -1556,9 +1663,9 @@ export function buildStageGroup(THREE, stageData, textures) {
         const idx = Math.floor(i / 54);
         const side = idx % 2 === 0 ? -1 : 1;
         const [t, s, c] = desertSignTitles[idx % desertSignTitles.length];
-        placeOn(nd, side * (hw + 10.2), createDesertNeonSign(THREE, textures, t, s, c), 0, side * -0.22);
+        placeOn(nd, side * (hw + 10.2), createDesertNeonSign(THREE, textures, t, s, c), -0.4, side * -0.22);
       }
-    } else if (!biome.isViaduct && !biome.isCauseway && ls > 120 && ls < propEndS && i % 62 === 22) {
+    } else if (!biome.isViaduct && !biome.isCauseway && !biome.isTokyoC1 && !biome.isTunnel && !biome.isPort && ls > 120 && ls < propEndS && i % 62 === 22) {
       const idx = Math.floor(i / 62);
       const side = biome.isCliff ? -1 : (idx % 2 === 0 ? -1 : 1);
       const [t, s, c] = boardTitles[idx % boardTitles.length];
@@ -1739,9 +1846,10 @@ export function buildStageGroup(THREE, stageData, textures) {
       if (i % 9 === 0) {
         const sc = 1.25 + rng() * 1.6;
         const side = i % 18 === 0 ? -1 : 1;
-        const off = 22 + rng() * 36;
+        const off = 28 + rng() * 38;
+        const groundY = Math.min(0, hillHeightAt(nd, off - 4.45, side));
         pushProp('desertMesa', nd, side * (hw + off), {
-          y: hillHeightAt(nd, off - 4.45, side) - 0.6,
+          y: groundY - 3.0,
           sx: sc * (1.1 + rng() * 0.45),
           sy: sc * (0.9 + rng() * 0.45),
           sz: sc * (1.0 + rng() * 0.4),
@@ -1753,7 +1861,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         const side = rng() < 0.5 ? -1 : 1;
         const off = 8.5 + rng() * 18;
         pushProp('joshuaTree', nd, side * (hw + off), {
-          y: hillHeightAt(nd, off - 4.45, side) - 0.1,
+          y: hillHeightAt(nd, off - 4.45, side) - 0.4,
           scale: 0.88 + rng() * 0.48,
           yawAdd: rng() * Math.PI * 2,
         });
@@ -1762,14 +1870,14 @@ export function buildStageGroup(THREE, stageData, textures) {
         const side = rng() < 0.5 ? -1 : 1;
         const off = 7.5 + rng() * 14;
         pushProp('cactus', nd, side * (hw + off), {
-          y: hillHeightAt(nd, off - 4.45, side) - 0.1,
+          y: hillHeightAt(nd, off - 4.45, side) - 0.45,
           scale: 0.92 + rng() * 0.42,
           yawAdd: rng() * Math.PI,
         });
       }
       if (i % 10 === 0) {
-        pushProp('desertMarker', nd, -(hw + 5.2));
-        pushProp('desertMarker', nd, hw + 5.2);
+        pushProp('desertMarker', nd, -(hw + 5.2), { y: -0.35 });
+        pushProp('desertMarker', nd, hw + 5.2, { y: -0.35 });
       }
     } else if (biome.id === 'viaduct') {
       // Bayfront Viaduct (Stage 4 Right): Illuminated cable-stayed towers, deck bollards, piers & distant harbor skyline!
@@ -1886,6 +1994,98 @@ export function buildStageGroup(THREE, stageData, textures) {
             scale: 0.90 + rng() * 0.35,
           });
         }
+      }
+    } else if (biome.id === 'tokyo_c1') {
+      // Tokyo C1 Loop (Stage 1 Midnight): Jersey sound walls, sodium lamps, C1 sign gantries, dense skyline, Tokyo Tower & Tunnel Entrance Portal!
+      if (i % 2 === 0) {
+        pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
+        pushProp('tokyoJerseyWall', nd, hw + 4.35);
+      }
+      if (i % 10 === 0) {
+        pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
+        pushProp('tokyoSodiumLampRight', nd, hw + 4.8);
+        pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.4, { y: 0.068 });
+      }
+      if (i % 8 === 2) {
+        for (const side of [-1, 1]) {
+          const sx = 0.85 + rng() * 0.9;
+          const sy = 0.72 + rng() * 1.15;
+          const sz = 0.85 + rng() * 0.8;
+          pushProp('tokyoSkyscraper', nd, side * (hw + 22 + rng() * 28), {
+            y: -4.0,
+            sx,
+            sy,
+            sz,
+            color: towerTints[Math.floor(rng() * towerTints.length)],
+          });
+        }
+      }
+      if (i === 140) {
+        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '銀座  霞が関  芝浦', 'GINZA · KASUMIGASEKI · SHIBAURA', 28));
+      } else if (i === 430) {
+        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝浦  浜崎橋  東京港', 'SHIBAURA · TOKYO PORT', 28));
+      } else if (i === 720) {
+        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '海底トンネル  東京港', 'HARBOR TUNNEL · 1 KM', 28));
+      }
+      if (i === 280) {
+        placeOn(nd, -(hw + 115), createTokyoTower(THREE, textures), -10);
+      }
+      if (i === Math.round(CHECKPOINT_LOCAL_S / STEP)) {
+        placeOn(nd, 0, createTunnelPortal(THREE, textures, 'entrance', 28));
+      }
+    } else if (biome.id === 'harbor_tunnel') {
+      // Harbor Tunnel (Stage 2 Undersea): Continuous overlapping high-clearance arched rings (8m step, 10.8m depth) + Exit Portal!
+      if (i % 2 === 0 && i < mainNodes.length - 1) {
+        pushProp('tunnelRing', nd, 0);
+      }
+      if (i === Math.round(CHECKPOINT_LOCAL_S / STEP)) {
+        placeOn(nd, 0, createTunnelPortal(THREE, textures, 'exit', 28));
+      }
+    } else if (biome.id === 'tokyo_port') {
+      // Tokyo Port (Stage 3 Night -> Dawn Finale): Red/white container gantry cranes, shipping containers, harbor light masts & bay buoys!
+      const containerColors = [0xd4382c, 0x1d68b8, 0x159a8e, 0xe87b22, 0x2e4a7d];
+      if (i % 10 === 0) {
+        pushProp('portLightMast', nd, -(hw + 8.5), { y: -0.4 });
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+      }
+      if (i % 9 === 3) {
+        pushProp('shippingContainerStack', nd, -(hw + 16 + rng() * 14), {
+          y: -0.4,
+          scale: 0.95 + rng() * 0.28,
+          yawAdd: (rng() - 0.5) * 0.14,
+          color: containerColors[Math.floor(rng() * containerColors.length)],
+        });
+      }
+      if (i % 28 === 10 && ls < propEndS - 120) {
+        pushProp('portGantryCrane', nd, -(hw + 32 + rng() * 10), {
+          y: -0.5,
+          scale: 0.95 + rng() * 0.25,
+          yawAdd: 0,
+        });
+      }
+      if (i % 16 === 6) {
+        const buoyCol = (i % 32 < 16) ? 0xffb85c : 0x38f0e8;
+        pushProp('buoyLight', nd, hw + 26 + rng() * 28, {
+          y: stageData.seaLevel - nd.y - 0.1,
+          scale: 0.95 + rng() * 0.2,
+          color: buoyCol,
+        });
+      }
+      if (i % 26 === 14) {
+        const sx = 0.85 + rng() * 0.8;
+        const sy = 0.75 + rng() * 1.1;
+        const sz = 0.85 + rng() * 0.7;
+        pushProp('tokyoSkyscraper', nd, hw + 115 + rng() * 48, {
+          y: stageData.seaLevel - nd.y - 4.0,
+          sx,
+          sy,
+          sz,
+          color: towerTints[Math.floor(rng() * towerTints.length)],
+        });
+      }
+      if (i === 180 || i === 520) {
+        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'B', '東京港  レインボーブリッジ', 'TOKYO PORT · BAYSIDE EXPRESS', 28));
       }
     } else {
       // Sunset Strip (Stage 5 Midnight-Neon Finale): Glowing neon palms, highway lamps with pools & skyline!

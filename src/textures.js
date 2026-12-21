@@ -947,6 +947,243 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     return tex;
   };
 
+  // --- Tokyo / Undersea Tunnel / Port Procedural Textures ---
+  const buildTunnelTileTextures = () => {
+    const W = 512;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+    ectx.fillStyle = '#000000';
+    ectx.fillRect(0, 0, W, H);
+
+    // Upper soot-streaked dark concrete vault (top 48%)
+    const vaultGrad = ctx.createLinearGradient(0, 0, 0, H * 0.48);
+    vaultGrad.addColorStop(0, '#20242c');
+    vaultGrad.addColorStop(0.65, '#333944');
+    vaultGrad.addColorStop(1, '#474f5c');
+    ctx.fillStyle = vaultGrad;
+    ctx.fillRect(0, 0, W, H * 0.48);
+    for (let i = 0; i < 60; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(12,14,18,0.18)' : 'rgba(255,255,255,0.04)';
+      ctx.fillRect((i * 47) % W, (i * 19) % Math.floor(H * 0.45), 14 + (i % 28), 32 + (i % 40));
+    }
+
+    // Yellow-black chevron hazard stripe band
+    const bandY = Math.floor(H * 0.48);
+    const bandH = 26;
+    ctx.fillStyle = '#e8b624';
+    ctx.fillRect(0, bandY, W, bandH);
+    ctx.fillStyle = '#181b20';
+    for (let x = -bandH; x < W + bandH; x += 36) {
+      ctx.beginPath();
+      ctx.moveTo(x, bandY);
+      ctx.lineTo(x + 18, bandY);
+      ctx.lineTo(x + 6, bandY + bandH);
+      ctx.lineTo(x - 12, bandY + bandH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Off-white lower ceramic wall tiles (bottom 47%)
+    const tileY = bandY + bandH;
+    ctx.fillStyle = '#d6d9d2';
+    ctx.fillRect(0, tileY, W, H - tileY);
+    const tileW = 32;
+    const tileH = 20;
+    ctx.strokeStyle = 'rgba(72,78,86,0.34)';
+    ctx.lineWidth = 1.5;
+    for (let y = tileY; y < H; y += tileH) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      const rowOff = ((y - tileY) / tileH) % 2 === 0 ? 0 : tileW / 2;
+      for (let x = rowOff; x < W; x += tileW) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + tileH); ctx.stroke();
+      }
+    }
+    // Lower road-spray grime gradient
+    const grime = ctx.createLinearGradient(0, H - 72, 0, H);
+    grime.addColorStop(0, 'rgba(30,32,36,0)');
+    grime.addColorStop(1, 'rgba(24,26,30,0.48)');
+    ctx.fillStyle = grime;
+    ctx.fillRect(0, H - 72, W, 72);
+
+    // Glowing green EXIT / 非常口 wall panel
+    const exX = 186;
+    const exY = tileY + 46;
+    const exW = 140;
+    const exH = 56;
+    ctx.fillStyle = '#0c9e4f';
+    ctx.fillRect(exX, exY, exW, exH);
+    ctx.strokeStyle = '#e8fff2';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(exX + 3, exY + 3, exW - 6, exH - 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 20px system-ui, sans-serif';
+    ctx.fillText('非常口', exX + exW / 2, exY + 20);
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText('EXIT', exX + exW / 2, exY + 41);
+
+    ectx.fillStyle = '#18e076';
+    ectx.fillRect(exX, exY, exW, exH);
+    ectx.fillStyle = '#ffffff';
+    ectx.textAlign = 'center';
+    ectx.textBaseline = 'middle';
+    ectx.font = '900 20px system-ui, sans-serif';
+    ectx.fillText('非常口', exX + exW / 2, exY + 20);
+    ectx.font = '800 15px system-ui, sans-serif';
+    ectx.fillText('EXIT', exX + exW / 2, exY + 41);
+
+    return {
+      map: finalizeTexture(THREE, canvas, { repeatX: 2, repeatY: 1, anisotropy: aniso }),
+      emissiveMap: finalizeTexture(THREE, em.canvas, { repeatX: 2, repeatY: 1, anisotropy: aniso }),
+    };
+  };
+
+  const buildTokyoSkyscraperTextures = () => {
+    const W = 256;
+    const H = 512;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    ctx.fillStyle = '#0e1628';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#000000';
+    ectx.fillRect(0, 0, W, H);
+
+    // Subtle vertical curtain-wall mullions
+    ctx.fillStyle = '#18243d';
+    for (let x = 0; x < W; x += 16) ctx.fillRect(x, 0, 2, H);
+
+    const cols = 14;
+    const rows = 36;
+    const cw = W / cols;
+    const rh = H / rows;
+    const litPalette = ['#ffe4a0', '#ffd078', '#8cf4ff', '#e8f6ff', '#ffb86c'];
+    let seed = 198601;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+    for (let r = 1; r < rows - 1; r++) {
+      // Cluster lit floors naturally like midnight Tokyo office towers
+      const floorLitProb = (r % 5 === 0) ? 0.08 : (rnd() < 0.35 ? 0.65 : 0.24);
+      for (let c = 0; c < cols; c++) {
+        const x = c * cw + 3;
+        const y = r * rh + 3;
+        const ww = cw - 6;
+        const wh = rh - 5;
+        if (rnd() < floorLitProb) {
+          const col = litPalette[Math.floor(rnd() * litPalette.length)];
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y, ww, wh);
+          ectx.fillStyle = col;
+          ectx.fillRect(x, y, ww, wh);
+        } else {
+          ctx.fillStyle = '#16233b';
+          ctx.fillRect(x, y, ww, wh);
+        }
+      }
+    }
+
+    return {
+      map: finalizeTexture(THREE, canvas, { repeatX: 1, repeatY: 1, anisotropy: aniso }),
+      emissiveMap: finalizeTexture(THREE, em.canvas, { repeatX: 1, repeatY: 1, anisotropy: aniso }),
+    };
+  };
+
+  const buildShippingContainerTexture = () => {
+    const W = 256;
+    const H = 128;
+    const { canvas, ctx } = makeCanvas(W, H);
+    ctx.fillStyle = '#d8dce2';
+    ctx.fillRect(0, 0, W, H);
+    // Vertical corrugated steel ribs
+    for (let x = 8; x < W - 8; x += 10) {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(x, 8, 4, H - 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(x + 4, 8, 3, H - 16);
+    }
+    // Top & bottom steel rails + corner castings
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(0, 0, W, 9);
+    ctx.fillRect(0, H - 9, W, 9);
+    ctx.fillRect(0, 0, 10, H);
+    ctx.fillRect(W - 10, 0, 10, H);
+    // Stencil cargo code markings
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = '800 18px ui-monospace, monospace';
+    ctx.fillText('TYO-86', 24, 34);
+    ctx.fillRect(W - 64, 22, 40, 10);
+    return finalizeTexture(THREE, canvas, { anisotropy: aniso });
+  };
+
+  const tunnelTilePair = buildTunnelTileTextures();
+  const tokyoSkyscraperPair = buildTokyoSkyscraperTextures();
+  const shippingContainer = buildShippingContainerTexture();
+
+  const jpSignCache = new Map();
+  const makeJapaneseSignTexture = (routeCode = 'C1', jpText = '銀座  霞が関  芝浦', enText = 'GINZA · SHIBAURA') => {
+    const cacheKey = `${routeCode}|${jpText}|${enText}`;
+    if (jpSignCache.has(cacheKey)) return jpSignCache.get(cacheKey);
+
+    const W = 1024;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    // Classic Japanese Metropolitan Expressway green panel
+    ctx.fillStyle = '#006e3a';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#002c18';
+    ectx.fillRect(0, 0, W, H);
+
+    const drawBorder = (c, col) => {
+      c.strokeStyle = col;
+      c.lineWidth = 10;
+      c.strokeRect(14, 14, W - 28, H - 28);
+    };
+    drawBorder(ctx, '#f6fff8');
+    drawBorder(ectx, '#d6ffe6');
+
+    // Route shield badge on left (e.g., C1 / B)
+    const drawShield = (c, bg, fg) => {
+      c.fillStyle = bg;
+      c.beginPath();
+      c.roundRect(42, 54, 148, 148, 22);
+      c.fill();
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 76px "Arial Black", system-ui, sans-serif';
+      c.fillText(routeCode, 116, 132);
+    };
+    drawShield(ctx, '#ffffff', '#006e3a');
+    drawShield(ectx, '#d8ffe8', '#00381e');
+
+    // Japanese primary destination lettering + crisp English subtitle
+    const drawText = (c, jpCol, enCol) => {
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = jpCol;
+      c.font = '900 74px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
+      c.fillText(jpText, 226, 102);
+      c.fillStyle = enCol;
+      c.font = '800 40px system-ui, sans-serif';
+      c.fillText(enText, 228, 184);
+    };
+    drawText(ctx, '#ffffff', '#e2ffe8');
+    drawText(ectx, '#ffffff', '#c4ffda');
+
+    const tex = finalizeTexture(THREE, canvas, { anisotropy: aniso });
+    const emTex = finalizeTexture(THREE, em.canvas, { anisotropy: aniso });
+    tex.userData.emissiveMap = emTex;
+    jpSignCache.set(cacheKey, tex);
+    return tex;
+  };
+
   return {
     asphalt,
     asphaltRoughness,
@@ -973,10 +1210,16 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     waterBump,
     glow,
     smoke,
+    tunnelTile: tunnelTilePair.map,
+    tunnelTileEmissive: tunnelTilePair.emissiveMap,
+    tokyoSkyscraper: tokyoSkyscraperPair.map,
+    tokyoSkyscraperEmissive: tokyoSkyscraperPair.emissiveMap,
+    shippingContainer,
     makePlateTexture,
     makeGantryBanner,
     makeForkSignTexture,
     makeBillboardTexture,
+    makeJapaneseSignTexture,
     dispose() {
       sharedTextures.forEach((t) => t.dispose());
     },
