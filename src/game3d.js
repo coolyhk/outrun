@@ -2034,7 +2034,46 @@ class Outrun3DGame {
   }
 
   bindEvents() {
+    const syncViewportAndScroll = () => {
+      window.scrollTo(0, 0);
+      this.handleResize();
+    };
     window.addEventListener('resize', () => this.handleResize());
+    window.addEventListener('orientationchange', syncViewportAndScroll);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportAndScroll);
+    }
+
+    // iOS WebKit (Safari & iOS Chrome) pinch-gesture zoom lock
+    const blockGesture = (e) => e.preventDefault();
+    document.addEventListener('gesturestart', blockGesture, { passive: false });
+    document.addEventListener('gesturechange', blockGesture, { passive: false });
+    document.addEventListener('gestureend', blockGesture, { passive: false });
+
+    // Mobile pinch-zoom lock (preserves dual-thumb PointerEvent driving)
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1 || (typeof e.scale === 'number' && e.scale !== 1)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    // Double-tap zoom lock (including Android Chrome Desktop Site mode)
+    document.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+    }, { capture: true });
+
+    // Desktop Chrome trackpad pinch / Ctrl+scroll zoom lock
+    window.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) e.preventDefault();
+    }, { passive: false });
+
+    // Desktop Chrome Ctrl/Cmd +/-/=/_/0 keyboard zoom lock
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0'].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+
     window.addEventListener('pointerdown', () => this.audio.unlock(), { passive: true });
 
     const setKey = (code, down) => {

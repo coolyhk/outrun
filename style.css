@@ -25,14 +25,19 @@
 
 html,
 body {
+  position: fixed;
+  inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #132230;
   color: var(--cream);
   font-family: var(--font-ui);
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
   touch-action: none;
 }
 
@@ -48,6 +53,20 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+}
+
+.hud,
+.touch-pad,
+.touch-steer-pad,
+.touch-steer-slider,
+.touch-action-pad,
+.tc-btn {
+  touch-action: none;
+}
+
+input[type='range'] {
+  touch-action: pan-x;
 }
 
 .mono {
@@ -1415,6 +1434,8 @@ body.touch-mode.steer-buttons .touch-steer-slider {
 
 .rotate-card {
   width: min(320px, 100%);
+  max-width: min(92vw, 420px);
+  box-sizing: border-box;
   padding: 28px 22px;
   border-radius: 20px;
   background: rgba(18, 29, 41, 0.94);
@@ -1689,6 +1710,8 @@ body.touch-mode.steer-buttons .touch-steer-slider {
 
 .modal-card {
   width: min(460px, 100%);
+  max-width: min(92vw, 420px);
+  box-sizing: border-box;
   padding: 32px 28px;
   border-radius: 20px;
   background: rgba(18, 29, 41, 0.94);
