@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261221d';
+import { createTextureLibrary } from './textures.js?v=20261221e';
 import { createPlayerCar, createTrafficCar } from './models.js?v=20261221d';
 import {
   BIOMES,
@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261221d';
+} from './track3d.js?v=20261221e';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,7 +22,7 @@ import {
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
 } from './physics.js?v=20261221d';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261221d';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261221e';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -2078,6 +2078,19 @@ class Outrun3DGame {
       this.initialBiome = COURSES[key].initialBiome;
     }
     this.loadCourseRecords();
+    if (this.audio.getStation().id !== 'off') {
+      const targetStationId = key === 'wangan' ? 'wangan_max' : 'touge';
+      const stIdx = RADIO_STATIONS.findIndex((s) => s.id === targetStationId);
+      if (stIdx >= 0) {
+        this.audio.setStation(stIdx);
+        try {
+          localStorage.setItem(STORAGE_STATION_KEY, String(stIdx));
+        } catch {
+          // Ignore storage quota errors in private browsing.
+        }
+        this.syncAudioUi();
+      }
+    }
     this.tunnelGlareTimer = 0;
     this.audio.setTunnelReverb(0.0);
     this.setHeadlightsIntensity(this.initialBiome === 'tokyo_c1' ? 1.0 : 0.0);

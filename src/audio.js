@@ -5,6 +5,8 @@ export const RADIO_STATIONS = [
   { id: 'touge', name: 'DEJA OVERDRIVE', shortName: 'EUROBEAT', bpm: 156, genre: 'Super Eurobeat' },
   { id: 'midnight', name: 'MIDNIGHT DRIFT', shortName: 'NIGHT', bpm: 160, genre: 'Initial Eurobeat' },
   { id: 'deja', name: 'COASTAL EURO', shortName: 'COAST', bpm: 152, genre: 'Hyper Eurobeat' },
+  { id: 'wangan', name: 'WANGAN TRANCE', shortName: 'WANGAN', bpm: 140, genre: 'Wangan Trance' },
+  { id: 'wangan_max', name: 'WANGAN MAX', shortName: 'MAX', bpm: 142, genre: 'Hard Trance' },
   { id: 'off', name: 'RADIO OFF', shortName: 'OFF', bpm: 0, genre: 'Engine Only' },
 ];
 
@@ -181,6 +183,149 @@ const TRACKS = {
       [112, 83, 2], [114, 81, 2], [116, 78, 2], [118, 75, 2], [120, 78, 2], [122, 81, 2], [124, 83, 4],
     ],
   },
+
+  // High-speed nocturnal Wangan Trance (inspired by Yuzo Koshiro / "Maximum Acceleration" 0:00–2:20 arc)
+  // Structure: Bars 0-3 Hypnotic Midnight Pulse -> Bars 4-7 Rising Build -> Bars 8-15 Full Trance Drop
+  wangan: {
+    bpm: 140,
+    totalSteps: 256,
+    chorusStartBar: 8,
+    crashBars: [0, 8, 12],
+    orchHitBars: [0, 4, 8, 12],
+    fillBars: [7, 15],
+    // D minor dark midnight highway progression:
+    // Intro:  Dm - Bb - C - Am
+    // Build:  Gm - Dm - Bb - A7
+    // Drop:   Dm - Bb - F - C | Gm - Dm - Bb - A7
+    chords: [
+      [50, 53, 57, 62], // 0: Dm
+      [46, 50, 53, 58], // 1: Bb
+      [48, 52, 55, 60], // 2: C
+      [45, 48, 52, 57], // 3: Am
+      [43, 46, 50, 55], // 4: Gm
+      [50, 53, 57, 62], // 5: Dm
+      [46, 50, 53, 58], // 6: Bb
+      [45, 49, 52, 55], // 7: A7 (build!)
+      [50, 53, 57, 62], // 8: Dm (DROP!)
+      [46, 50, 53, 58], // 9: Bb
+      [41, 45, 48, 53], // 10: F
+      [48, 52, 55, 60], // 11: C
+      [43, 46, 50, 55], // 12: Gm (CLIMAX!)
+      [50, 53, 57, 62], // 13: Dm
+      [46, 50, 53, 58], // 14: Bb
+      [45, 49, 52, 55], // 15: A7 (turnaround!)
+    ],
+    bassRoots: [38, 34, 36, 33, 31, 38, 34, 33, 38, 34, 41, 36, 31, 38, 34, 33],
+    // Relentless rolling 16th-note trance bassline (octave + fifth pulse)
+    bassPattern: [0, 12, 12, 0, 0, 12, 7, 12, 0, 12, 12, 0, 10, 12, 7, 12],
+    guitarPattern: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    arpOffsets: [0, 1, 2, 3, 2, 1, 3, 2],
+    stabPattern: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+    drumKick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    drumHat: [1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1],
+    lead: [
+      // === BARS 0–3: HYPNOTIC MIDNIGHT PULSE (0:00–0:40 vibe) ===
+      // Bar 0 (Dm)
+      [0, 74, 2], [2, 74, 1], [3, 77, 1], [4, 81, 2], [6, 79, 2], [8, 77, 2], [10, 74, 2], [12, 72, 2], [14, 74, 2],
+      // Bar 1 (Bb)
+      [16, 70, 2], [18, 74, 2], [20, 77, 2], [22, 82, 2], [24, 81, 2], [26, 77, 2], [28, 74, 4],
+      // Bar 2 (C)
+      [32, 72, 2], [34, 76, 2], [36, 79, 2], [38, 84, 2], [40, 81, 2], [42, 79, 2], [44, 76, 2], [46, 79, 2],
+      // Bar 3 (Am)
+      [48, 81, 3], [51, 79, 1], [52, 76, 2], [54, 72, 2], [56, 74, 2], [58, 76, 2], [60, 79, 4],
+
+      // === BARS 4–7: RISING TUNNEL BUILD & TENSION (0:40–1:20 vibe) ===
+      // Bar 4 (Gm)
+      [64, 79, 3], [67, 77, 1], [68, 74, 2], [70, 79, 2], [72, 82, 4], [76, 81, 4],
+      // Bar 5 (Dm)
+      [80, 77, 2], [82, 81, 2], [84, 86, 4], [88, 84, 2], [90, 81, 2], [92, 77, 4],
+      // Bar 6 (Bb)
+      [96, 82, 3], [99, 81, 1], [100, 77, 2], [102, 82, 2], [104, 86, 4], [108, 89, 4],
+      // Bar 7 (A7) - sharp rising climb into full drop!
+      [112, 85, 2], [114, 81, 2], [116, 85, 2], [118, 88, 2], [120, 85, 2], [122, 88, 2], [124, 93, 4],
+
+      // === BARS 8–15: MAXIMUM ACCELERATION TRANCE DROP (1:20–2:20 vibe) ===
+      // Bar 8 (Dm) - piercing hypnotic trance anthem hook!
+      [128, 86, 2], [130, 86, 1], [131, 84, 1], [132, 81, 2], [134, 86, 2], [136, 89, 3], [139, 88, 1], [140, 86, 2], [142, 81, 2],
+      // Bar 9 (Bb)
+      [144, 82, 3], [147, 81, 1], [148, 77, 2], [150, 82, 2], [152, 86, 4], [156, 84, 2], [158, 82, 2],
+      // Bar 10 (F)
+      [160, 81, 2], [162, 84, 2], [164, 89, 4], [168, 88, 2], [170, 86, 2], [172, 84, 4],
+      // Bar 11 (C)
+      [176, 84, 2], [178, 88, 2], [180, 91, 4], [184, 88, 2], [186, 84, 2], [188, 79, 4],
+      // Bar 12 (Gm) - soaring midnight climax!
+      [192, 91, 3], [195, 89, 1], [196, 86, 2], [198, 82, 2], [200, 86, 2], [202, 89, 2], [204, 91, 4],
+      // Bar 13 (Dm)
+      [208, 89, 2], [210, 86, 2], [212, 84, 2], [214, 81, 2], [216, 86, 4], [220, 84, 2], [222, 81, 2],
+      // Bar 14 (Bb)
+      [224, 82, 2], [226, 86, 2], [228, 89, 3], [231, 88, 1], [232, 86, 2], [234, 82, 2], [236, 86, 4],
+      // Bar 15 (A7) - blazing turnaround back into the midnight pulse!
+      [240, 85, 2], [242, 88, 2], [244, 91, 2], [246, 88, 2], [248, 85, 2], [250, 81, 2], [252, 85, 2], [254, 88, 2],
+    ],
+  },
+
+  // 2000s Japanese midnight hard-trance (142 BPM, F# minor, 36 bars -> loops back into Main Drive at bar 8)
+  wangan_max: (() => {
+    const chords = [
+      // Intro (0-7): F#m - D - E - C#m x2
+      [42, 45, 49, 54], [50, 54, 57, 62], [52, 56, 59, 64], [49, 52, 56, 61],
+      [42, 45, 49, 54], [50, 54, 57, 62], [52, 56, 59, 64], [49, 52, 56, 61],
+      // Main Drive (8-15): F#m - D - E - C#m | Bm - F#m - D - E
+      [42, 45, 49, 54], [50, 54, 57, 62], [52, 56, 59, 64], [49, 52, 56, 61],
+      [47, 50, 54, 59], [42, 45, 49, 54], [50, 54, 57, 62], [52, 56, 59, 64],
+      // Tension Build (16-19): Bm - D - E - C#7
+      [47, 50, 54, 59], [50, 54, 57, 62], [52, 56, 59, 64], [49, 53, 56, 59],
+      // Climax Chorus (20-35): F#m - D - E - C#m | Bm - F#m - D - E x2
+      [42, 45, 49, 54], [50, 54, 57, 62], [52, 56, 59, 64], [49, 52, 56, 61],
+      [47, 50, 54, 59], [42, 45, 49, 54], [50, 54, 57, 62], [52, 56, 59, 64],
+      [42, 45, 49, 54], [50, 54, 57, 62], [52, 56, 59, 64], [49, 52, 56, 61],
+      [47, 50, 54, 59], [42, 45, 49, 54], [50, 54, 57, 62], [49, 53, 56, 59],
+    ];
+    const bassRoots = chords.map((c) => c[0] - 12);
+    const barLead = [
+      // Bars 20-27 (Climax A: soaring F#m octave hook)
+      [[0, 78, 2], [2, 78, 1], [3, 81, 1], [4, 85, 2], [6, 83, 2], [8, 81, 2], [10, 78, 2], [12, 81, 2], [14, 85, 2]],
+      [[0, 86, 3], [3, 85, 1], [4, 81, 2], [6, 78, 2], [8, 86, 4], [12, 85, 2], [14, 81, 2]],
+      [[0, 83, 2], [2, 83, 1], [3, 85, 1], [4, 88, 3], [7, 86, 1], [8, 85, 2], [10, 83, 2], [12, 80, 4]],
+      [[0, 85, 2], [2, 81, 2], [4, 76, 2], [6, 81, 2], [8, 85, 4], [12, 88, 4]],
+      [[0, 86, 3], [3, 83, 1], [4, 78, 2], [6, 83, 2], [8, 86, 4], [12, 90, 4]],
+      [[0, 90, 2], [2, 88, 2], [4, 85, 2], [6, 81, 2], [8, 85, 4], [12, 81, 4]],
+      [[0, 86, 2], [2, 90, 2], [4, 93, 4], [8, 90, 2], [10, 86, 2], [12, 85, 4]],
+      [[0, 83, 2], [2, 88, 2], [4, 92, 4], [8, 90, 2], [10, 88, 2], [12, 83, 4]],
+      // Bars 28-35 (Climax B: double-octane peak + turnaround into Main Drive!)
+      [[0, 90, 2], [2, 90, 1], [3, 88, 1], [4, 85, 2], [6, 90, 2], [8, 93, 3], [11, 92, 1], [12, 90, 2], [14, 85, 2]],
+      [[0, 86, 3], [3, 85, 1], [4, 81, 2], [6, 86, 2], [8, 90, 4], [12, 88, 2], [14, 86, 2]],
+      [[0, 88, 2], [2, 92, 2], [4, 95, 4], [8, 92, 2], [10, 88, 2], [12, 83, 4]],
+      [[0, 89, 2], [2, 85, 2], [4, 81, 2], [6, 85, 2], [8, 89, 4], [12, 85, 4]],
+      [[0, 90, 3], [3, 88, 1], [4, 86, 2], [6, 83, 2], [8, 86, 4], [12, 90, 4]],
+      [[0, 93, 2], [2, 90, 2], [4, 85, 2], [6, 81, 2], [8, 85, 4], [12, 90, 4]],
+      [[0, 86, 2], [2, 90, 2], [4, 93, 3], [7, 92, 1], [8, 90, 2], [10, 86, 2], [12, 85, 4]],
+      [[0, 85, 2], [2, 89, 2], [4, 92, 2], [6, 89, 2], [8, 85, 2], [10, 80, 2], [12, 85, 2], [14, 89, 2]],
+    ];
+    const lead = [];
+    barLead.forEach((notes, bi) => {
+      const base = (20 + bi) * 16;
+      for (const [st, m, dur] of notes) lead.push([base + st, m, dur]);
+    });
+    return {
+      isHardTrance: true,
+      bpm: 142,
+      totalSteps: 576,      // 36 bars total
+      loopBackStep: 128,    // seamless loop back into Main Drive (bar 8)
+      crashBars: [0, 8, 20, 28],
+      fillBars: [19, 35],
+      chords,
+      bassRoots,
+      bassPattern: [0, 12, 0, 12, 0, 12, 0, 12, 0, 12, 0, 12, 7, 12, 10, 12],
+      arpOffsets: [0, 2, 1, 3, 2, 3, 0, 1],
+      stabPattern: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      drumKick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      drumSnare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      drumHat: [0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 1],
+      lead,
+    };
+  })(),
 };
 
 export class SoundEngine {
@@ -384,6 +529,22 @@ export class SoundEngine {
     crashFilter.frequency.value = 5400;
     this._crashBus.connect(crashFilter);
     crashFilter.connect(this._musicGain);
+
+    // Tempo-synced trance lead feedback delay (strictly routed to _bgmGain, never into V8 tunnel reverb)
+    this._tranceDelayBus = ctx.createGain();
+    this._tranceDelayBus.gain.value = 0.28;
+    this._tranceDelay = ctx.createDelay(0.6);
+    this._tranceDelay.delayTime.value = (60 / 142) * 0.75; // dotted 8th at 142 BPM ≈ 0.317s
+    const tLp = ctx.createBiquadFilter();
+    tLp.type = 'lowpass';
+    tLp.frequency.value = 3400;
+    const tFb = ctx.createGain();
+    tFb.gain.value = 0.34;
+    this._tranceDelayBus.connect(this._tranceDelay);
+    this._tranceDelay.connect(tLp);
+    tLp.connect(this._bgmGain);
+    tLp.connect(tFb);
+    tFb.connect(this._tranceDelay);
   }
 
   _makeOverdriveCurve(amount = 24) {
@@ -680,7 +841,9 @@ export class SoundEngine {
       // NEVER dump dozens of past-scheduled notes at once (which overloads mobile WebAudio & breaks BGM!)
       if (this._nextStepTime < now - stepDur * 0.5) {
         const missedSteps = Math.max(1, Math.floor((now - this._nextStepTime) / stepDur));
-        this._currentStep = (this._currentStep + missedSteps) % totalSteps;
+        const nextS = this._currentStep + missedSteps;
+        const loopTo = track.loopBackStep || 0;
+        this._currentStep = nextS >= totalSteps ? loopTo + ((nextS - totalSteps) % (totalSteps - loopTo)) : nextS;
         this._nextStepTime = now + 0.04;
       }
 
@@ -692,7 +855,10 @@ export class SoundEngine {
           // Never let a single Web Audio node glitch halt the scheduler loop
         }
         this._nextStepTime += stepDur;
-        this._currentStep = (this._currentStep + 1) % totalSteps;
+        this._currentStep++;
+        if (this._currentStep >= totalSteps) {
+          this._currentStep = track.loopBackStep || 0;
+        }
         scheduled++;
       }
     }, intervalMs);
@@ -706,6 +872,10 @@ export class SoundEngine {
   }
 
   _scheduleStep(track, step, time, stepDur) {
+    if (track.isHardTrance) {
+      this._scheduleHardTranceStep(track, step, time, stepDur);
+      return;
+    }
     const bar = Math.floor(step / 16) % track.chords.length;
     const localStep = step % 16;
     const chord = track.chords[bar];
@@ -1064,6 +1234,191 @@ export class SoundEngine {
       hi.onended = () => { try { hg.disconnect(); } catch {} };
       hi.start(time);
       hi.stop(time + safeDur + 0.05);
+    }
+  }
+
+  _scheduleHardTranceStep(track, step, time, stepDur) {
+    const bar = Math.floor(step / 16) % track.chords.length;
+    const localStep = step % 16;
+    const chord = track.chords[bar];
+    const bassRoot = track.bassRoots[bar];
+    const isIntro = bar < 8;
+    const isMainDrive = bar >= 8 && bar < 16;
+    const isBuild = bar >= 16 && bar < 20;
+    const isChorus = bar >= 20;
+
+    if (localStep === 0 && track.crashBars?.includes(bar)) {
+      this._playCrash(time);
+    }
+
+    // Punchy four-on-the-floor kick (drops briefly during Tension Build bars 16-19)
+    if (!isBuild && track.drumKick[localStep]) {
+      this._playEuroKick(time);
+    }
+    // Crisp offbeat open hat & tight snare/clap on 2 & 4
+    const hatType = track.drumHat[localStep];
+    if (hatType === 2 && (!isBuild || localStep % 4 === 2)) this._playOpenHat(time, true);
+    else if (hatType === 1 && !isIntro) this._playOpenHat(time, false);
+
+    const buildRoll = isBuild && (
+      (bar === 16 && localStep % 8 === 4) ||
+      (bar === 17 && localStep % 4 === 0) ||
+      (bar === 18 && localStep % 2 === 0) ||
+      (bar === 19)
+    );
+    const turnaroundRoll = bar === 35 && localStep >= 8;
+    if (buildRoll || turnaroundRoll) {
+      const frac = isBuild ? ((bar - 16) * 16 + localStep) / 63 : (localStep - 8) / 7;
+      this._playClapSnare(time, 0.45 + frac * 0.65);
+    } else if (!isIntro && track.drumSnare[localStep]) {
+      this._playClapSnare(time, 1.0);
+    }
+
+    // Rolling 16th-note octave sawtooth bass with rising resonant lowpass sweep
+    const bassOff = track.bassPattern[localStep];
+    if (bassOff !== -1 && !(isBuild && bar === 19 && localStep >= 12)) {
+      const cutoff = isIntro
+        ? 300 + (step / 128) * 1900
+        : isBuild
+          ? 700 + ((step - 256) / 64) * 2600
+          : isChorus ? 1850 : 1250;
+      this._playTranceBass(midiToFreq(bassRoot + bassOff), time, stepDur * 0.88, cutoff, isChorus ? 0.24 : 0.20);
+    }
+
+    // Intro: subtle rhythmic bandpass synth pulses
+    if (isIntro && localStep % 2 === 0) {
+      const pulseNote = chord[track.arpOffsets[(localStep / 2) % track.arpOffsets.length]] + 12;
+      const bpFreq = 600 + (step / 128) * 2200;
+      this._playTrancePulse(midiToFreq(pulseNote), time, stepDur * 0.9, bpFreq);
+    }
+
+    // Main Drive: punchy staccato detuned supersaw chord stabs
+    if (isMainDrive && track.stabPattern[localStep]) {
+      this._playTranceStab(chord, time, stepDur * 1.15);
+    }
+
+    // Tension Build & Climax Chorus: shimmering 16th-note synth arpeggio
+    if (isBuild || isChorus) {
+      const arpNote = chord[track.arpOffsets[localStep % track.arpOffsets.length]] + (isChorus ? 24 : 12);
+      const arpCut = isBuild ? 1200 + ((step - 256) / 64) * 4800 : 4200;
+      this._playTrancePulse(midiToFreq(arpNote), time, stepDur * 0.82, arpCut);
+    }
+
+    // Climax Chorus: soaring detuned supersaw trance lead melody with dotted-8th delay
+    if (isChorus) {
+      for (const [leadStep, midi, durSteps] of track.lead) {
+        if (leadStep === step) {
+          this._playTranceLead(midi, time, stepDur * durSteps * 0.96);
+        }
+      }
+    }
+  }
+
+  _playTranceBass(freq, time, dur, cutoff = 1250, peak = 0.22) {
+    const ctx = this._ctx;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 4.2;
+    f.frequency.setValueAtTime(Math.min(4800, cutoff * 1.65), time);
+    f.frequency.exponentialRampToValueAtTime(Math.max(160, cutoff * 0.52), time + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, time);
+    g.gain.linearRampToValueAtTime(peak, time + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    osc.connect(f);
+    f.connect(g);
+    g.connect(this._bgmGain);
+    osc.onended = () => { try { g.disconnect(); f.disconnect(); } catch {} };
+    osc.start(time);
+    osc.stop(time + dur + 0.02);
+  }
+
+  _playTrancePulse(freq, time, dur, bpFreq = 1600) {
+    const ctx = this._ctx;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = bpFreq;
+    f.Q.value = 3.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, time);
+    g.gain.linearRampToValueAtTime(0.068, time + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    osc.connect(f);
+    f.connect(g);
+    g.connect(this._bgmGain);
+    osc.onended = () => { try { g.disconnect(); f.disconnect(); } catch {} };
+    osc.start(time);
+    osc.stop(time + dur + 0.02);
+  }
+
+  _playTranceStab(chord, time, dur) {
+    const ctx = this._ctx;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 2.6;
+    filter.frequency.setValueAtTime(5200, time);
+    filter.frequency.exponentialRampToValueAtTime(980, time + dur);
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.001, time);
+    out.gain.linearRampToValueAtTime(0.11, time + 0.005);
+    out.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.03);
+    filter.connect(out);
+    out.connect(this._bgmGain);
+    if (this._tranceDelayBus) out.connect(this._tranceDelayBus);
+    let first = true;
+    for (const midi of chord) {
+      for (const det of [-8, 8]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(midiToFreq(midi + 12), time);
+        osc.detune.value = det;
+        osc.connect(filter);
+        if (first) {
+          first = false;
+          osc.onended = () => { try { out.disconnect(); filter.disconnect(); } catch {} };
+        }
+        osc.start(time);
+        osc.stop(time + dur + 0.04);
+      }
+    }
+  }
+
+  _playTranceLead(midi, time, dur) {
+    const ctx = this._ctx;
+    const safeDur = Math.max(0.05, dur);
+    const baseFreq = midiToFreq(midi);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 2.2;
+    filter.frequency.setValueAtTime(2200, time);
+    filter.frequency.linearRampToValueAtTime(8400, time + 0.018);
+    filter.frequency.exponentialRampToValueAtTime(3600, time + safeDur);
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.001, time);
+    out.gain.linearRampToValueAtTime(0.115, time + 0.006);
+    out.gain.linearRampToValueAtTime(0.095, time + safeDur * 0.72);
+    out.gain.exponentialRampToValueAtTime(0.001, time + safeDur + 0.05);
+    filter.connect(out);
+    out.connect(this._bgmGain);
+    if (this._tranceDelayBus) out.connect(this._tranceDelayBus);
+    const detunes = [-14, -5, 5, 14];
+    for (let i = 0; i < detunes.length; i++) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.detune.value = detunes[i];
+      osc.frequency.setValueAtTime(baseFreq, time);
+      osc.connect(filter);
+      if (i === 0) {
+        osc.onended = () => { try { out.disconnect(); filter.disconnect(); } catch {} };
+      }
+      osc.start(time);
+      osc.stop(time + safeDur + 0.06);
     }
   }
 

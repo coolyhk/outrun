@@ -1163,16 +1163,17 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     drawShield(ctx, '#ffffff', '#006e3a');
     drawShield(ectx, '#d8ffe8', '#00381e');
 
-    // Japanese primary destination lettering + crisp English subtitle
+    // Japanese primary destination lettering + crisp English subtitle (clamped inside border)
+    const maxTextW = W - 226 - 50; // 748px safe inside right green border
     const drawText = (c, jpCol, enCol) => {
       c.textAlign = 'left';
       c.textBaseline = 'middle';
       c.fillStyle = jpCol;
-      c.font = '900 74px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
-      c.fillText(jpText, 226, 102);
+      c.font = '900 64px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
+      c.fillText(jpText, 226, 102, maxTextW);
       c.fillStyle = enCol;
-      c.font = '800 40px system-ui, sans-serif';
-      c.fillText(enText, 228, 184);
+      c.font = '800 38px system-ui, sans-serif';
+      c.fillText(enText, 228, 184, maxTextW);
     };
     drawText(ctx, '#ffffff', '#e2ffe8');
     drawText(ectx, '#ffffff', '#c4ffda');

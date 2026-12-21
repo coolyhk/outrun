@@ -1251,6 +1251,71 @@ export function buildStageGroup(THREE, stageData, textures) {
       return;
     }
 
+    // Tokyo Port: solid dark concrete terminal apron (left/inland) + continuous harbor quay deck with -12 seawall drop (right/harbor)
+    if (biome.isPort) {
+      if (side < 0) {
+        const apronGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [-(hw + 82.0), -(hw + 4.45)];
+          },
+          -0.02,
+          () => [0, 1],
+          24.0,
+          () => 0,
+          null,
+          true
+        );
+        const apronMesh = new THREE.Mesh(apronGeo, viaductDeckMat);
+        apronMesh.receiveShadow = true;
+        group.add(apronMesh);
+      } else {
+        // Quay surface from right guardrail shoulder (hw+4.45) out to seawall edge (hw+34.0)
+        const quayGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [hw + 4.45, hw + 34.0];
+          },
+          -0.02,
+          () => [0, 1],
+          24.0,
+          () => 0,
+          null,
+          true
+        );
+        const quayMesh = new THREE.Mesh(quayGeo, viaductDeckMat);
+        quayMesh.receiveShadow = true;
+        group.add(quayMesh);
+
+        // Deep -12.0 vertical concrete seawall skirt dropping into Tokyo Bay water
+        const wallGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [hw + 33.8, hw + 35.0];
+          },
+          -0.02,
+          () => [0, 1],
+          24.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + 34.2 ? -12.0 : 0;
+          },
+          null,
+          true
+        );
+        const wallMesh = new THREE.Mesh(wallGeo, viaductDeckMat);
+        wallMesh.receiveShadow = true;
+        group.add(wallMesh);
+      }
+      return;
+    }
+
     const isCausewaySide = Boolean(biome.isCauseway);
     const isBeachRight = side > 0 && biome.coastal && !biome.isCliff && !isCausewaySide;
     const isCliffRight = side > 0 && biome.isCliff;
@@ -2043,7 +2108,9 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, 0, createTunnelPortal(THREE, textures, 'exit', 28));
       }
     } else if (biome.id === 'tokyo_port') {
-      // Tokyo Port (Stage 3 Night -> Dawn Finale): Red/white container gantry cranes, shipping containers, harbor light masts & bay buoys!
+      // Tokyo Port (Stage 3 Night -> Dawn Finale):
+      // - Right (harbor side): concrete quay deck + red/white gantry cranes facing outward over open bay (yawAdd: 0 -> +X boom) + buoys; NO buildings in water!
+      // - Left (inland side): solid terminal apron + harbor light masts + shipping container stacks + low port warehouses set back inland.
       const containerColors = [0xd4382c, 0x1d68b8, 0x159a8e, 0xe87b22, 0x2e4a7d];
       if (i % 10 === 0) {
         pushProp('portLightMast', nd, -(hw + 8.5), { y: -0.4 });
@@ -2057,31 +2124,34 @@ export function buildStageGroup(THREE, stageData, textures) {
           color: containerColors[Math.floor(rng() * containerColors.length)],
         });
       }
-      if (i % 28 === 10 && ls < propEndS - 120) {
-        pushProp('portGantryCrane', nd, -(hw + 32 + rng() * 10), {
+      // Low port warehouses / terminal buildings strictly on the LEFT (inland) apron behind containers
+      if (i % 24 === 12) {
+        const sx = 1.05 + rng() * 0.65;
+        const sy = 0.28 + rng() * 0.24;
+        const sz = 1.2 + rng() * 0.7;
+        pushProp('tokyoSkyscraper', nd, -(hw + 48 + rng() * 18), {
           y: -0.5,
-          scale: 0.95 + rng() * 0.25,
+          sx,
+          sy,
+          sz,
+          color: 0xbac6d8,
+        });
+      }
+      // Red-and-white container gantry cranes seated squarely on the RIGHT concrete quay,
+      // boom (+X local) extending outward over open harbor water, rear arm (-14*sc) clear of right guardrail (hw+4.25).
+      if (i % 28 === 10 && ls < propEndS - 120) {
+        pushProp('portGantryCrane', nd, hw + 23.0, {
+          y: -0.05,
+          scale: 0.92 + rng() * 0.16,
           yawAdd: 0,
         });
       }
       if (i % 16 === 6) {
         const buoyCol = (i % 32 < 16) ? 0xffb85c : 0x38f0e8;
-        pushProp('buoyLight', nd, hw + 26 + rng() * 28, {
+        pushProp('buoyLight', nd, hw + 44 + rng() * 34, {
           y: stageData.seaLevel - nd.y - 0.1,
           scale: 0.95 + rng() * 0.2,
           color: buoyCol,
-        });
-      }
-      if (i % 26 === 14) {
-        const sx = 0.85 + rng() * 0.8;
-        const sy = 0.75 + rng() * 1.1;
-        const sz = 0.85 + rng() * 0.7;
-        pushProp('tokyoSkyscraper', nd, hw + 115 + rng() * 48, {
-          y: stageData.seaLevel - nd.y - 4.0,
-          sx,
-          sy,
-          sz,
-          color: towerTints[Math.floor(rng() * towerTints.length)],
         });
       }
       if (i === 180 || i === 520) {
