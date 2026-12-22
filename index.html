@@ -290,6 +290,18 @@
                 <span class="gear-seg" data-gear="6">6</span>
               </div>
               <span id="hud-gear" class="hidden">1</span>
+              <div id="ev-power-wrap" class="ev-power-wrap" aria-label="EV Regen and Power Meter">
+                <div class="ev-bar-track">
+                  <div class="ev-half ev-half-left"><div id="ev-regen-fill" class="ev-regen-fill"></div></div>
+                  <span class="ev-center-tick"></span>
+                  <div class="ev-half ev-half-right"><div id="ev-power-fill" class="ev-power-fill"></div></div>
+                </div>
+                <div class="ev-bar-meta">
+                  <span class="ev-tag-regen">REGEN</span>
+                  <span id="ev-state-label" class="ev-state-label">READY</span>
+                  <span class="ev-tag-power">POWER</span>
+                </div>
+              </div>
             </div>
 
             <div class="turbo-meter">
@@ -384,6 +396,10 @@
                 <button type="button" class="course-btn selected" data-course="coastal" aria-pressed="true">COASTAL GP</button>
                 <button type="button" class="course-btn" data-course="wangan" aria-pressed="false">TOKYO WANGAN</button>
               </div>
+            </div>
+            <div class="mode-picker" role="group" aria-label="Game Mode">
+              <button type="button" class="mode-btn selected" data-mode="arcade" aria-pressed="true">ARCADE</button>
+              <button type="button" class="mode-btn" data-mode="freerun" aria-pressed="false">FREE RUN</button>
             </div>
             <span id="title-best" class="best-badge mono">BEST 000000</span>
           </div>
@@ -552,6 +568,6 @@
     </section>
   </main>
 
-  <script type="module" src="src/game3d.js?v=20261222g"></script>
+  <script type="module" src="src/game3d.js?v=20261223b"></script>
 </body>
 </html>

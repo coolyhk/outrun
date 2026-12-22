@@ -2853,3 +2853,213 @@ body.touch-mode .dial-cluster {
     opacity: 0;
   }
 }
+
+/* ==================== FREE RUN MODE PILLS ==================== */
+.mode-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mode-btn {
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 246, 230, 0.24);
+  background: rgba(16, 28, 40, 0.68);
+  color: rgba(255, 246, 230, 0.82);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.mode-btn.selected {
+  background: linear-gradient(135deg, #21c6be, #138a94);
+  color: #061820;
+  border-color: #9bf6ff;
+  box-shadow: 0 4px 12px rgba(33, 198, 190, 0.42);
+}
+
+/* ==================== MODEL 3 EV REGEN / POWER GAUGE ==================== */
+.ev-power-wrap,
+.mob-ev-bar {
+  display: none;
+}
+
+body.ev-mode #gear-bar,
+body.ev-mode #mob-gear-bar {
+  display: none;
+}
+
+body.ev-mode .ev-power-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+body.ev-mode .mob-ev-bar {
+  display: flex;
+  align-items: center;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  border: 1px solid rgba(255, 246, 230, 0.2);
+}
+
+.ev-bar-track {
+  display: flex;
+  align-items: center;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 246, 230, 0.22);
+  overflow: hidden;
+}
+
+.ev-half {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+}
+
+.ev-half-left {
+  justify-content: flex-end;
+}
+
+.ev-half-right {
+  justify-content: flex-start;
+}
+
+.ev-center-tick {
+  width: 2px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.72);
+  flex-shrink: 0;
+}
+
+.ev-regen-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(270deg, #1de982, #6bffb8);
+  box-shadow: 0 0 10px rgba(29, 233, 130, 0.75);
+  transition: width 0.06s linear;
+}
+
+.ev-power-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #dceeff, #4fd8ff);
+  box-shadow: 0 0 10px rgba(79, 216, 255, 0.65);
+  transition: width 0.06s linear;
+}
+
+.ev-power-fill.boost {
+  background: linear-gradient(90deg, #7ef6ff, #ffffff);
+  box-shadow: 0 0 14px rgba(126, 246, 255, 0.95);
+}
+
+.ev-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8.5px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+}
+
+.ev-tag-regen { color: #54f5a4; }
+.ev-tag-power { color: #8be6ff; }
+.ev-state-label { color: rgba(255, 246, 230, 0.72); }
+.ev-state-label.regen { color: #54f5a4; }
+.ev-state-label.power { color: #8be6ff; }
+
+/* ==================== PORTRAIT MOBILE TITLE PAGE FIX (ZERO CLIPPING) ==================== */
+@media (max-width: 640px) and (orientation: portrait) {
+  .title-screen {
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    align-items: flex-start;
+  }
+  .title-hero {
+    max-width: 100%;
+    gap: 6px;
+  }
+  .game-title {
+    font-size: clamp(32px, 10.5vw, 48px);
+  }
+  .title-tagline {
+    font-size: 11px;
+    padding: 3px 10px;
+    max-width: 100%;
+  }
+  .title-dock {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px;
+    gap: 8px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .dock-row-top {
+    justify-content: center;
+    gap: 6px;
+  }
+  .dock-row-top .course-btn,
+  .mode-btn {
+    padding: 5px 10px;
+    font-size: 10.5px;
+  }
+  .best-badge {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+  .dock-row-car,
+  .dock-row-radio {
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .car-buttons,
+  .station-buttons {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    width: 100%;
+    gap: 5px;
+  }
+  .car-btn {
+    padding: 5px 8px;
+    font-size: 9.5px;
+  }
+  .station-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .dock-row-actions {
+    flex-wrap: wrap;
+    gap: 7px;
+    width: 100%;
+  }
+  .dock-play-btn {
+    flex: 1 1 100%;
+    min-width: 0;
+    width: 100%;
+    padding: 11px 16px !important;
+    font-size: 16px !important;
+  }
+  .dock-util-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    padding: 9px 8px !important;
+    font-size: 11px !important;
+  }
+  .controls-strip {
+    display: none;
+  }
+}

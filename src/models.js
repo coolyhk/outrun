@@ -1966,8 +1966,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.28;
     wheelBaseRearZ = 1.24;
-    trackFrontX = 0.86;
-    trackRearX = 0.91;
+    trackFrontX = 0.805;
+    trackRearX = 0.825;
     frontRadius = 0.325;
     rearRadius = 0.345;
     plateSpec = { code: '53-68', top: '横浜 33', y: 0.40, z: 2.165 };
@@ -3654,74 +3654,95 @@ export function getBiomePropTemplates(THREE, textures) {
     tunnelRing: (() => {
       const innerHalfW = 14.0;
       const outerHalfW = 16.4;
-      const wallH = 6.2;
-      const crownY = 12.6;
-      const outerCrownY = 14.8;
-      const depth = 10.8; // overlaps cleanly across 8m-10m spacing on tight curves (zero sky cracks!)
+      const wallH = 6.6;
+      const crownY = 11.4;
+      const outerCrownY = 13.6;
+      const depth = 10.6;
 
-      // Arched shell cross-section extruded along Z
+      // C1 Kasumigaseki urban box-arch tunnel shell cross-section
       const shape = new THREE.Shape();
       shape.moveTo(-outerHalfW, -12.0);
-      shape.lineTo(-outerHalfW, wallH);
-      shape.quadraticCurveTo(-outerHalfW, outerCrownY, 0, outerCrownY);
-      shape.quadraticCurveTo(outerHalfW, outerCrownY, outerHalfW, wallH);
+      shape.lineTo(-outerHalfW, wallH + 2.4);
+      shape.quadraticCurveTo(-outerHalfW, outerCrownY, -7.0, outerCrownY);
+      shape.lineTo(7.0, outerCrownY);
+      shape.quadraticCurveTo(outerHalfW, outerCrownY, outerHalfW, wallH + 2.4);
       shape.lineTo(outerHalfW, -12.0);
       shape.lineTo(innerHalfW, -12.0);
       shape.lineTo(innerHalfW, wallH);
-      shape.quadraticCurveTo(innerHalfW, crownY, 0, crownY);
+      shape.quadraticCurveTo(innerHalfW, crownY, 7.6, crownY);
+      shape.lineTo(-7.6, crownY);
       shape.quadraticCurveTo(-innerHalfW, crownY, -innerHalfW, wallH);
       shape.lineTo(-innerHalfW, -12.0);
       shape.closePath();
 
-      const shellGeo = markShared(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 }));
+      const shellGeo = markShared(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 8 }));
       shellGeo.translate(0, 0, -depth / 2);
 
-      // Tiled inner liner panels along left & right walls with ceramic tile + EXIT texture
-      const lWall = new THREE.PlaneGeometry(depth, 6.2);
-      lWall.rotateY(Math.PI / 2);
-      lWall.translate(-innerHalfW + 0.08, 3.1, 0);
-      const rWall = new THREE.PlaneGeometry(depth, 6.2);
-      rWall.rotateY(-Math.PI / 2);
-      rWall.translate(innerHalfW - 0.08, 3.1, 0);
-      const tileWallGeo = mergeGeometries(THREE, [lWall, rWall]);
-      lWall.dispose(); rWall.dispose();
+      // Transverse structural concrete ceiling ribs & vertical wall pilasters for intense 300km/h speed rhythm!
+      const ribParts = [
+        (() => { const topRib = new THREE.BoxGeometry(20.5, 0.65, 0.72); topRib.translate(0, crownY - 0.30, 0); return topRib; })(),
+        (() => { const pL = new THREE.BoxGeometry(0.55, wallH + 1.2, 0.68); pL.translate(-innerHalfW + 0.25, wallH * 0.5 + 0.4, 0); return pL; })(),
+        (() => { const pR = new THREE.BoxGeometry(0.55, wallH + 1.2, 0.68); pR.translate(innerHalfW - 0.25, wallH * 0.5 + 0.4, 0); return pR; })(),
+        // Raised concrete inspection walkways along both walls
+        (() => { const cL = new THREE.BoxGeometry(1.55, 0.78, depth); cL.translate(-innerHalfW + 0.78, 0.39, 0); return cL; })(),
+        (() => { const cR = new THREE.BoxGeometry(1.55, 0.78, depth); cR.translate(innerHalfW - 0.78, 0.39, 0); return cR; })(),
+        // Continuous steel guardrail along tunnel walkway edge
+        (() => { const gL = new THREE.BoxGeometry(0.18, 0.42, depth); gL.translate(-innerHalfW + 1.48, 0.96, 0); return gL; })(),
+        (() => { const gR = new THREE.BoxGeometry(0.18, 0.42, depth); gR.translate(innerHalfW - 1.48, 0.96, 0); return gR; })(),
+      ];
+      const ribGeo = mergeGeometries(THREE, ribParts);
+      ribParts.forEach((g) => g.dispose());
 
-      // Raised concrete emergency curb walkways along both sides
-      const cL = new THREE.BoxGeometry(1.5, 0.68, depth);
-      cL.translate(-innerHalfW + 0.78, 0.34, 0);
-      const cR = new THREE.BoxGeometry(1.5, 0.68, depth);
-      cR.translate(innerHalfW - 0.78, 0.34, 0);
-      const curbGeo = mergeGeometries(THREE, [cL, cR]);
-      cL.dispose(); cR.dispose();
+      // Clean glossy off-white ceramic tile lower tunnel dado (NO repeating EXIT box spam!)
+      const tileParts = [
+        (() => { const tL = new THREE.BoxGeometry(0.18, 4.6, depth); tL.translate(-innerHalfW + 0.08, 3.1, 0); return tL; })(),
+        (() => { const tR = new THREE.BoxGeometry(0.18, 4.6, depth); tR.translate(innerHalfW - 0.08, 3.1, 0); return tR; })(),
+      ];
+      const tileGeo = mergeGeometries(THREE, tileParts);
+      tileParts.forEach((g) => g.dispose());
 
-      // Overhead twin amber-sodium + cool-white emissive ceiling light strips
-      const stripL = new THREE.BoxGeometry(0.55, 0.18, depth * 0.76);
-      stripL.translate(-4.6, crownY - 0.62, 0);
-      const stripR = new THREE.BoxGeometry(0.55, 0.18, depth * 0.76);
-      stripR.translate(4.6, crownY - 0.62, 0);
-      const amberStripGeo = mergeGeometries(THREE, [stripL, stripR]);
-      stripL.dispose(); stripR.dispose();
+      // Discrete twin angled Kasumigaseki warm-orange sodium ceiling luminaire housings (rhythmic light pools!)
+      const sodiumParts = [
+        (() => { const fL = new THREE.BoxGeometry(0.92, 0.22, 4.4); fL.rotateZ(0.22); fL.translate(-7.8, crownY - 0.92, -2.1); return fL; })(),
+        (() => { const fR = new THREE.BoxGeometry(0.92, 0.22, 4.4); fR.rotateZ(-0.22); fR.translate(7.8, crownY - 0.92, -2.1); return fR; })(),
+        // Bright reflective amber delineator reflector bars along both tunnel curbs
+        (() => { const dL = new THREE.BoxGeometry(0.16, 0.24, 1.4); dL.translate(-innerHalfW + 1.56, 0.98, 0); return dL; })(),
+        (() => { const dR = new THREE.BoxGeometry(0.16, 0.24, 1.4); dR.translate(innerHalfW - 1.56, 0.98, 0); return dR; })(),
+      ];
+      const sodiumGeo = mergeGeometries(THREE, sodiumParts);
+      sodiumParts.forEach((g) => g.dispose());
 
-      const stripC = markShared(new THREE.BoxGeometry(0.45, 0.16, depth * 0.68));
-      stripC.translate(0, crownY - 0.18, 0);
+      // Crisp discrete cool-white center-ceiling LED bar segments
+      const whiteParts = [
+        (() => { const wC = new THREE.BoxGeometry(0.55, 0.16, 3.8); wC.translate(0, crownY - 0.16, 2.2); return wC; })(),
+      ];
+      const whiteGeo = mergeGeometries(THREE, whiteParts);
+      whiteParts.forEach((g) => g.dispose());
+
+      // Subtle additive warm ceiling halo cones under each sodium fixture
+      const h1 = new THREE.PlaneGeometry(5.6, 5.6); h1.translate(-7.8, crownY - 1.0, -2.1);
+      const h2 = new THREE.PlaneGeometry(5.6, 5.6); h2.translate(7.8, crownY - 1.0, -2.1);
+      const haloGeo = mergeGeometries(THREE, [h1, h2]);
+      h1.dispose(); h2.dispose();
 
       return [
-        { geometry: shellGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.92, metalness: 0.08 })) },
+        { geometry: shellGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2c323d, roughness: 0.90, metalness: 0.10 })) },
+        { geometry: ribGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x4b5360, roughness: 0.84, metalness: 0.14 })) },
+        { geometry: tileGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xc9d0d6, roughness: 0.42, metalness: 0.12 })) },
+        { geometry: sodiumGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffa638 })) },
+        { geometry: whiteGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xebf8ff })) },
         {
-          geometry: tileWallGeo,
-          material: markShared(new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            map: textures.tunnelTile || null,
-            emissive: 0xffffff,
-            emissiveMap: textures.tunnelTileEmissive || null,
-            emissiveIntensity: 1.15,
-            roughness: 0.48,
-            metalness: 0.08,
+          geometry: haloGeo,
+          material: markShared(new THREE.MeshBasicMaterial({
+            color: 0xff9228,
+            map: textures.glow,
+            transparent: true,
+            opacity: 0.42,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
           })),
         },
-        { geometry: curbGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x8e959e, roughness: 0.88 })) },
-        { geometry: amberStripGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffb84d })) },
-        { geometry: stripC, material: markShared(new THREE.MeshBasicMaterial({ color: 0xdff6ff })) },
       ];
     })(),
 
@@ -4323,32 +4344,45 @@ export function getBiomePropTemplates(THREE, textures) {
 
     // --- 24. Shibuya Crossing: Neon Commercial Buildings, Glass Towers, Street Trees, Guardrails & Signals ---
     shibuyaNeonBuilding: (() => {
-      // Multi-story commercial block (y = -14..28) with warm golden storefront & projecting vertical neon blades
-      const bodyGeo = markShared(new THREE.BoxGeometry(12.5, 42.0, 12.0));
-      bodyGeo.translate(0, 7.0, 0); // spans y = -14.0 to +28.0
-      const signCyan = new THREE.BoxGeometry(0.65, 11.5, 2.2);
-      signCyan.translate(6.6, 15.5, 2.2);
-      const signMag = new THREE.BoxGeometry(0.65, 9.5, 2.0);
-      signMag.translate(-6.6, 14.0, -2.0);
-      const signAmber = new THREE.BoxGeometry(0.65, 7.8, 1.9);
-      signAmber.translate(6.6, 19.5, -2.8);
-      const roofCap = new THREE.BoxGeometry(10.8, 2.2, 10.2);
-      roofCap.translate(0, 29.1, 0);
-      const bodyMat = markShared(new THREE.MeshStandardMaterial({
+      // Refined Tokyo Shibuya stepped commercial building (-14..+29) with warm ground arcade & crisp vertical LED blades
+      const baseParts = [
+        (() => { const b = new THREE.BoxGeometry(12.2, 34.0, 11.8); b.translate(0, 3.0, 0); return b; })(), // -14..+20
+        (() => { const u = new THREE.BoxGeometry(10.0, 9.5, 9.6); u.translate(-0.6, 24.75, 0); return u; })(), // +20..+29.5
+      ];
+      const bodyGeo = mergeGeometries(THREE, baseParts);
+      baseParts.forEach((g) => g.dispose());
+
+      const trimParts = [
+        (() => { const a = new THREE.BoxGeometry(13.0, 0.8, 12.6); a.translate(0, 4.4, 0); return a; })(),
+        (() => { const c = new THREE.BoxGeometry(10.6, 1.4, 10.2); c.translate(-0.6, 30.0, 0); return c; })(),
+        (() => { const f1 = new THREE.BoxGeometry(0.45, 7.5, 1.4); f1.translate(6.35, 13.0, 2.8); return f1; })(),
+        (() => { const f2 = new THREE.BoxGeometry(0.45, 6.2, 1.3); f2.translate(-6.35, 12.0, -2.5); return f2; })(),
+      ];
+      const trimGeo = mergeGeometries(THREE, trimParts);
+      trimParts.forEach((g) => g.dispose());
+
+      const shopGlow = markShared(new THREE.BoxGeometry(12.5, 3.0, 10.6));
+      shopGlow.translate(0, 2.1, 0);
+      const bladeCyan = markShared(new THREE.BoxGeometry(0.28, 6.8, 1.15));
+      bladeCyan.translate(6.62, 13.0, 2.8);
+      const bladeWarm = markShared(new THREE.BoxGeometry(0.28, 5.4, 1.05));
+      bladeWarm.translate(-6.62, 12.0, -2.5);
+
+      const towerMat = markShared(new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        map: textures.shibuyaStorefront || textures.tokyoSkyscraper || null,
-        emissive: 0xffffff,
-        emissiveMap: textures.shibuyaStorefrontEmissive || textures.tokyoSkyscraperEmissive || null,
-        emissiveIntensity: 1.38,
-        roughness: 0.42,
-        metalness: 0.28,
+        map: textures.tokyoSkyscraper || null,
+        emissive: 0xdbe8ff,
+        emissiveMap: textures.tokyoSkyscraperEmissive || null,
+        emissiveIntensity: 1.05,
+        roughness: 0.34,
+        metalness: 0.48,
       }));
       return [
-        { geometry: bodyGeo, material: bodyMat, useInstanceColor: true },
-        { geometry: roofCap, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1d2233, roughness: 0.78 })) },
-        { geometry: signCyan, material: markShared(new THREE.MeshBasicMaterial({ color: 0x26f2ff })) },
-        { geometry: signMag, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff3ec4 })) },
-        { geometry: signAmber, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffc645 })) },
+        { geometry: bodyGeo, material: towerMat, useInstanceColor: true },
+        { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x202838, roughness: 0.65, metalness: 0.42 })) },
+        { geometry: shopGlow, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffe4ad })) },
+        { geometry: bladeCyan, material: markShared(new THREE.MeshBasicMaterial({ color: 0x4eeeff })) },
+        { geometry: bladeWarm, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff7ad2 })) },
       ];
     })(),
 
@@ -7098,6 +7132,581 @@ export function createOilTankerShip(THREE, textures) {
       g.add(fl);
     }
   }
+  return g;
+}
+
+function makeNeonCanvasSign(THREE, topText, mainText, bgHex, borderHex, textHex) {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 160;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.strokeStyle = borderHex;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 144);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = borderHex;
+  ctx.font = '800 28px "Noto Sans JP", system-ui, sans-serif';
+  ctx.fillText(topText, 256, 44);
+  ctx.fillStyle = textHex;
+  ctx.font = '900 54px "Noto Sans JP", "Arial Black", system-ui, sans-serif';
+  ctx.fillText(mainText, 256, 108, 470);
+  const tex = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Hachiko Memorial Statue Plaza + Illuminated Shibuya Station Glass Canopy (-14 buried plinth).
+ */
+export function createHachikoPlaza(THREE, textures) {
+  const g = new THREE.Group();
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525a66, roughness: 0.85 }));
+  const brickMat = markShared(new THREE.MeshStandardMaterial({ color: 0x8a4838, roughness: 0.86 }));
+  const graniteMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c8490, roughness: 0.58, metalness: 0.14 }));
+  const bronzeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5a4634, roughness: 0.34, metalness: 0.72 }));
+  const shrubMat = markShared(new THREE.MeshStandardMaterial({ color: 0x265836, roughness: 0.86 }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x8cd8ff, emissive: 0x4fb8ff, emissiveIntensity: 0.95, roughness: 0.25, metalness: 0.45,
+  }));
+
+  // Landscaped corner brick plaza (-14 buried base)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(22, 15.0, 22), stoneMat);
+  plinth.position.y = -6.5;
+  g.add(plinth);
+  const planter = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.9, 10.5), brickMat);
+  planter.position.set(-4.0, 1.4, 2.5);
+  g.add(planter);
+  for (const [sx, sz] of [[-7.2, 5.5], [-0.8, 5.5], [-7.2, -0.5], [-0.8, -0.5]]) {
+    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), shrubMat);
+    bush.position.set(sx, 2.4, sz);
+    g.add(bush);
+  }
+
+  // Tiered granite memorial pedestal + sculpted bronze Akita dog silhouette (Hachiko!)
+  const pedBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 4.2), graniteMat);
+  pedBase.position.set(-4.0, 2.35, 2.5);
+  const pedTop = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.6, 3.0), graniteMat);
+  pedTop.position.set(-4.0, 3.65, 2.5);
+  g.add(pedBase, pedTop);
+
+  const dog = new THREE.Group();
+  dog.position.set(-4.0, 4.45, 2.5);
+  dog.rotation.y = -0.65;
+  // Seated torso, upright chest, front legs, Akita head, pointed ears & curled tail
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.78, 1.65, 10), bronzeMat);
+  body.rotation.x = 0.28;
+  body.position.set(0, 0.95, 0.12);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), bronzeMat);
+  chest.position.set(0, 1.48, -0.22);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 10, 8), bronzeMat);
+  head.position.set(0, 2.15, -0.36);
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 8), bronzeMat);
+  snout.rotation.x = -Math.PI / 2;
+  snout.position.set(0, 2.08, -0.78);
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.13, 6, 12, Math.PI * 1.35), bronzeMat);
+  tail.rotation.y = Math.PI / 2;
+  tail.position.set(0, 0.85, 0.82);
+  dog.add(body, chest, head, snout, tail);
+  for (const ex of [-0.26, 0.26]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 6), bronzeMat);
+    ear.position.set(ex, 2.62, -0.34);
+    ear.rotation.z = -ex * 0.4;
+    dog.add(ear);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 1.25, 8), bronzeMat);
+    leg.position.set(ex * 1.1, 0.62, -0.36);
+    dog.add(leg);
+  }
+  g.add(dog);
+
+  // Illuminated Shibuya Station entrance awning behind Hachiko
+  const stationWall = new THREE.Mesh(new THREE.BoxGeometry(10, 12, 16), glassMat);
+  stationWall.position.set(5.5, 7.0, -2.0);
+  const signTex = makeNeonCanvasSign(THREE, 'JR 渋谷駅 · ハチ公口', 'HACHIKO SQUARE', '#0d1a2c', '#4eeeff', '#fff8e6');
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.8, 12.0), new THREE.MeshBasicMaterial({ map: signTex }));
+  sign.position.set(0.35, 11.4, -2.0);
+  g.add(stationWall, sign);
+
+  if (textures?.glow) {
+    const spot = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xffd282, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    spot.position.set(-4.0, 6.2, 2.5);
+    spot.scale.set(12, 12, 1);
+    g.add(spot);
+  }
+  return g;
+}
+
+/**
+ * Iconic Shibuya Center-Gai Neon Gateway Arch + Vertical Japanese Entertainment Signs (-14 buried base).
+ */
+export function createShibuyaCenterGaiArch(THREE, textures) {
+  const g = new THREE.Group();
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262e3e, metalness: 0.65, roughness: 0.36 }));
+  const pinkNeon = markShared(new THREE.MeshBasicMaterial({ color: 0xff40b8 }));
+  const cyanNeon = markShared(new THREE.MeshBasicMaterial({ color: 0x30f0ff }));
+  const warmGlow = markShared(new THREE.MeshBasicMaterial({ color: 0xffe08a }));
+
+  // Flanking illuminated steel gateway towers (-14..+14)
+  for (const sz of [-6.8, 6.8]) {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(1.8, 28.0, 1.8), steelMat);
+    tower.position.set(0, 0, sz);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(2.05, 11.5, 0.45), sz < 0 ? pinkNeon : cyanNeon);
+    strip.position.set(0, 7.2, sz);
+    g.add(tower, strip);
+  }
+
+  // Arched neon overhead sign facing the road (-X)
+  const archTex = makeNeonCanvasSign(THREE, 'SHIBUYA CENTER-GAI', '渋谷センター街', '#1c0c2e', '#ff48c4', '#fff7d6');
+  const archMat = new THREE.MeshBasicMaterial({ map: archTex });
+  const signBox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.2, 14.8), [
+    archMat, archMat, steelMat, steelMat, steelMat, steelMat,
+  ]);
+  signBox.position.set(0, 12.2, 0);
+  g.add(signBox);
+
+  // Flanking neon vertical entertainment shop signs behind the arch
+  const bladeColors = [pinkNeon, cyanNeon, warmGlow];
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const depth = 6.5 + Math.floor(i / 2) * 5.8;
+    const shop = new THREE.Mesh(new THREE.BoxGeometry(4.6, 26.0, 5.0), steelMat);
+    shop.position.set(depth, -1.0, side * 7.8);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.45, 9.2, 1.8), bladeColors[i % 3]);
+    blade.position.set(depth - 1.2, 9.5 + (i % 2) * 2.5, side * 4.8);
+    g.add(shop, blade);
+  }
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xff52c8, transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(-1.0, 12.2, 0);
+    glow.scale.set(22, 14, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * Meiji Jingu Grand Cypress Otorii Gate + Illuminated Sake Barrel Wall (Kazaridaru) + Yoyogi Cedar Forest (-14 buried).
+ */
+export function createMeijiJinguGate(THREE, textures) {
+  const g = new THREE.Group();
+  const cypressMat = markShared(new THREE.MeshStandardMaterial({ color: 0x9c764e, roughness: 0.78 }));
+  const darkBaseMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85 }));
+  const copperMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2c4a3e, roughness: 0.55, metalness: 0.35 }));
+  const goldMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffd55c }));
+  const gravelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x62666c, roughness: 0.94 }));
+  const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.92 }));
+  const foliageMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e4a2e, emissive: 0x102216, emissiveIntensity: 0.35, roughness: 0.84 }));
+
+  // Gravel shrine approach plinth (-14 buried)
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(36, 15.0, 38), gravelMat);
+  pad.position.y = -6.5;
+  g.add(pad);
+
+  // Monumental Meiji Jingu Otorii Gate (rotated to face approaching traffic along -X)
+  const torii = new THREE.Group();
+  torii.position.set(-3.0, 1.0, 0);
+  torii.rotation.y = Math.PI / 2;
+  for (const tx of [-7.2, 7.2]) {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.32, 3.2, 12), darkBaseMat);
+    foot.position.set(tx, 1.6, 0);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.12, 18.5, 12), cypressMat);
+    col.position.set(tx, 10.6, 0);
+    torii.add(foot, col);
+  }
+  const nuki = new THREE.Mesh(new THREE.BoxGeometry(20.4, 1.1, 1.2), cypressMat);
+  nuki.position.set(0, 16.2, 0);
+  const kasagi = new THREE.Mesh(new THREE.BoxGeometry(24.6, 1.5, 1.85), cypressMat);
+  kasagi.position.set(0, 20.1, 0);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(25.2, 0.55, 2.05), copperMat);
+  roofCap.position.set(0, 21.05, 0);
+  // Central strut + golden imperial chrysanthemum crest
+  const strut = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.4, 1.0), cypressMat);
+  strut.position.set(0, 18.1, 0);
+  const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.35, 14), goldMat);
+  crest.rotation.x = Math.PI / 2;
+  crest.position.set(0, 18.1, 0);
+  torii.add(nuki, kasagi, roofCap, strut, crest);
+  g.add(torii);
+
+  // Famous illuminated Kazaridaru Sake Barrel Wall beside the forest path
+  const barrelCv = document.createElement('canvas');
+  barrelCv.width = 512;
+  barrelCv.height = 192;
+  const bctx = barrelCv.getContext('2d');
+  bctx.fillStyle = '#241a14';
+  bctx.fillRect(0, 0, 512, 192);
+  const bCols = ['#f4efe2', '#d9382c', '#1e58a8', '#f2b830', '#2b8250'];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 8; c++) {
+      bctx.fillStyle = bCols[(r * 3 + c) % bCols.length];
+      bctx.fillRect(10 + c * 62, 12 + r * 58, 52, 48);
+      bctx.strokeStyle = '#3a2b1c';
+      bctx.lineWidth = 4;
+      bctx.strokeRect(10 + c * 62, 12 + r * 58, 52, 48);
+    }
+  }
+  const barrelTex = new THREE.CanvasTexture(barrelCv);
+  if (THREE.SRGBColorSpace) barrelTex.colorSpace = THREE.SRGBColorSpace;
+  const barrelMat = new THREE.MeshStandardMaterial({
+    map: barrelTex, emissive: 0xffd59c, emissiveMap: barrelTex, emissiveIntensity: 0.52, roughness: 0.65,
+  });
+  const barrelWall = new THREE.Mesh(new THREE.BoxGeometry(2.0, 5.2, 14.5), barrelMat);
+  barrelWall.position.set(3.5, 3.6, -12.0);
+  const barrelRoof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6, 15.6), copperMat);
+  barrelRoof.position.set(3.5, 6.4, -12.0);
+  g.add(barrelWall, barrelRoof);
+
+  // Deep Meiji Jingu / Yoyogi cedar forest backdrop framing the torii
+  const treeCoords = [[-2, -16], [10, -14], [12, -4], [11, 6], [10, 15], [-2, 16], [4, 14]];
+  for (let i = 0; i < treeCoords.length; i++) {
+    const [tx, tz] = treeCoords[i];
+    const h = 15 + (i % 3) * 4;
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.65, h * 0.55, 7), trunkMat);
+    tr.position.set(tx, h * 0.27, tz);
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(4.8, h * 0.62, 8), foliageMat);
+    c1.position.set(tx, h * 0.62, tz);
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(3.5, h * 0.5, 8), foliageMat);
+    c2.position.set(tx, h * 0.88, tz);
+    g.add(tr, c1, c2);
+  }
+
+  if (textures?.glow) {
+    const flood = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xffc668, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    flood.position.set(-4.0, 12.0, 0);
+    flood.scale.set(30, 26, 1);
+    g.add(flood);
+  }
+  return g;
+}
+
+/**
+ * 成田市櫻山公園 (Narita Sakurayama Park): Famous plane-spotting hillside covered in illuminated
+ * night cherry-blossom (Yozakura) sakura trees + timber viewing pavilion overlooking the runway!
+ */
+export function createNaritaSakurayamaPark(THREE, textures) {
+  const g = new THREE.Group();
+  const hillMat = markShared(new THREE.MeshStandardMaterial({ color: 0x26422c, roughness: 0.90 }));
+  const deckMat = markShared(new THREE.MeshStandardMaterial({ color: 0x6b4c32, roughness: 0.85 }));
+  const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x422d22, roughness: 0.90 }));
+  const sakuraMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffb8d4, emissive: 0xff7eb6, emissiveIntensity: 0.68, roughness: 0.72,
+  }));
+  const sakuraPaleMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffe0ec, emissive: 0xffa6cb, emissiveIntensity: 0.62, roughness: 0.72,
+  }));
+  const lanternMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe4a0 }));
+
+  // Sculpted grassy park mound (-14 buried base)
+  const hill = new THREE.Mesh(new THREE.CylinderGeometry(20, 29, 21.0, 12), hillMat);
+  hill.scale.set(1.0, 1.0, 1.55);
+  hill.position.y = -3.5; // -14..+7
+  g.add(hill);
+
+  // Timber plane-spotting observation deck & gazebo perched atop Sakurayama Hill
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.7, 14.0), deckMat);
+  deck.position.set(-4.0, 7.2, 0);
+  g.add(deck);
+  for (const [px, pz] of [[-8.2, -5.2], [-8.2, 5.2], [0.2, -5.2], [0.2, 5.2]]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 4.4, 7), deckMat);
+    col.position.set(px, 9.6, pz);
+    g.add(col);
+  }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(8.8, 3.2, 4), markShared(new THREE.MeshStandardMaterial({ color: 0x2d3846, roughness: 0.7 })));
+  roof.rotation.y = Math.PI / 4;
+  roof.position.set(-4.0, 13.2, 0);
+  g.add(roof);
+  const parkSign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.35, 1.9, 7.8),
+    new THREE.MeshBasicMaterial({ map: makeNeonCanvasSign(THREE, 'NARITA SAKURAYAMA', '成田市櫻山公園', '#2a1224', '#ff9ecc', '#fff4f8') })
+  );
+  parkSign.position.set(-9.4, 9.2, 0);
+  g.add(parkSign);
+
+  // 12 lush illuminated Yozakura pink-white cherry-blossom trees across the hillside
+  const spots = [
+    [-14, -22, 4.2], [-10, -12, 6.2], [6, -18, 6.8], [12, -8, 6.5],
+    [10, 4, 6.8], [12, 16, 6.2], [-12, 14, 6.0], [-15, 24, 4.0],
+    [0, -26, 5.2], [2, 22, 5.6], [-4, -17, 6.8], [-2, 15, 6.8],
+  ];
+  for (let i = 0; i < spots.length; i++) {
+    const [sx, sz, baseY] = spots[i];
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 5.4, 6), trunkMat);
+    tr.position.set(sx, baseY + 2.4, sz);
+    const mat = i % 2 === 0 ? sakuraMat : sakuraPaleMat;
+    const b1 = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4, 0), mat);
+    b1.scale.set(1.2, 0.78, 1.15);
+    b1.position.set(sx, baseY + 5.6, sz);
+    const b2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3, 0), sakuraPaleMat);
+    b2.position.set(sx + 1.4, baseY + 6.8, sz - 0.8);
+    g.add(tr, b1, b2);
+  }
+  for (const lz of [-6, 0, 6]) {
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), lanternMat);
+    l.position.set(-8.6, 11.2, lz);
+    g.add(l);
+  }
+
+  if (textures?.glow) {
+    const yozakuraGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xff8ec4, transparent: true, opacity: 0.44, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    yozakuraGlow.position.set(0, 12.0, 0);
+    yozakuraGlow.scale.set(52, 32, 1);
+    g.add(yozakuraGlow);
+  }
+  return g;
+}
+
+/**
+ * 成田山表參道 (Naritasan Omotesando): Historic Edo-style timber Machiya shopping street
+ * with pitched dark-slate tiled eaves, glowing shoji storefronts, hanging lanterns & wooden signage!
+ */
+export function createNaritaOmotesandoStreet(THREE, textures) {
+  const g = new THREE.Group();
+  const timberMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.86 }));
+  const plasterMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dfd2, roughness: 0.82 }));
+  const tileMat = markShared(new THREE.MeshStandardMaterial({ color: 0x242c38, roughness: 0.62, metalness: 0.25 }));
+  const shojiMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe09c }));
+  const lanternRed = markShared(new THREE.MeshBasicMaterial({ color: 0xff4632 }));
+  const lanternWhite = markShared(new THREE.MeshBasicMaterial({ color: 0xfff2cc }));
+
+  // Cobblestone base plinth (-14..+0.4)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(18, 14.4, 68), markShared(new THREE.MeshStandardMaterial({ color: 0x3c4048, roughness: 0.92 })));
+  plinth.position.y = -6.8;
+  g.add(plinth);
+
+  // 5 varied two-story Edo Machiya townhouses along local Z (-26..+26), facing -X toward the road
+  for (let i = 0; i < 5; i++) {
+    const mz = -24 + i * 12;
+    const h = i % 2 === 0 ? 9.2 : 8.2;
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(11.0, 4.4, 11.2), timberMat);
+    lower.position.set(1.5, 2.2, mz);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(10.6, h - 4.4, 11.0), i % 3 === 0 ? plasterMat : timberMat);
+    upper.position.set(1.7, 4.4 + (h - 4.4) * 0.5, mz);
+    // Projecting tiled lower eave & pitched upper roof
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.65, 11.6), tileMat);
+    eave.rotation.z = 0.20;
+    eave.position.set(0.4, 4.5, mz);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.72, 3.0, 4), tileMat);
+    roof.rotation.y = Math.PI / 4;
+    roof.scale.set(13.6, 1.0, 12.2);
+    roof.position.set(1.4, h + 1.2, mz);
+    // Warm glowing latticed shoji shopfront + upper floor windows
+    const shopWin = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.6, 8.6), shojiMat);
+    shopWin.position.set(-4.08, 2.0, mz);
+    const upWin = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.6, 6.4), shojiMat);
+    upWin.position.set(-3.68, 6.4, mz);
+    g.add(lower, upper, eave, roof, shopWin, upWin);
+
+    // Hanging red & white paper chochin lanterns under the storefront eaves
+    for (const off of [-3.4, 0, 3.4]) {
+      const lant = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), (i + Math.abs(off)) % 2 === 0 ? lanternRed : lanternWhite);
+      lant.scale.set(0.85, 1.35, 0.85);
+      lant.position.set(-5.2, 3.4, mz + off);
+      g.add(lant);
+    }
+  }
+
+  // Prominent Omotesando entrance wooden plaque facing traffic
+  const sign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 2.6, 10.4),
+    new THREE.MeshBasicMaterial({ map: makeNeonCanvasSign(THREE, 'NARITASAN OMOTESANDO', '成田山表參道', '#2e1c12', '#ffd274', '#fff6e0') })
+  );
+  sign.position.set(-5.8, 7.6, -24);
+  g.add(sign);
+
+  if (textures?.glow) {
+    for (const gz of [-18, 0, 18]) {
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: textures.glow, color: 0xffa848, transparent: true, opacity: 0.44, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      gl.position.set(-5.6, 4.5, gz);
+      gl.scale.set(18, 14, 1);
+      g.add(gl);
+    }
+  }
+  return g;
+}
+
+/**
+ * 成田山新勝寺 (Naritasan Shinshoji Temple): Grand vermilion Niomon Gate w/ giant lantern,
+ * iconic illuminated Three-Story Pagoda (三重塔) & sweeping Dai-Hondo Main Hall (-14 buried plinth).
+ */
+export function createNaritasanShinshoji(THREE, textures) {
+  const g = new THREE.Group();
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0x454b58, roughness: 0.90 }));
+  const vermilionMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xd4281c, emissive: 0x6c1408, emissiveIntensity: 0.62, roughness: 0.44,
+  }));
+  const woodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b261a, roughness: 0.82 }));
+  const roofMat = markShared(new THREE.MeshStandardMaterial({ color: 0x232c3a, roughness: 0.56, metalness: 0.30 }));
+  const goldMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffd564 }));
+  const giantLanternMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff3b24 }));
+  const warmGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe29c }));
+
+  const addTierRoof = (parent, w, d, h, y) => {
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(w, 0.85, d), roofMat);
+    eave.position.y = y;
+    const hip = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.72, h, 4), roofMat);
+    hip.rotation.y = Math.PI / 4;
+    hip.scale.set(w * 0.96, 1.0, d * 0.96);
+    hip.position.y = y + h * 0.5;
+    parent.add(eave, hip);
+  };
+
+  // Stone temple precinct terrace (-14..+1.5)
+  const terrace = new THREE.Mesh(new THREE.BoxGeometry(54, 15.5, 62), stoneMat);
+  terrace.position.y = -6.25;
+  g.add(terrace);
+
+  // 1. Vermilion Niomon Gate (foreground facing -X toward road) + Giant Red Chochin Lantern
+  const gate = new THREE.Group();
+  gate.position.set(-14.0, 1.5, 10.0);
+  gate.rotation.y = Math.PI / 2;
+  for (const px of [-8.0, -3.5, 3.5, 8.0]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 8.0, 8), vermilionMat);
+    col.position.set(px, 4.0, 0);
+    gate.add(col);
+  }
+  const gateUpper = new THREE.Mesh(new THREE.BoxGeometry(18.5, 4.8, 8.8), vermilionMat);
+  gateUpper.position.y = 10.2;
+  gate.add(gateUpper);
+  addTierRoof(gate, 23.0, 13.0, 5.2, 12.6);
+  const giantLantern = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 10), giantLanternMat);
+  giantLantern.scale.set(0.95, 1.45, 0.95);
+  giantLantern.position.set(0, 5.8, 0);
+  gate.add(giantLantern);
+  g.add(gate);
+
+  // 2. Iconic Illuminated Three-Story Pagoda (三重塔, rising ~34u high!)
+  const pagoda = new THREE.Group();
+  pagoda.position.set(-10.0, 1.5, -16.0);
+  const tiers = [
+    { y: 0, bodyW: 9.2, bodyH: 6.4, roofW: 14.5, roofH: 3.4 },
+    { y: 8.6, bodyW: 7.4, bodyH: 5.6, roofW: 12.2, roofH: 3.0 },
+    { y: 16.0, bodyW: 5.8, bodyH: 5.2, roofW: 10.2, roofH: 3.2 },
+  ];
+  for (const t of tiers) {
+    const core = new THREE.Mesh(new THREE.BoxGeometry(t.bodyW, t.bodyH, t.bodyW), vermilionMat);
+    core.position.y = t.y + t.bodyH * 0.5;
+    const accent = new THREE.Mesh(new THREE.BoxGeometry(t.bodyW + 0.3, 1.1, t.bodyW + 0.3), goldMat);
+    accent.position.y = t.y + t.bodyH - 0.6;
+    pagoda.add(core, accent);
+    addTierRoof(pagoda, t.roofW, t.roofW, t.roofH, t.y + t.bodyH);
+  }
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 8.8, 8), goldMat);
+  spire.position.y = 28.4;
+  pagoda.add(spire);
+  g.add(pagoda);
+
+  // 3. Grand Dai-Hondo Main Hall set behind gate & pagoda
+  const hall = new THREE.Group();
+  hall.position.set(12.0, 1.5, 0);
+  const hallBody = new THREE.Mesh(new THREE.BoxGeometry(22.0, 12.0, 38.0), woodMat);
+  hallBody.position.y = 6.0;
+  const altarGlow = new THREE.Mesh(new THREE.BoxGeometry(22.5, 5.5, 24.0), warmGlowMat);
+  altarGlow.position.y = 5.4;
+  hall.add(hallBody, altarGlow);
+  addTierRoof(hall, 30.0, 48.0, 11.5, 12.0);
+  g.add(hall);
+
+  const plaque = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 2.8, 12.2),
+    new THREE.MeshBasicMaterial({ map: makeNeonCanvasSign(THREE, 'NARITASAN SHINSHOJI', '成田山新勝寺', '#2c0d0a', '#ffd564', '#fff5dc') })
+  );
+  plaque.position.set(-21.0, 9.8, 10.0);
+  g.add(plaque);
+
+  if (textures?.glow) {
+    const flood = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xff9e42, transparent: true, opacity: 0.54, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    flood.position.set(-10.0, 16.0, -4.0);
+    flood.scale.set(56, 44, 1);
+    g.add(flood);
+  }
+  return g;
+}
+
+/**
+ * Kasumigaseki C1 Tunnel Suspended Twin Jet Ventilation Fans + Hanging Overhead Directional/Warning Sign + SOS Bay.
+ */
+export function createKasumigasekiTunnelModule(THREE, textures, mode = 'fan', signTitle = '霞が関 · 三宅坂 JCT', signSub = 'KASUMIGASEKI · CURVE AHEAD') {
+  const g = new THREE.Group();
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x353e4c, metalness: 0.72, roughness: 0.36 }));
+  const fanHousingMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4b5666, metalness: 0.65, roughness: 0.40 }));
+  const sosRedMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff342c }));
+  const exitGreenMat = markShared(new THREE.MeshBasicMaterial({ color: 0x26f592 }));
+
+  if (mode === 'fan') {
+    // Twin cylindrical tunnel ventilation jet fans suspended beneath ceiling crown
+    for (const fx of [-4.2, 4.2]) {
+      const mount = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.4, 0.6), steelMat);
+      mount.position.set(fx, 10.6, 0);
+      const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 3.8, 12), fanHousingMat);
+      duct.rotation.x = Math.PI / 2;
+      duct.position.set(fx, 9.45, 0);
+      const intake = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.08, 6, 14), steelMat);
+      intake.position.set(fx, 9.45, 1.9);
+      g.add(mount, duct, intake);
+    }
+  } else {
+    // Illuminated hanging C1 green expressway directional sign OR amber curve-warning matrix board
+    const isWarn = mode === 'warn';
+    const tex = makeNeonCanvasSign(
+      THREE,
+      signSub,
+      signTitle,
+      isWarn ? '#1c1206' : '#0a4f2c',
+      isWarn ? '#ffae24' : '#eaf5ef',
+      isWarn ? '#ffd254' : '#ffffff'
+    );
+    const mat = new THREE.MeshBasicMaterial({ map: tex });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(10.8, 2.6, 0.35), [
+      steelMat, steelMat, steelMat, steelMat, mat, mat,
+    ]);
+    board.position.set(0, 9.2, 0);
+    for (const sx of [-4.2, 4.2]) {
+      const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.24), steelMat);
+      hanger.position.set(sx, 10.7, 0);
+      g.add(hanger);
+    }
+    g.add(board);
+  }
+
+  // Sparse wall-mounted bright red SOS Emergency Telephone box (left) & glowing green EXIT alcove (right)
+  const sosBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.8, 1.2), sosRedMat);
+  sosBox.position.set(-13.7, 2.2, 0);
+  const exitBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.4, 2.6), exitGreenMat);
+  exitBox.position.set(13.7, 2.4, 0);
+  g.add(sosBox, exitBox);
+  void textures;
+  return g;
+}
+
+/**
+ * C1 Kasumigaseki Sunken Open-Sky Trench Cross-Beam (bridges left/right retaining walls overhead while revealing Tokyo skyscrapers above!).
+ */
+export function createKasumigasekiTrenchStrut(THREE) {
+  const g = new THREE.Group();
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525b68, roughness: 0.86, metalness: 0.14 }));
+  const wallL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 26.0, 22.0), concMat);
+  wallL.position.set(-14.6, 1.0, 0);
+  const wallR = new THREE.Mesh(new THREE.BoxGeometry(2.2, 26.0, 22.0), concMat);
+  wallR.position.set(14.6, 1.0, 0);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(30.4, 1.45, 2.4), concMat);
+  beam.position.set(0, 12.2, 0);
+  g.add(wallL, wallR, beam);
   return g;
 }
 

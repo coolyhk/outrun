@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261222f';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261223b';
 import {
   BIOMES,
   STAGE_LEN,
@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261222d';
+} from './track3d.js?v=20261223b';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -33,6 +33,7 @@ const STORAGE_BGM_VOL_KEY = 'sunset_drive_86_bgm_vol';
 const STORAGE_SFX_VOL_KEY = 'sunset_drive_86_sfx_vol';
 const STORAGE_COURSE_KEY = 'sunset_drive_86_course';
 const STORAGE_CAR_KEY = 'sunset_drive_86_car';
+const STORAGE_MODE_KEY = 'sunset_drive_86_mode';
 
 const PLAYER_CARS = {
   f40: { id: 'f40', label: 'F40', spec: 'V8 TWIN-TURBO · BALANCED' },
@@ -1073,6 +1074,13 @@ class Outrun3DGame {
     this.player = createHeroCar(THREE, this.textures, this.carId);
     this.enhanceVehicleReflections(this.player.group);
     this.scene.add(this.player.group);
+    const savedMode = (localStorage.getItem(STORAGE_MODE_KEY) || 'arcade').toLowerCase();
+    this.gameMode = savedMode === 'freerun' ? 'freerun' : 'arcade';
+    this.freeRunLap = 1;
+    this.prevSpeedMs = 0;
+    this.evPowerSmooth = 0;
+    this.syncModeUi();
+    this.syncEvHudMode();
 
     // Zero-allocation pooled VFX: smoke/sparks, age-fading skid marks, slipstream wind ribbons, speed lines & pass flash
     this.initParticlePool();
@@ -1563,6 +1571,7 @@ class Outrun3DGame {
       btnSettingsTitle: id('btn-settings-title'),
       titleSettingsDrawer: id('title-settings-drawer'),
       courseBtns: Array.from(document.querySelectorAll('.course-btn')),
+      modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
       carBtns: Array.from(document.querySelectorAll('.car-btn')),
       carSpecLine: id('car-spec-line'),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
@@ -2328,6 +2337,40 @@ class Outrun3DGame {
     }
   }
 
+  syncModeUi() {
+    if (this.ui?.modeBtns) {
+      for (const btn of this.ui.modeBtns) {
+        const active = btn.dataset.mode === this.gameMode;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+  }
+
+  setGameMode(modeId) {
+    const key = String(modeId || '').toLowerCase() === 'freerun' ? 'freerun' : 'arcade';
+    if (this.gameMode === key) return;
+    this.audio.unlock();
+    this.gameMode = key;
+    try {
+      localStorage.setItem(STORAGE_MODE_KEY, key);
+    } catch {
+      // Ignore storage quota errors
+    }
+    this.syncModeUi();
+    this.audio.playSfx('ui_click');
+  }
+
+  syncEvHudMode() {
+    const isEV = Boolean(this.player?.isEV);
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('ev-mode', isEV);
+    }
+    if (this.ui?.hudGearLabel) {
+      this.ui.hudGearLabel.textContent = isEV ? 'REGEN / POWER' : 'GEAR';
+    }
+  }
+
   setCourse(courseId) {
     const key = String(courseId || '').toLowerCase();
     if (!COURSES[key] || this.courseId === key) return;
@@ -2739,6 +2782,11 @@ class Outrun3DGame {
     if (this.ui.btnSteerTitle) this.ui.btnSteerTitle.addEventListener('click', () => this.toggleSteerMode());
     if (this.ui.btnSteerPause) this.ui.btnSteerPause.addEventListener('click', () => this.toggleSteerMode());
     if (this.ui.btnSettingsTitle) this.ui.btnSettingsTitle.addEventListener('click', () => this.toggleTitleSettings());
+    if (this.ui.modeBtns) {
+      for (const btn of this.ui.modeBtns) {
+        btn.addEventListener('click', () => this.setGameMode(btn.dataset.mode));
+      }
+    }
     if (this.ui.courseBtns) {
       for (const btn of this.ui.courseBtns) {
         btn.addEventListener('click', () => this.setCourse(btn.dataset.course));
@@ -3312,7 +3360,7 @@ class Outrun3DGame {
     } else {
       // Active Racing!
       this.elapsedTime += dt;
-      if (!this.isPreviewOnly) {
+      if (!this.isPreviewOnly && this.gameMode !== 'freerun') {
         this.timeLeft = Math.max(0, this.timeLeft - dt);
         const ws = Math.ceil(this.timeLeft);
         if (ws <= 10 && ws >= 1 && ws < this.lastLowSec) {
@@ -3560,7 +3608,28 @@ class Outrun3DGame {
 
       // Finish line detection on final stage
       if (!this.isPreviewOnly && activeStage.isFinal && this.physics.s - activeStage.startGlobalS >= FINISH_LOCAL_S) {
-        this.finishRace(true);
+        if (this.gameMode === 'freerun') {
+          this.freeRunLap += 1;
+          const keepSpeed = this.physics.speed;
+          const keepDist = this.physics.distance;
+          const keepScore = this.physics.score;
+          const keepTop = this.physics.topSpeedKmh;
+          const keepNear = this.physics.nearMissCount;
+          const keepD = clamp(this.physics.d, -6.5, 6.5);
+          this.initCourse(this.initialBiome);
+          this.applyBiomeImmediate(BIOMES[this.initialBiome]);
+          this.physics.reset(24, keepD);
+          this.physics.speed = Math.max(48, keepSpeed);
+          this.physics.distance = keepDist;
+          this.physics.score = keepScore;
+          this.physics.topSpeedKmh = keepTop;
+          this.physics.nearMissCount = keepNear;
+          this.camInitialized = false;
+          this.audio.playSfx('checkpoint');
+          this.showCallout(`FREE RUN · LOOP ${this.freeRunLap}`, 'good', 1.8);
+        } else {
+          this.finishRace(true);
+        }
       }
 
       this.audio.updateEngine({
@@ -4214,6 +4283,25 @@ class Outrun3DGame {
         : this.physics.gear;
     const gearStr = String(displayGear);
     const rpmFrac = clamp(this.physics.rpm, 0, 1);
+    const isEV = Boolean(this.player?.isEV);
+    const speedDelta = this.physics.speed - (this.prevSpeedMs ?? this.physics.speed);
+    this.prevSpeedMs = this.physics.speed;
+    const throttleOn = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
+    const brakingOn = Boolean(this.keys.down && this.physics.speed > 2);
+    let targetEv = 0;
+    if (isEV) {
+      if (this.physics.boostTimer > 0) {
+        targetEv = 1.0;
+      } else if (brakingOn) {
+        targetEv = -clamp(0.45 + (this.physics.speed / TOP_SPEED) * 0.55, 0.25, 1.0);
+      } else if (speedDelta < -0.04 && !throttleOn && this.physics.speed > 3) {
+        targetEv = -clamp(Math.abs(speedDelta) * 2.2 + 0.16, 0.14, 0.85);
+      } else if (throttleOn) {
+        targetEv = clamp(0.28 + (this.physics.speed / TOP_SPEED) * 0.62 + Math.max(0, speedDelta) * 1.4, 0.22, 0.96);
+      }
+    }
+    this.evPowerSmooth = lerp(this.evPowerSmooth ?? 0, targetEv, 0.18);
+    const dialFrac = isEV ? clamp(this.physics.speed / BOOST_SPEED, 0, 1) : rpmFrac;
     const boostFrac = clamp(this.physics.boostCharge / 100, 0, 1);
     const boostReady = this.physics.driftBoostReady || this.physics.boostTimer > 0;
 
@@ -4242,8 +4330,9 @@ class Outrun3DGame {
       this.ui.hudStatusBadge.className = 'status-badge hidden';
     }
 
-    this.ui.hudTime.textContent = this.timeLeft.toFixed(1);
-    this.ui.timerPlate.classList.toggle('low-time', this.timeLeft <= 10 && this.mode === 'playing');
+    const isFreeRun = this.gameMode === 'freerun';
+    this.ui.hudTime.textContent = isFreeRun ? 'FREE' : this.timeLeft.toFixed(1);
+    this.ui.timerPlate.classList.toggle('low-time', !isFreeRun && this.timeLeft <= 10 && this.mode === 'playing');
     this.ui.hudStageLabel.textContent = `STG ${active.stageIndex + 1} · ${active.biome.name.toUpperCase()}`;
     this.ui.hudDistLabel.textContent = `${(this.physics.distance / 1000).toFixed(2)} KM`;
 

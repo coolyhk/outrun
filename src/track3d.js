@@ -38,6 +38,14 @@ import {
   createRedBrickWarehouse,
   createYokohamaFerrisWheel,
   createOilTankerShip,
+  createHachikoPlaza,
+  createShibuyaCenterGaiArch,
+  createMeijiJinguGate,
+  createNaritaSakurayamaPark,
+  createNaritaOmotesandoStreet,
+  createNaritasanShinshoji,
+  createKasumigasekiTunnelModule,
+  createKasumigasekiTrenchStrut,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
@@ -1234,6 +1242,175 @@ function mountYokohamaToKawasakiLandmarks(THREE, group, textures, sampleLocal, s
       place(tanker, stageLen * frac, 66, waterY(pOT), 0);
     }
   }
+}
+
+function mountShibuyaOverhaul(THREE, group, textures, sampleLocal, stageLen, tpl) {
+  const place = (obj, s, latOffset, yOff = 0, yawAdd = 0) => {
+    const p = sampleLocal(s);
+    if (!p) return;
+    const yaw = p.yaw ?? 0;
+    const rx = p.rx ?? Math.cos(yaw);
+    const rz = p.rz ?? Math.sin(yaw);
+    obj.position.set(p.x + rx * latOffset, p.y + yOff, p.z + rz * latOffset);
+    obj.rotation.y = -yaw + yawAdd;
+    group.add(obj);
+  };
+
+  // 1. Hachiko Memorial Statue Plaza & JR Shibuya Station Awning (~16%, right roadside facing road)
+  place(createHachikoPlaza(THREE, textures), stageLen * 0.16, 28, -0.4, 0);
+
+  // 2. Shibuya Center-Gai Neon Gateway Arch (~25%, left roadside flipped to face road)
+  place(createShibuyaCenterGaiArch(THREE, textures), stageLen * 0.25, -26, -0.4, Math.PI);
+
+  // 3. Meiji Jingu Grand Cypress Otorii Gate & Sake Barrel Wall (~78%, right roadside facing road)
+  place(createMeijiJinguGate(THREE, textures), stageLen * 0.78, 36, -0.4, 0);
+
+  // 4. Lush Yoyogi Park Multi-Row Forest Flanking Both Sides (~64%..96%)
+  const treeLayers = tpl?.shibaParkTree || tpl?.shibuyaStreetTree;
+  if (treeLayers) {
+    const trees = [];
+    let idx = 0;
+    for (let s = stageLen * 0.64; s <= stageLen * 0.96; s += 24) {
+      const p = sampleLocal(s);
+      if (!p) continue;
+      const yaw = p.yaw ?? 0;
+      const rx = p.rx ?? Math.cos(yaw);
+      const rz = p.rz ?? Math.sin(yaw);
+      const inMeijiClearing = s >= stageLen * 0.73 && s <= stageLen * 0.83;
+
+      for (const side of [-1, 1]) {
+        if (side > 0 && inMeijiClearing) continue; // Keep Meiji Jingu Otorii approach unobstructed
+        for (const row of [0, 1]) {
+          const lat = side * (22 + row * 12 + ((idx * 7) % 5));
+          const sc = 1.25 + ((idx * 13) % 6) * 0.11;
+          trees.push({
+            x: p.x + rx * lat,
+            y: p.y - 0.5,
+            z: p.z + rz * lat,
+            ry: ((idx * 1.7) % (Math.PI * 2)),
+            sx: sc,
+            sy: sc * 1.08,
+            sz: sc,
+            color: idx % 2 === 0 ? 0x2d5e3a : 0x3b6e42,
+          });
+          idx++;
+        }
+      }
+    }
+    if (trees.length > 0) {
+      group.add(buildInstancedPropLayers(THREE, treeLayers, trees));
+    }
+  }
+}
+
+function mountNaritaAirportLandmarks(THREE, group, textures, sampleLocal, stageLen) {
+  const place = (obj, s, latOffset, yOff = 0, yawAdd = 0) => {
+    const p = sampleLocal(s);
+    if (!p) return;
+    const yaw = p.yaw ?? 0;
+    const rx = p.rx ?? Math.cos(yaw);
+    const rz = p.rz ?? Math.sin(yaw);
+    obj.position.set(p.x + rx * latOffset, p.y + yOff, p.z + rz * latOffset);
+    obj.rotation.y = -yaw + yawAdd;
+    group.add(obj);
+  };
+
+  // 1. 成田市櫻山公園 (Narita Sakurayama Park — illuminated night sakura plane-spotting hill, ~48% right)
+  place(createNaritaSakurayamaPark(THREE, textures), stageLen * 0.48, 42, -0.6, 0);
+
+  // 2. 成田山表參道 (Naritasan Omotesando — lantern-lit Edo Machiya shopping street framing both sides, ~66% & ~71%)
+  place(createNaritaOmotesandoStreet(THREE, textures), stageLen * 0.66, 30, -0.4, 0);
+  place(createNaritaOmotesandoStreet(THREE, textures), stageLen * 0.71, -30, -0.4, Math.PI);
+
+  // 3. 成田山新勝寺 (Naritasan Shinshoji Temple — Niomon Gate, Three-Story Pagoda & Dai-Hondo, ~85% right)
+  place(createNaritasanShinshoji(THREE, textures), stageLen * 0.85, 46, -0.6, 0);
+}
+
+function mountKasumigasekiTunnelDetails(THREE, group, textures, sampleLocal, stageLen, tpl) {
+  const trenchStart = stageLen * 0.44;
+  const trenchEnd = stageLen * 0.56;
+
+  // 1. Mid-Stage C1 Kasumigaseki Sunken Open-Sky Trench Portals (Exit Bore 1 -> Trench -> Enter Bore 2)
+  const pExit = sampleLocal(trenchStart);
+  if (pExit) {
+    const exitPortal = createTunnelPortal(THREE, textures, 'exit', 28);
+    exitPortal.position.set(pExit.x, pExit.y, pExit.z);
+    exitPortal.rotation.y = -(pExit.yaw ?? 0);
+    group.add(exitPortal);
+  }
+  const pReenter = sampleLocal(trenchEnd);
+  if (pReenter) {
+    const enterPortal = createTunnelPortal(THREE, textures, 'entrance', 28);
+    enterPortal.position.set(pReenter.x, pReenter.y, pReenter.z);
+    enterPortal.rotation.y = -(pReenter.yaw ?? 0);
+    group.add(enterPortal);
+  }
+
+  // 2. Overhead Concrete Trench Retaining Walls & Cross-Struts + Towering C1 Skyscrapers Above Trench
+  const towerTransforms = [];
+  let tIdx = 0;
+  for (let s = trenchStart + 12; s <= trenchEnd - 12; s += 22) {
+    const p = sampleLocal(s);
+    if (!p) continue;
+    const yaw = p.yaw ?? 0;
+    const rx = p.rx ?? Math.cos(yaw);
+    const rz = p.rz ?? Math.sin(yaw);
+
+    const strut = createKasumigasekiTrenchStrut(THREE);
+    strut.position.set(p.x, p.y, p.z);
+    strut.rotation.y = -yaw;
+    group.add(strut);
+
+    if (tpl?.tokyoSkyscraper) {
+      for (const side of [-1, 1]) {
+        const lat = side * (36 + (tIdx % 2) * 14);
+        const hScale = 1.05 + ((tIdx * 5) % 4) * 0.22;
+        towerTransforms.push({
+          x: p.x + rx * lat,
+          y: p.y + 4.0,
+          z: p.z + rz * lat,
+          ry: -yaw,
+          sx: 1.05,
+          sy: hScale,
+          sz: 1.05,
+          color: tIdx % 2 === 0 ? 0xffffff : 0xcce0ff,
+        });
+        tIdx++;
+      }
+    }
+  }
+  if (towerTransforms.length > 0 && tpl?.tokyoSkyscraper) {
+    group.add(buildInstancedPropLayers(THREE, tpl.tokyoSkyscraper, towerTransforms));
+  }
+
+  // 3. Spline-Aligned C1 Kasumigaseki Jet Ventilation Fans, Overhead Directional Signs & Curve Warnings
+  const bore1Configs = [
+    { mode: 'fan' },
+    { mode: 'sign', title: '霞が関 · 三宅坂 JCT', sub: 'C1 KASUMIGASEKI · MIYAKEZAKA' },
+    { mode: 'warn', title: '急カーブ注意', sub: 'SHARP CURVE AHEAD · 60 KM/H' },
+  ];
+  const bore2Configs = [
+    { mode: 'fan' },
+    { mode: 'sign', title: '千代田トンネル · 銀座', sub: 'C1 CHIYODA TUNNEL · GINZA' },
+    { mode: 'warn', title: '合流 · カーブ注意', sub: 'MERGE & CURVE AHEAD' },
+  ];
+
+  const mountBore = (sStart, sEnd, configs) => {
+    let idx = 0;
+    for (let s = sStart; s <= sEnd; s += 85) {
+      const p = sampleLocal(s);
+      if (!p) continue;
+      const cfg = configs[idx % configs.length];
+      const mod = createKasumigasekiTunnelModule(THREE, textures, cfg.mode, cfg.title, cfg.sub);
+      mod.position.set(p.x, p.y, p.z);
+      mod.rotation.y = -(p.yaw ?? 0);
+      group.add(mod);
+      idx++;
+    }
+  };
+
+  mountBore(85, trenchStart - 55, bore1Configs);
+  mountBore(trenchEnd + 55, stageLen - 85, bore2Configs);
 }
 
 export function buildStageGroup(THREE, stageData, textures) {
@@ -2696,7 +2873,10 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, 0, createTunnelPortal(THREE, textures, 'entrance', 28));
       }
       if (i >= 6 && i % 2 === 0 && i < mainNodes.length - 1) {
-        pushProp('tunnelRing', nd, 0);
+        const s = nd.localS;
+        if (s < STAGE_LEN * 0.44 || s > STAGE_LEN * 0.56) {
+          pushProp('tunnelRing', nd, 0);
+        }
       }
       if (i === Math.round(CHECKPOINT_LOCAL_S / STEP)) {
         placeOn(nd, 0, createTunnelPortal(THREE, textures, 'exit', 28));
@@ -2849,6 +3029,35 @@ export function buildStageGroup(THREE, stageData, textures) {
       STAGE_LEN,
       stageData.seaLevel,
       group.userData?.animatedBeams
+    );
+  }
+  if (biome.id === 'shibuya') {
+    mountShibuyaOverhaul(
+      THREE,
+      group,
+      textures,
+      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+      STAGE_LEN,
+      tpl
+    );
+  }
+  if (biome.id === 'airport') {
+    mountNaritaAirportLandmarks(
+      THREE,
+      group,
+      textures,
+      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+      STAGE_LEN
+    );
+  }
+  if (biome.id === 'harbor_tunnel') {
+    mountKasumigasekiTunnelDetails(
+      THREE,
+      group,
+      textures,
+      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+      STAGE_LEN,
+      tpl
     );
   }
 
