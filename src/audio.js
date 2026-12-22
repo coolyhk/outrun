@@ -4,7 +4,7 @@
 export const RADIO_STATIONS = [
   { id: 'touge', shortName: 'EUROBEAT', name: 'TOUGE EUROBEAT', genre: 'Eurobeat', bpm: 156 },
   { id: 'wangan_max', shortName: 'WANGAN MAX', name: 'WANGAN MAX', genre: 'Midnight Trance', bpm: 142 },
-  { id: 'outrun', shortName: 'OUTRUN', name: 'OUTRUN · COAST BREEZE', genre: 'Jazz Fusion', bpm: 128 },
+  { id: 'outrun', shortName: 'OUTRUN', name: 'OUTRUN · SUNRISE MAX', genre: 'Highway Trance', bpm: 140 },
 ];
 
 // Drop self-supplied Genesis-style .wav clips at assets/sfx/{get_ready,checkpoint,congratulations}.wav
@@ -27,7 +27,7 @@ const midiToFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 // drumHat values: 0 = rest, 1 = tight closed hat, 2 = sizzling offbeat open hat.
 // lead entries: [step, midi, durationInSixteenths] played on detuned Euro-brass / anthem lead.
 const TRACKS = {
-  outrun: { bpm: 128, totalSteps: 512, loopBackStep: 0 },
+  outrun: { bpm: 140, totalSteps: 512, loopBackStep: 0 },
   touge: {
     bpm: 156,
     totalSteps: 256, // Full 16-bar structure: Bars 0-3 Brass Riff -> Bars 4-7 Pre-Chorus Build -> Bars 8-15 Anthem Chorus
@@ -326,7 +326,7 @@ const TRACKS = {
   })(),
 };
 
-// ==================== OUTRUN FM SYNTH (128 BPM COASTAL JAZZ-FUSION / CITY-POP) ====================
+// ==================== OUTRUN FM SYNTH (140 BPM WANGAN-MAX STYLE UPLIFTING HIGHWAY TRANCE) ====================
 const _outrunNoiseCache = new WeakMap();
 
 function _outrunMidi(m) {
@@ -345,44 +345,43 @@ function _getOutrunNoise(ctx) {
   return buf;
 }
 
-// 8-bar harmonic cycle in F Major / D Minor-7 repeated across 32 bars:
-// [Fmaj7, G6, Em7, Am7, Dm7, G9, Cmaj7, C9]
-const OUTRUN_CHORDS = [
-  [53, 57, 60, 64, 67], // Fmaj9
-  [55, 59, 62, 64, 69], // G6/9
-  [52, 55, 59, 62, 67], // Em7
-  [57, 60, 64, 67, 71], // Am9
-  [50, 53, 57, 60, 64], // Dm9
-  [55, 59, 62, 65, 69], // G9
-  [48, 52, 55, 59, 62], // Cmaj9
-  [48, 52, 55, 58, 62], // C9 turnaround
+// Driving Wangan-style 8-bar euphoric highway progression (Am - F - C - G -> Dm - F - G - E/G#)
+const OUTRUN_TRANCE_ROOTS = [45, 41, 48, 43, 38, 41, 43, 44]; // A2 F2 C3 G2 D2 F2 G2 G#2
+const OUTRUN_TRANCE_CHORDS = [
+  [57, 60, 64, 69], // Am
+  [53, 57, 60, 65], // F
+  [60, 64, 67, 72], // C
+  [55, 59, 62, 67], // G
+  [50, 53, 57, 62], // Dm
+  [53, 57, 60, 65], // F
+  [55, 59, 62, 67], // G
+  [56, 59, 64, 68], // E/G# lift
 ];
-const OUTRUN_BASS_ROOTS = [41, 43, 40, 45, 38, 43, 36, 36]; // F2 G2 E2 A2 D2 G2 C2 C2
 
-// 16-step funk slap-bass offset pattern (semitones from bar root; null = rest)
-const OUTRUN_BASS_PAT = [0, null, null, 0, null, 12, 0, null, 7, null, 10, 12, null, 7, 5, null];
+// Rolling 16th-note Wangan trance octave bass pattern (sidechained off beat 0/4/8/12)
+const OUTRUN_ROLL_BASS = [null, 0, 12, 0, null, 0, 12, 0, null, 0, 12, 0, null, 0, 12, 7];
 
-// Syncopated intro brass fanfare stabs (steps within bar)
-const OUTRUN_INTRO_STABS = [0, 3, 6, 10, 14];
+// Shimmering 16th-note trance arpeggio chord-tone indices
+const OUTRUN_ARP_IDX = [0, 1, 2, 3, 2, 1, 2, 3, 0, 2, 3, 2, 1, 2, 3, 1];
 
-// Soaring 8-bar chorus lead melody (16 steps per bar -> 128 entries, MIDI note or null)
-const OUTRUN_CHORUS_MELODY = [
-  // Bar 0 (Fmaj7)
-  72, null, 74, 76, null, 79, null, 76, 74, null, 72, null, 69, null, null, null,
-  // Bar 1 (G6)
-  74, null, 76, 79, null, 81, null, 79, 76, null, 74, null, 71, null, null, null,
-  // Bar 2 (Em7)
-  76, null, 79, 83, null, 81, null, 79, 76, null, 74, null, 71, null, 74, null,
-  // Bar 3 (Am7)
-  72, null, null, 74, 76, null, 79, null, 76, null, 72, null, null, null, 69, null,
-  // Bar 4 (Dm7)
-  74, null, 76, 77, null, 81, null, 77, 76, null, 74, null, 72, null, null, null,
-  // Bar 5 (G9)
-  79, null, 81, 83, null, 86, null, 83, 81, null, 79, null, 74, null, null, null,
-  // Bar 6 (Cmaj7)
-  84, null, 83, 81, null, 79, null, 76, 74, null, 72, null, 76, null, 79, null,
-  // Bar 7 (C9 turnaround)
-  81, null, 79, 76, null, 74, null, 72, 70, null, 72, 74, null, 76, null, null,
+// Soaring 8-bar Wangan-Max style euphoric supersaw lead (128 steps)
+const OUTRUN_TRANCE_LEAD = [
+  // Bar 0 (Am)
+  76, null, null, 79, null, 81, null, 79, 76, null, 72, null, 74, null, 76, null,
+  // Bar 1 (F)
+  77, null, null, 81, null, 84, null, 81, 79, null, 77, null, 76, null, 72, null,
+  // Bar 2 (C)
+  79, null, null, 84, null, 83, null, 79, 76, null, 79, null, 81, null, 79, null,
+  // Bar 3 (G)
+  74, null, null, 79, null, 77, null, 74, 71, null, 74, null, 76, null, 79, null,
+  // Bar 4 (Dm)
+  81, null, null, 84, null, 86, null, 84, 81, null, 77, null, 79, null, 81, null,
+  // Bar 5 (F)
+  84, null, null, 81, null, 79, null, 77, 81, null, 84, null, 86, null, 84, null,
+  // Bar 6 (G)
+  83, null, null, 86, null, 88, null, 86, 83, null, 79, null, 83, null, 86, null,
+  // Bar 7 (E/G# -> resolve to A)
+  88, null, null, 86, null, 83, null, 80, 83, null, 86, null, 88, null, 86, null,
 ];
 
 function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
@@ -391,157 +390,125 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
   const bar = (s >> 4) & 31;
   const sub = s & 15;
   const chordIdx = bar & 7;
-  const chord = OUTRUN_CHORDS[chordIdx];
-  const root = OUTRUN_BASS_ROOTS[chordIdx];
+  const root = OUTRUN_TRANCE_ROOTS[chordIdx];
+  const chord = OUTRUN_TRANCE_CHORDS[chordIdx];
 
-  const isIntro = bar < 8;
-  const isGroove = bar >= 8 && bar < 16;
-  const isChorus = bar >= 16 && bar < 24;
-  const isTurnaround = bar >= 24;
+  const isBuild = bar < 8;
+  const isDrive = bar >= 8 && bar < 16;
+  const isClimax = bar >= 16;
 
-  // 1. Crisp 128-BPM Coastal Fusion Kit (Kick, Snare/Rim, Swinging Hats)
-  if (sub === 0 || sub === 8 || (sub === 10 && (bar & 1) === 1)) {
+  // 1. Punchy 4-on-the-floor Wangan Trance Kick
+  if (sub === 0 || sub === 4 || sub === 8 || sub === 12) {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(145, time);
-    osc.frequency.exponentialRampToValueAtTime(44, time + 0.085);
-    g.gain.setValueAtTime(0.30, time);
+    osc.frequency.setValueAtTime(155, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.08);
+    g.gain.setValueAtTime(0.36, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
     osc.connect(g).connect(dest);
     osc.start(time);
     osc.stop(time + 0.15);
   }
-  if (sub === 4 || sub === 12) {
+
+  // 2. Crisp Trance Clap/Snare on 2 & 4 + Offbeat Open Hi-Hat
+  if (!isBuild && (sub === 4 || sub === 12)) {
     const src = ctx.createBufferSource();
     src.buffer = _getOutrunNoise(ctx);
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1950, time);
-    bp.Q.setValueAtTime(1.1, time);
+    bp.frequency.setValueAtTime(1850, time);
+    bp.Q.setValueAtTime(0.9, time);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.16, time);
+    g.gain.setValueAtTime(0.17, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
     src.connect(bp).connect(g).connect(dest);
     src.start(time);
     src.stop(time + 0.14);
   }
-  // 16th-note fusion hi-hat with open accent on offbeats
-  if ((sub & 1) === 0 || isChorus || isGroove) {
-    const open = sub === 2 || sub === 14;
+  if (sub === 2 || sub === 6 || sub === 10 || sub === 14) {
     const src = ctx.createBufferSource();
     src.buffer = _getOutrunNoise(ctx);
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.setValueAtTime(7800, time);
+    hp.frequency.setValueAtTime(8400, time);
     const g = ctx.createGain();
-    const dur = open ? 0.11 : 0.04;
-    g.gain.setValueAtTime(open ? 0.075 : ((sub & 1) ? 0.032 : 0.052), time);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    g.gain.setValueAtTime(0.085, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.095);
     src.connect(hp).connect(g).connect(dest);
     src.start(time);
-    src.stop(time + dur + 0.01);
+    src.stop(time + 0.105);
   }
 
-  // 2. Bouncy Funk Slap-Bass (short bright filter pluck + warm body)
-  const bassOff = OUTRUN_BASS_PAT[sub];
-  if (bassOff !== null) {
-    const freq = _outrunMidi(root + bassOff);
+  // 3. Rolling 16th-Note Sidechained Wangan Trance Bassline
+  const bOff = OUTRUN_ROLL_BASS[sub];
+  if (bOff !== null) {
+    const freq = _outrunMidi(root + bOff - 12);
     const osc = ctx.createOscillator();
     const flt = ctx.createBiquadFilter();
     const g = ctx.createGain();
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(freq, time);
     flt.type = 'lowpass';
-    flt.frequency.setValueAtTime(bassOff === 12 ? 2600 : 1750, time);
-    flt.frequency.exponentialRampToValueAtTime(240, time + stepDur * 1.4);
-    flt.Q.setValueAtTime(3.2, time);
-    g.gain.setValueAtTime(0.19, time);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 1.65);
+    flt.frequency.setValueAtTime(isClimax ? 2100 : 1550, time);
+    flt.frequency.exponentialRampToValueAtTime(220, time + stepDur * 0.92);
+    flt.Q.setValueAtTime(2.6, time);
+    g.gain.setValueAtTime(0.22, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 0.95);
     osc.connect(flt).connect(g).connect(dest);
     osc.start(time);
-    osc.stop(time + stepDur * 1.75);
+    osc.stop(time + stepDur + 0.02);
   }
 
-  // 3. Shimmering Rhodes Electric Piano Major-7th Comping
-  if (sub === 0 || sub === 6 || sub === 12) {
-    const dur = sub === 0 ? stepDur * 5.2 : stepDur * 3.4;
-    for (let i = 0; i < chord.length; i++) {
-      const f = _outrunMidi(chord[i]);
-      const osc = ctx.createOscillator();
-      const bell = ctx.createOscillator();
-      const g = ctx.createGain();
-      const bg = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, time);
-      bell.type = 'sine';
-      bell.frequency.setValueAtTime(f * 3, time);
-      g.gain.setValueAtTime(0.0001, time);
-      g.gain.linearRampToValueAtTime(0.042, time + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-      bg.gain.setValueAtTime(0.014, time);
-      bg.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
-      osc.connect(g).connect(dest);
-      bell.connect(bg).connect(dest);
-      osc.start(time);
-      bell.start(time);
-      osc.stop(time + dur + 0.02);
-      bell.stop(time + 0.09);
-    }
-  }
-
-  // 4. Punchy Syncopated Brass Fanfare Stabs (Intro & Turnaround)
-  if ((isIntro && OUTRUN_INTRO_STABS.includes(sub)) || (isTurnaround && (sub === 0 || sub === 3 || sub === 6 || sub === 11))) {
-    const stabDur = stepDur * 1.85;
-    for (let i = 1; i < chord.length; i++) {
-      const f = _outrunMidi(chord[i] + 12);
-      for (const det of [-5, 5]) {
-        const osc = ctx.createOscillator();
-        const flt = ctx.createBiquadFilter();
-        const g = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(f, time);
-        osc.detune.setValueAtTime(det, time);
-        flt.type = 'lowpass';
-        flt.frequency.setValueAtTime(750, time);
-        flt.frequency.linearRampToValueAtTime(3400, time + 0.045);
-        flt.frequency.exponentialRampToValueAtTime(1100, time + stabDur);
-        g.gain.setValueAtTime(0.0001, time);
-        g.gain.linearRampToValueAtTime(0.028, time + 0.022);
-        g.gain.exponentialRampToValueAtTime(0.0001, time + stabDur);
-        osc.connect(flt).connect(g).connect(dest);
-        osc.start(time);
-        osc.stop(time + stabDur + 0.02);
-      }
-    }
-  }
-
-  // 5. Breezy Funk Guitar Plucks (Groove Bars 8–15)
-  if (isGroove && (sub === 2 || sub === 5 || sub === 9 || sub === 11 || sub === 14)) {
-    const note = chord[2 + (sub % 3)] + 12;
+  // 4. Shimmering 16th-Note Supersaw Trance Pluck Arpeggio
+  const arpNote = chord[OUTRUN_ARP_IDX[sub]] + (isClimax && (sub & 3) === 3 ? 12 : 0);
+  {
+    const f = _outrunMidi(arpNote);
     const osc = ctx.createOscillator();
     const flt = ctx.createBiquadFilter();
     const g = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(_outrunMidi(note), time);
-    flt.type = 'bandpass';
-    flt.frequency.setValueAtTime(2200, time);
-    flt.Q.setValueAtTime(2.0, time);
-    g.gain.setValueAtTime(0.055, time);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 0.85);
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(f, time);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(isBuild ? 2200 : 3800, time);
+    flt.frequency.exponentialRampToValueAtTime(520, time + stepDur * 1.15);
+    g.gain.setValueAtTime(isBuild ? 0.068 : 0.055, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 1.2);
     osc.connect(flt).connect(g).connect(dest);
     osc.start(time);
-    osc.stop(time + stepDur * 0.95);
+    osc.stop(time + stepDur * 1.25);
   }
 
-  // 6. Soaring OutRun Brass/Synth Lead Melody (Chorus Bars 16–23 & Final 4 Bars 28–31)
-  if (isChorus || bar >= 28) {
+  // 5. Lush Sidechained Supersaw Highway Pad (on bar downbeat)
+  if (sub === 0) {
+    const padDur = stepDur * 15.2;
+    for (let i = 0; i < chord.length; i++) {
+      const f = _outrunMidi(chord[i]);
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, time);
+      osc.detune.setValueAtTime((i % 2 === 0 ? -7 : 7), time);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(1650, time);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(0.024, time + stepDur * 1.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + padDur);
+      osc.connect(flt).connect(g).connect(dest);
+      osc.start(time);
+      osc.stop(time + padDur + 0.04);
+    }
+  }
+
+  // 6. Soaring Detuned Supersaw Lead Melody (Drive Bars 8–15 & Full Climax Bars 16–31)
+  if (isDrive || isClimax) {
     const melIdx = (chordIdx << 4) + sub;
-    const note = OUTRUN_CHORUS_MELODY[melIdx];
+    const note = OUTRUN_TRANCE_LEAD[melIdx];
     if (note !== null && note !== undefined) {
       const f = _outrunMidi(note);
-      const dur = stepDur * 2.1;
-      for (const det of [-6, 6]) {
+      const dur = stepDur * 2.4;
+      for (const det of [-9, 9]) {
         const osc = ctx.createOscillator();
         const flt = ctx.createBiquadFilter();
         const g = ctx.createGain();
@@ -549,11 +516,10 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
         osc.frequency.setValueAtTime(f, time);
         osc.detune.setValueAtTime(det, time);
         flt.type = 'lowpass';
-        flt.frequency.setValueAtTime(1200, time);
-        flt.frequency.linearRampToValueAtTime(3800, time + 0.04);
-        flt.frequency.exponentialRampToValueAtTime(1600, time + dur);
+        flt.frequency.setValueAtTime(4200, time);
+        flt.frequency.exponentialRampToValueAtTime(1400, time + dur);
         g.gain.setValueAtTime(0.0001, time);
-        g.gain.linearRampToValueAtTime(0.048, time + 0.018);
+        g.gain.linearRampToValueAtTime(isClimax ? 0.056 : 0.044, time + 0.014);
         g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
         osc.connect(flt).connect(g).connect(dest);
         osc.start(time);
@@ -1709,11 +1675,13 @@ export class SoundEngine {
       boosting = false,
       slipstream = 0,
       active = false,
+      isEV = false,
     } = params;
 
     const now = this._ctx.currentTime;
     if (!active) {
       this._engineGain.gain.setTargetAtTime(0, now, 0.08);
+      if (this.evGain) this.evGain.gain.setTargetAtTime(0.0001, now, 0.06);
       this._screechGain.gain.setTargetAtTime(0, now, 0.06);
       this._offroadGain.gain.setTargetAtTime(0, now, 0.06);
       if (this._windGain) this._windGain.gain.setTargetAtTime(0, now, 0.08);
@@ -1724,23 +1692,54 @@ export class SoundEngine {
     const clampedSpeed = Math.max(0, Math.min(1.3, speedRatio));
     const clampedSlip = Math.max(0, Math.min(1, slipstream || 0));
 
-    if (gear !== this._lastGear) {
-      // Only play automatic downshift blip here (upshift SFX is triggered via playSfx('gear_shift'))
-      if (clampedSpeed > 0.12 && gear < this._lastGear) {
-        this._playGearBlip(now, false);
-      }
+    if (isEV) {
+      // Mute all combustion/ICE engine oscillators completely
+      this._engineGain.gain.setTargetAtTime(0.0001, now, 0.04);
       this._lastGear = gear;
+
+      // Lazily initialize subtle EV inverter sine oscillator routed to _sfxGain
+      if (!this.evOsc || !this.evGain) {
+        this.evOsc = this._ctx.createOscillator();
+        this.evGain = this._ctx.createGain();
+        this.evOsc.type = 'sine';
+        this.evOsc.frequency.setValueAtTime(190, now);
+        this.evGain.gain.setValueAtTime(0.0001, now);
+        this.evOsc.connect(this.evGain);
+        this.evGain.connect(this._sfxGain);
+        this.evOsc.start(now);
+      }
+
+      if (clampedSpeed < 0.02) {
+        this.evGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      } else {
+        const evFreq = 190 + clampedSpeed * 670;
+        const evVol = 0.012 + clampedSpeed * 0.028;
+        this.evOsc.frequency.setTargetAtTime(evFreq, now, 0.045);
+        this.evGain.gain.setTargetAtTime(evVol, now, 0.05);
+      }
+    } else {
+      if (this.evGain) {
+        this.evGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      }
+
+      if (gear !== this._lastGear) {
+        // Only play automatic downshift blip here (upshift SFX is triggered via playSfx('gear_shift'))
+        if (clampedSpeed > 0.12 && gear < this._lastGear) {
+          this._playGearBlip(now, false);
+        }
+        this._lastGear = gear;
+      }
+
+      const baseFreq = 52 + clampedRpm * 112 + (gear - 1) * 9 + (boosting ? 24 : 0);
+      this._engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.035);
+      this._engineOsc2.frequency.setTargetAtTime(baseFreq * 1.995, now, 0.035);
+
+      const cutoff = 260 + clampedRpm * 1250 + (boosting ? 650 : 0) - (braking ? 140 : 0);
+      this._engineFilter.frequency.setTargetAtTime(Math.max(160, cutoff), now, 0.04);
+
+      const engVol = 0.06 + clampedSpeed * 0.1 + (boosting ? 0.05 : 0);
+      this._engineGain.gain.setTargetAtTime(engVol, now, 0.05);
     }
-
-    const baseFreq = 52 + clampedRpm * 112 + (gear - 1) * 9 + (boosting ? 24 : 0);
-    this._engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.035);
-    this._engineOsc2.frequency.setTargetAtTime(baseFreq * 1.995, now, 0.035);
-
-    const cutoff = 260 + clampedRpm * 1250 + (boosting ? 650 : 0) - (braking ? 140 : 0);
-    this._engineFilter.frequency.setTargetAtTime(Math.max(160, cutoff), now, 0.04);
-
-    const engVol = 0.06 + clampedSpeed * 0.1 + (boosting ? 0.05 : 0);
-    this._engineGain.gain.setTargetAtTime(engVol, now, 0.05);
 
     // Tire screech during drift or heavy braking at speed
     const screechAmt = drifting

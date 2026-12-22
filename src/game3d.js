@@ -22,7 +22,7 @@ import {
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
 } from './physics.js?v=20261222d';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261222d';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261222e';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -3610,7 +3610,7 @@ class Outrun3DGame {
       const ev = events[ei];
       if (ev.type === 'boost') {
         this.audio.playSfx('drift_boost');
-        this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.22);
+        if (!this.player?.isEV) this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.22);
         this.shake(0.24, ev.tier === 2 ? 0.36 : 0.24);
         this.showCallout(ev.tier === 2 ? 'SUPER TURBO!' : 'TURBO BOOST!', 'good', 0.9);
       } else if (ev.type === 'drift_ready') {
@@ -3751,34 +3751,28 @@ class Outrun3DGame {
       }
     }
 
-    // Variable-count exhaust pops & roaring Turbo flames (3 F40, 2 Blackbird/Devil Z, 1 R34, EV cyan plasma boost on Model 3)
+    // Variable-count exhaust pops & roaring Turbo flames (3 F40, 2 Blackbird/Devil Z, 1 R34; hidden for EV Model 3)
     const flames = this.player.flames;
     if (flames && flames.length > 0) {
-      const count = flames.length;
-      const isEV = Boolean(this.player.isEV);
-      const baseScale = this.player.exhaustFlameScale || 1.0;
-      const popAmt = isEV ? 0 : (this.exhaustPopTimer > 0 ? clamp(this.exhaustPopTimer / 0.16, 0, 1) : 0);
-      const showFlame = boostingNow || popAmt > 0.02;
-      for (let i = 0; i < count; i++) {
-        const fg = flames[i];
-        if (!fg) continue;
-        fg.visible = showFlame;
-        if (!showFlame) continue;
-        const flick = 0.85 + 0.38 * Math.sin(this.globalTime * 68 + i * 2.25);
-        const outerM = fg.children[0]?.material;
-        const coreM = fg.children[1]?.material;
-        if (boostingNow) {
-          const isCenter = count === 3 ? i === 1 : count === 1;
-          if (isEV) {
-            if (outerM) {
-              outerM.color.setHex(0x18d8ff);
-              outerM.opacity = 0.72;
-            }
-            if (coreM) {
-              coreM.color.setHex(0xeefcff);
-              coreM.opacity = 0.96;
-            }
-          } else {
+      if (this.player.isEV) {
+        for (let i = 0; i < flames.length; i++) {
+          if (flames[i]) flames[i].visible = false;
+        }
+      } else {
+        const count = flames.length;
+        const baseScale = this.player.exhaustFlameScale || 1.0;
+        const popAmt = this.exhaustPopTimer > 0 ? clamp(this.exhaustPopTimer / 0.16, 0, 1) : 0;
+        const showFlame = boostingNow || popAmt > 0.02;
+        for (let i = 0; i < count; i++) {
+          const fg = flames[i];
+          if (!fg) continue;
+          fg.visible = showFlame;
+          if (!showFlame) continue;
+          const flick = 0.85 + 0.38 * Math.sin(this.globalTime * 68 + i * 2.25);
+          const outerM = fg.children[0]?.material;
+          const coreM = fg.children[1]?.material;
+          if (boostingNow) {
+            const isCenter = count === 3 ? i === 1 : count === 1;
             if (outerM) {
               outerM.color.setHex(isCenter ? 0x28d7ff : 0xff6a1a);
               outerM.opacity = isCenter ? 0.90 : 0.78;
@@ -3787,22 +3781,22 @@ class Outrun3DGame {
               coreM.color.setHex(isCenter ? 0xffffff : 0x66e8ff);
               coreM.opacity = 0.98;
             }
+            const lenS = (isCenter ? 1.55 : 1.08) * flick * baseScale;
+            const widS = (isCenter ? 1.18 : 0.96) * baseScale;
+            fg.scale.set(widS, widS, lenS);
+          } else {
+            // Crisp orange-blue upshift/throttle backfire pops (gas cars only)
+            if (outerM) {
+              outerM.color.setHex(0xff5510);
+              outerM.opacity = 0.85 * popAmt;
+            }
+            if (coreM) {
+              coreM.color.setHex(0x8ae8ff);
+              coreM.opacity = 0.95 * popAmt;
+            }
+            const s = (0.45 + 0.65 * popAmt) * flick * (count === 3 && i === 1 ? 1.15 : 0.92) * baseScale;
+            fg.scale.set(0.85 * baseScale, 0.85 * baseScale, s);
           }
-          const lenS = (isCenter ? 1.55 : 1.08) * flick * baseScale;
-          const widS = (isCenter ? 1.18 : 0.96) * baseScale;
-          fg.scale.set(widS, widS, lenS);
-        } else {
-          // Crisp orange-blue upshift/throttle backfire pops (gas cars only)
-          if (outerM) {
-            outerM.color.setHex(0xff5510);
-            outerM.opacity = 0.85 * popAmt;
-          }
-          if (coreM) {
-            coreM.color.setHex(0x8ae8ff);
-            coreM.opacity = 0.95 * popAmt;
-          }
-          const s = (0.45 + 0.65 * popAmt) * flick * (count === 3 && i === 1 ? 1.15 : 0.92) * baseScale;
-          fg.scale.set(0.85 * baseScale, 0.85 * baseScale, s);
         }
       }
     }
