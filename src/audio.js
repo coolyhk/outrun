@@ -404,7 +404,7 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(155, time);
     osc.frequency.exponentialRampToValueAtTime(42, time + 0.08);
-    g.gain.setValueAtTime(0.36, time);
+    g.gain.setValueAtTime(0.58, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
     osc.connect(g).connect(dest);
     osc.start(time);
@@ -420,7 +420,7 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
     bp.frequency.setValueAtTime(1850, time);
     bp.Q.setValueAtTime(0.9, time);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.17, time);
+    g.gain.setValueAtTime(0.30, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
     src.connect(bp).connect(g).connect(dest);
     src.start(time);
@@ -433,7 +433,7 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
     hp.type = 'highpass';
     hp.frequency.setValueAtTime(8400, time);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.085, time);
+    g.gain.setValueAtTime(0.15, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + 0.095);
     src.connect(hp).connect(g).connect(dest);
     src.start(time);
@@ -453,7 +453,7 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
     flt.frequency.setValueAtTime(isClimax ? 2100 : 1550, time);
     flt.frequency.exponentialRampToValueAtTime(220, time + stepDur * 0.92);
     flt.Q.setValueAtTime(2.6, time);
-    g.gain.setValueAtTime(0.22, time);
+    g.gain.setValueAtTime(0.38, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 0.95);
     osc.connect(flt).connect(g).connect(dest);
     osc.start(time);
@@ -472,7 +472,7 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
     flt.type = 'lowpass';
     flt.frequency.setValueAtTime(isBuild ? 2200 : 3800, time);
     flt.frequency.exponentialRampToValueAtTime(520, time + stepDur * 1.15);
-    g.gain.setValueAtTime(isBuild ? 0.068 : 0.055, time);
+    g.gain.setValueAtTime(isBuild ? 0.12 : 0.10, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 1.2);
     osc.connect(flt).connect(g).connect(dest);
     osc.start(time);
@@ -493,7 +493,7 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
       flt.type = 'lowpass';
       flt.frequency.setValueAtTime(1650, time);
       g.gain.setValueAtTime(0.0001, time);
-      g.gain.linearRampToValueAtTime(0.024, time + stepDur * 1.5);
+      g.gain.linearRampToValueAtTime(0.048, time + stepDur * 1.5);
       g.gain.exponentialRampToValueAtTime(0.0001, time + padDur);
       osc.connect(flt).connect(g).connect(dest);
       osc.start(time);
@@ -519,7 +519,7 @@ function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
         flt.frequency.setValueAtTime(4200, time);
         flt.frequency.exponentialRampToValueAtTime(1400, time + dur);
         g.gain.setValueAtTime(0.0001, time);
-        g.gain.linearRampToValueAtTime(isClimax ? 0.056 : 0.044, time + 0.014);
+        g.gain.linearRampToValueAtTime(isClimax ? 0.11 : 0.088, time + 0.014);
         g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
         osc.connect(flt).connect(g).connect(dest);
         osc.start(time);
@@ -1713,7 +1713,7 @@ export class SoundEngine {
         this.evGain.gain.setTargetAtTime(0.0001, now, 0.05);
       } else {
         const evFreq = 190 + clampedSpeed * 670;
-        const evVol = 0.012 + clampedSpeed * 0.028;
+        const evVol = 0.045 + clampedSpeed * 0.085 + (boosting ? 0.035 : 0);
         this.evOsc.frequency.setTargetAtTime(evFreq, now, 0.045);
         this.evGain.gain.setTargetAtTime(evVol, now, 0.05);
       }
