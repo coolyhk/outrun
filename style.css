@@ -2891,17 +2891,17 @@ body.touch-mode .dial-cluster {
 
 body.ev-mode #gear-bar,
 body.ev-mode #mob-gear-bar {
-  display: none;
+  display: none !important;
 }
 
 body.ev-mode .ev-power-wrap {
-  display: flex;
+  display: flex !important;
   flex-direction: column;
   gap: 3px;
 }
 
 body.ev-mode .mob-ev-bar {
-  display: flex;
+  display: flex !important;
   align-items: center;
   height: 6px;
   border-radius: 999px;
@@ -2927,13 +2927,8 @@ body.ev-mode .mob-ev-bar {
   align-items: stretch;
 }
 
-.ev-half-left {
-  justify-content: flex-end;
-}
-
-.ev-half-right {
-  justify-content: flex-start;
-}
+.ev-half-left { justify-content: flex-end; }
+.ev-half-right { justify-content: flex-start; }
 
 .ev-center-tick {
   width: 2px;

@@ -1574,6 +1574,16 @@ class Outrun3DGame {
       modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
       carBtns: Array.from(document.querySelectorAll('.car-btn')),
       carSpecLine: id('car-spec-line'),
+      gearBar: id('gear-bar'),
+      mobGearBar: id('mob-gear-bar'),
+      hudGearLabel: id('hud-gear-label') || document.querySelector('.gear-row .mini-label'),
+      evPowerWrap: id('ev-power-wrap'),
+      evRegenFill: id('ev-regen-fill'),
+      evPowerFill: id('ev-power-fill'),
+      evStateLabel: id('ev-state-label'),
+      mobEvBar: id('mob-ev-bar'),
+      mobEvRegenFill: id('mob-ev-regen-fill'),
+      mobEvPowerFill: id('mob-ev-power-fill'),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
       volBgmTitle: id('vol-bgm-title'),
       volBgmTitleVal: id('vol-bgm-title-val'),
@@ -2361,11 +2371,19 @@ class Outrun3DGame {
     this.audio.playSfx('ui_click');
   }
 
+  isEvActive() {
+    return Boolean(this.player?.isEV || this.carId === 'model3');
+  }
+
   syncEvHudMode() {
-    const isEV = Boolean(this.player?.isEV);
+    const isEV = this.isEvActive();
     if (typeof document !== 'undefined') {
       document.body.classList.toggle('ev-mode', isEV);
     }
+    if (this.ui?.gearBar) this.ui.gearBar.classList.toggle('hidden', isEV);
+    if (this.ui?.mobGearBar) this.ui.mobGearBar.classList.toggle('hidden', isEV);
+    if (this.ui?.evPowerWrap) this.ui.evPowerWrap.classList.toggle('hidden', !isEV);
+    if (this.ui?.mobEvBar) this.ui.mobEvBar.classList.toggle('hidden', !isEV);
     if (this.ui?.hudGearLabel) {
       this.ui.hudGearLabel.textContent = isEV ? 'REGEN / POWER' : 'GEAR';
     }
@@ -2446,6 +2464,7 @@ class Outrun3DGame {
     }
 
     this.player = createHeroCar(THREE, this.textures, key);
+    this.syncEvHudMode();
     this.enhanceVehicleReflections(this.player.group);
     if (prevPos) this.player.group.position.copy(prevPos);
     if (prevRot) {
@@ -4345,11 +4364,43 @@ class Outrun3DGame {
 
     // Circular Ferrari-inspired analog RPM tachometer (-130° to +130° sweep around 78, 78)
     if (this.ui.hudNeedle) {
-      const deg = -130 + rpmFrac * 260;
+      const deg = -130 + dialFrac * 260;
       this.ui.hudNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 78 78)`);
     }
     if (this.ui.hudRpmArc) {
-      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (267.7 * (1 - rpmFrac)).toFixed(1));
+      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (267.7 * (1 - dialFrac)).toFixed(1));
+    }
+
+    // EV Regen / Power live bar update (Model 3 Highland)
+    if (isEV) {
+      const evVal = clamp(this.evPowerSmooth ?? 0, -1, 1);
+      const regenPct = evVal < 0 ? (-evVal * 100).toFixed(1) : '0';
+      const powerPct = evVal > 0 ? (evVal * 100).toFixed(1) : '0';
+      if (this.ui.evRegenFill) this.ui.evRegenFill.style.width = `${regenPct}%`;
+      if (this.ui.evPowerFill) {
+        this.ui.evPowerFill.style.width = `${powerPct}%`;
+        this.ui.evPowerFill.classList.toggle('boost', this.physics.boostTimer > 0);
+      }
+      if (this.ui.mobEvRegenFill) this.ui.mobEvRegenFill.style.width = `${regenPct}%`;
+      if (this.ui.mobEvPowerFill) {
+        this.ui.mobEvPowerFill.style.width = `${powerPct}%`;
+        this.ui.mobEvPowerFill.classList.toggle('boost', this.physics.boostTimer > 0);
+      }
+      if (this.ui.evStateLabel) {
+        if (this.physics.boostTimer > 0) {
+          this.ui.evStateLabel.textContent = 'BOOST';
+          this.ui.evStateLabel.className = 'ev-state-label power';
+        } else if (evVal < -0.08) {
+          this.ui.evStateLabel.textContent = 'REGEN';
+          this.ui.evStateLabel.className = 'ev-state-label regen';
+        } else if (evVal > 0.08) {
+          this.ui.evStateLabel.textContent = 'POWER';
+          this.ui.evStateLabel.className = 'ev-state-label power';
+        } else {
+          this.ui.evStateLabel.textContent = 'READY';
+          this.ui.evStateLabel.className = 'ev-state-label';
+        }
+      }
     }
 
     // Horizontal 6-gear indicator bar (1–6 with cyan/gold overdrive glow on gear 6)

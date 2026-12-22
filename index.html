@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261221f" />
+  <link rel="stylesheet" href="style.css?v=20261223c" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -280,7 +280,7 @@
             </div>
 
             <div class="gear-row">
-              <span class="mini-label">GEAR</span>
+              <span id="hud-gear-label" class="mini-label">GEAR</span>
               <div id="gear-bar" class="gear-bar" aria-label="6-speed gear indicator">
                 <span class="gear-seg active" data-gear="1">1</span>
                 <span class="gear-seg" data-gear="2">2</span>
@@ -290,7 +290,7 @@
                 <span class="gear-seg" data-gear="6">6</span>
               </div>
               <span id="hud-gear" class="hidden">1</span>
-              <div id="ev-power-wrap" class="ev-power-wrap" aria-label="EV Regen and Power Meter">
+              <div id="ev-power-wrap" class="ev-power-wrap hidden" aria-label="EV Regen and Power Meter">
                 <div class="ev-bar-track">
                   <div class="ev-half ev-half-left"><div id="ev-regen-fill" class="ev-regen-fill"></div></div>
                   <span class="ev-center-tick"></span>
@@ -333,6 +333,11 @@
             <span class="mob-gear-dot" data-gear="4"></span>
             <span class="mob-gear-dot" data-gear="5"></span>
             <span class="mob-gear-dot" data-gear="6"></span>
+          </div>
+          <div id="mob-ev-bar" class="mob-ev-bar hidden">
+            <div class="ev-half ev-half-left"><div id="mob-ev-regen-fill" class="ev-regen-fill"></div></div>
+            <span class="ev-center-tick"></span>
+            <div class="ev-half ev-half-right"><div id="mob-ev-power-fill" class="ev-power-fill"></div></div>
           </div>
           <div class="mob-bars">
             <div class="rpm-bar mob-rpm-bar"><div id="mob-rpm-fill" class="rpm-fill"></div></div>
@@ -568,6 +573,6 @@
     </section>
   </main>
 
-  <script type="module" src="src/game3d.js?v=20261223b"></script>
+  <script type="module" src="src/game3d.js?v=20261223c"></script>
 </body>
 </html>
