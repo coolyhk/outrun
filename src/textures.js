@@ -1192,7 +1192,7 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     const { canvas, ctx } = makeCanvas(W, H);
 
     // Weathered dark-gray parking-lot asphalt base
-    ctx.fillStyle = '#252930';
+    ctx.fillStyle = '#232830';
     ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 420; i++) {
       const gx = (i * 73) % W;
@@ -1201,25 +1201,40 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
       ctx.fillRect(gx, gy, 3 + (i % 6), 3 + (i % 6));
     }
 
-    // Subtle dark tire skid / rubber tracks down the center driving aisle
+    // Center driving aisle rubber tracks
     ctx.fillStyle = 'rgba(10, 12, 16, 0.34)';
     ctx.fillRect(W * 0.43, 0, 18, H);
     ctx.fillRect(W * 0.54, 0, 18, H);
     ctx.fillStyle = 'rgba(12, 14, 18, 0.18)';
-    ctx.fillRect(W * 0.40, 0, 102, H);
+    ctx.fillRect(W * 0.39, 0, 112, H);
 
-    // Crisp painted white parking stall bay lines along both sides of the aisle
-    ctx.fillStyle = 'rgba(236, 240, 244, 0.86)';
-    // Inner aisle boundary lines
-    ctx.fillRect(W * 0.34, 0, 6, H);
-    ctx.fillRect(W * 0.65, 0, 6, H);
-    // Perpendicular parking stall dividers (every 64px)
-    for (let y = 0; y < H; y += 64) {
-      ctx.fillRect(16, y, W * 0.34 - 16, 6);
-      ctx.fillRect(W * 0.65, y, W - W * 0.65 - 16, 6);
+    // Pedestrian crosswalk aisle stripes at top of tile
+    ctx.fillStyle = 'rgba(242, 246, 250, 0.78)';
+    for (let cx = W * 0.38; cx < W * 0.62; cx += 24) {
+      ctx.fillRect(cx, 16, 12, 42);
     }
 
-    return finalizeTexture(THREE, canvas, { repeatX: 2, repeatY: 6, anisotropy: aniso });
+    // Crisp painted white parking stall bay lines along both sides of the aisle
+    ctx.fillStyle = 'rgba(244, 248, 252, 0.92)';
+    // Outer & inner stall boundary lines
+    ctx.fillRect(14, 0, 6, H);
+    ctx.fillRect(W * 0.35, 0, 7, H);
+    ctx.fillRect(W * 0.64, 0, 7, H);
+    ctx.fillRect(W - 20, 0, 6, H);
+
+    // Perpendicular parking stall dividers (every 64px) + yellow curb wheel-stop bumpers
+    for (let y = 0; y < H; y += 64) {
+      ctx.fillStyle = 'rgba(244, 248, 252, 0.92)';
+      ctx.fillRect(14, y, W * 0.35 - 14, 6);
+      ctx.fillRect(W * 0.64, y, W - W * 0.64 - 14, 6);
+
+      // Bold yellow curb bumpers inside each stall
+      ctx.fillStyle = '#f2b824';
+      ctx.fillRect(30, y + 18, 12, 32);
+      ctx.fillRect(W - 42, y + 18, 12, 32);
+    }
+
+    return finalizeTexture(THREE, canvas, { repeat: true, rx: 1, ry: 2, anisotropy: aniso, srgb: true, shared: true });
   };
 
   const buildSteelTrussTexture = () => {
@@ -2073,6 +2088,78 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
   const smokestackStripe = buildSmokestackStripeTexture();
   const airportTerminalPair = buildAirportTerminalTextures();
 
+  // --- Daikoku PA Rest-Area Storefront & Roof Sign ---
+  const buildDaikokuRestTextures = () => {
+    const W = 512;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const em = makeCanvas(W, H);
+    const ectx = em.ctx;
+
+    ctx.fillStyle = '#2c3442';
+    ctx.fillRect(0, 0, W, H);
+    ectx.fillStyle = '#04060a';
+    ectx.fillRect(0, 0, W, H);
+
+    // Warm convenience-store glass facade on left 60%
+    const g1 = ctx.createLinearGradient(0, 62, 0, 232);
+    g1.addColorStop(0, '#fff5d1');
+    g1.addColorStop(1, '#ffb357');
+    ctx.fillStyle = g1;
+    ctx.fillRect(16, 62, 290, 170);
+    ectx.fillStyle = g1;
+    ectx.fillRect(16, 62, 290, 170);
+
+    // Classic Japanese konbini tricolor awning stripe (green / white / orange)
+    for (const c of [ctx, ectx]) {
+      c.fillStyle = '#00a859'; c.fillRect(16, 36, 290, 10);
+      c.fillStyle = '#ffffff'; c.fillRect(16, 46, 290, 8);
+      c.fillStyle = '#ff6f1e'; c.fillRect(16, 54, 290, 8);
+      // Mullion dividers
+      c.fillStyle = '#202632';
+      for (let x = 74; x < 300; x += 58) c.fillRect(x, 62, 5, 170);
+    }
+
+    // Glowing row of Japanese vending machines on right 35%
+    const vmColors = ['#e83838', '#2288ee', '#ffffff', '#22b86a'];
+    for (let v = 0; v < 4; v++) {
+      const vx = 324 + v * 44;
+      ctx.fillStyle = vmColors[v];
+      ctx.fillRect(vx, 92, 36, 140);
+      ctx.fillStyle = '#fff5dc';
+      ctx.fillRect(vx + 4, 104, 28, 72);
+      ectx.fillStyle = '#ffe9b8';
+      ectx.fillRect(vx + 4, 104, 28, 72);
+    }
+
+    // Roof sign panel (大黒PA / DAIKOKU)
+    const sW = 512;
+    const sH = 128;
+    const sc = makeCanvas(sW, sH);
+    const sem = makeCanvas(sW, sH);
+    for (const [c, bg, fg] of [[sc.ctx, '#006e3a', '#ffffff'], [sem.ctx, '#004224', '#e8fff0']]) {
+      c.fillStyle = bg;
+      c.fillRect(0, 0, sW, sH);
+      c.strokeStyle = fg;
+      c.lineWidth = 6;
+      c.strokeRect(8, 8, sW - 16, sH - 16);
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 62px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif';
+      c.fillText('大黒PA', sW * 0.5, 64, sW - 48);
+    }
+
+    return {
+      facade: registerShared(finalizeTexture(THREE, canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true })),
+      facadeEm: registerShared(finalizeTexture(THREE, em.canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true })),
+      sign: registerShared(finalizeTexture(THREE, sc.canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true })),
+      signEm: registerShared(finalizeTexture(THREE, sem.canvas, { repeat: false, anisotropy: aniso, srgb: true, shared: true })),
+    };
+  };
+
+  const daikokuRestSet = buildDaikokuRestTextures();
+
   return {
     asphalt,
     asphaltRoughness,
@@ -2120,6 +2207,10 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     smokestackStripe,
     airportTerminal: airportTerminalPair.map,
     airportTerminalEmissive: airportTerminalPair.emissiveMap,
+    daikokuRestFacade: daikokuRestSet.facade,
+    daikokuRestFacadeEmissive: daikokuRestSet.facadeEm,
+    daikokuRestSign: daikokuRestSet.sign,
+    daikokuRestSignEmissive: daikokuRestSet.signEm,
     makePlateTexture,
     makeGantryBanner,
     makeForkSignTexture,

@@ -388,7 +388,21 @@
             <span id="title-best" class="best-badge mono">BEST 000000</span>
           </div>
 
-          <!-- Row 2: Single-Row FM Radio Pill Bar -->
+          <!-- Row 2: Live 4-Car Selector + Micro-Spec Readout -->
+          <div class="dock-row dock-row-car" role="group" aria-label="Select car">
+            <span class="dock-label">CAR</span>
+            <div class="car-picker-col">
+              <div id="car-buttons" class="car-buttons">
+                <button type="button" class="car-btn car-f40 selected" data-car="f40" aria-pressed="true"><span class="car-swatch"></span>F40</button>
+                <button type="button" class="car-btn car-blackbird" data-car="blackbird" aria-pressed="false"><span class="car-swatch"></span>BLACKBIRD</button>
+                <button type="button" class="car-btn car-devilz" data-car="devilz" aria-pressed="false"><span class="car-swatch"></span>DEVIL Z</button>
+                <button type="button" class="car-btn car-r34" data-car="r34" aria-pressed="false"><span class="car-swatch"></span>GT-R R34</button>
+              </div>
+              <div id="car-spec-line" class="car-spec-line mono">V8 TWIN-TURBO · BALANCED</div>
+            </div>
+          </div>
+
+          <!-- Row 3: Single-Row FM Radio Pill Bar -->
           <div class="dock-row dock-row-radio" role="group" aria-label="Select radio station">
             <span class="dock-label">FM</span>
             <div id="station-buttons" class="station-buttons"></div>

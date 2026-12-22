@@ -38,12 +38,62 @@ export const NEAR_MISS_MAX_DX = 3.5;
 // Anti-wall longitudinal clearance window for traffic spawning & lane changes
 export const ANTI_WALL_WINDOW = 26.0;
 
+// Subtle, balanced per-car arcade personality profiles (all 4 easily clear the 5-stage clock)
+export const CAR_PROFILES = {
+  f40: {
+    id: 'f40',
+    topSpeedMult: 1.00,
+    boostSpeedMult: 1.00,
+    accelMult: 1.00,
+    gripMult: 1.00,
+    driftAngleMult: 1.00,
+    driftScrubMult: 1.00,
+    boostPowerMult: 1.00,
+  },
+  blackbird: {
+    id: 'blackbird',
+    topSpeedMult: 1.028,
+    boostSpeedMult: 1.02,
+    accelMult: 0.985,
+    gripMult: 1.04,
+    driftAngleMult: 0.96,
+    driftScrubMult: 0.94,
+    boostPowerMult: 1.00,
+  },
+  devilz: {
+    id: 'devilz',
+    topSpeedMult: 1.012,
+    boostSpeedMult: 1.035,
+    accelMult: 1.01,
+    gripMult: 0.97,
+    driftAngleMult: 1.07,
+    driftScrubMult: 0.92,
+    boostPowerMult: 1.06,
+  },
+  r34: {
+    id: 'r34',
+    topSpeedMult: 1.005,
+    boostSpeedMult: 1.01,
+    accelMult: 1.055,
+    gripMult: 1.08,
+    driftAngleMult: 0.94,
+    driftScrubMult: 0.90,
+    boostPowerMult: 1.02,
+  },
+};
+
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export class CarPhysics {
   constructor() {
+    this.carProfile = CAR_PROFILES.f40;
     this.reset();
+  }
+
+  setCarProfile(carId = 'f40') {
+    const key = String(carId || 'f40').toLowerCase();
+    this.carProfile = CAR_PROFILES[key] || CAR_PROFILES.f40;
   }
 
   reset(startS = 16, startD = 0) {
@@ -207,7 +257,8 @@ export class CarPhysics {
       ? clamp((Math.abs(this.steerAngle) * 0.85 + Math.abs(cornerLoad) * 0.5) * speedFactor, 0, 1)
       : 0;
 
-    const deepAngle = 0.56 + 0.12 * (steerInput * this.driftDir > 0.25 ? 1 : 0);
+    const prof = this.carProfile || CAR_PROFILES.f40;
+    const deepAngle = (0.56 + 0.12 * (steerInput * this.driftDir > 0.25 ? 1 : 0)) * prof.driftAngleMult;
     const targetDriftAngle = this.drifting
       ? -this.driftDir * deepAngle
       : normalSlip;
@@ -215,15 +266,19 @@ export class CarPhysics {
 
     // 2. Progressive 5-Gear Longitudinal Speed & Aero-Drag Acceleration Curve
     const slipAdd = this.slipstream * SLIP_BONUS;
-    const baseMax = this.boostTimer > 0 ? BOOST_SPEED : TOP_SPEED;
+    const carTopSpeed = TOP_SPEED * prof.topSpeedMult;
+    const carBoostSpeed = BOOST_SPEED * prof.boostSpeedMult;
+    const baseMax = this.boostTimer > 0 ? carBoostSpeed : carTopSpeed;
     const maxSpeed = baseMax + slipAdd;
     const speedFrac = clamp(this.speed / Math.max(1, maxSpeed), 0, 1);
     const throttleHeld = Boolean(input.up || (input.autoGas && !input.down));
 
     if (throttleHeld || this.boostTimer > 0) {
-      // Punchy launch in Gears 1-3, realistic aerodynamic drag climb across Gears 4-5 toward 295 km/h
+      // Punchy launch in Gears 1-3, realistic aerodynamic drag climb across Gears 4-5 toward ~295+ km/h
       const dragCurve = Math.pow(Math.max(0, 1 - speedFrac), 1.55);
-      const accelBase = this.boostTimer > 0 ? 27.5 : 18.0 + slipAdd * 0.6;
+      const accelBase = this.boostTimer > 0
+        ? 27.5 * prof.boostPowerMult
+        : (18.0 * prof.accelMult) + slipAdd * 0.6;
       const accel = this.boostTimer > 0
         ? accelBase * (0.36 + 0.92 * (1 - speedFrac))
         : accelBase * (0.12 + 1.18 * dragCurve);
@@ -240,7 +295,7 @@ export class CarPhysics {
 
     if (this.drifting) {
       // Cornering scrub during deep powerslide, rewarded by exit Turbo Boost after >=0.40s
-      this.speed -= 3.6 * safeDt;
+      this.speed -= 3.6 * prof.driftScrubMult * safeDt;
     } else if (Math.abs(this.steerAngle) > 0.15 && this.speed > 35) {
       // Realistic slight tire scrub on hard high-speed normal steering
       this.speed -= Math.abs(this.steerAngle) * speedFrac * 2.2 * safeDt;
@@ -248,7 +303,7 @@ export class CarPhysics {
 
     // 3. Lateral Grip, Weight-Transfer Inertia & Centrifugal Pull
     const halfW = roadSample.halfWidth || 9.0;
-    const grip = this.drifting ? 6.0 : 7.6;
+    const grip = (this.drifting ? 6.0 : 7.6) * prof.gripMult;
 
     // Desired lateral velocity from player steering (progressive weight inertia, never rigid/on-rails)
     const steerLatMax = this.drifting ? 16.2 : 16.8;

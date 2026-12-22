@@ -30,6 +30,9 @@ import {
   createDaikokuCarMeetRows,
   createYokohamaBayBridge,
   createDaikokuTrussGantry,
+  createZojojiTemple,
+  createFactoryPipeGantry,
+  createCargoFreighter,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
@@ -1489,7 +1492,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     // Tokyo Port, C1 Airport Route & Yokohama Factory:
     // Left (inland) = wide solid dark concrete/tarmac apron; Right (waterfront) = concrete quay/runway strip + -12 seawall drop into bay/canal water!
     if (biome.isPort || biome.isAirport || biome.isFactory) {
-      const rightEdge = biome.isPort ? 34.0 : 24.0;
+      const rightEdge = biome.isPort ? 38.0 : 24.0;
       if (side < 0) {
         const apronGeo = buildRibbonGeo(
           THREE,
@@ -1871,6 +1874,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     tokyoSkyscraper: [],
     tunnelRing: [],
     portGantryCrane: [],
+    portGantryCraneHoist: [],
     shippingContainerStack: [],
     portLightMast: [],
     daikokuRestBuilding: [],
@@ -1880,12 +1884,14 @@ export function buildStageGroup(THREE, stageData, textures) {
     shibaChevronBarrierRight: [],
     shibaParkTree: [],
     shibaGlassSkyscraper: [],
+    toranomonGlassTower: [],
     shibuyaNeonBuilding: [],
     shibuyaGlassTower: [],
     shibuyaStreetTree: [],
     shibuyaSidewalkGuardrail: [],
     shibuyaPedestrianSignal: [],
     factoryCrackingTower: [],
+    factoryGasSpheres: [],
     factorySmokestack: [],
     factoryTankCluster: [],
     factoryFloodlightMast: [],
@@ -2419,7 +2425,8 @@ export function buildStageGroup(THREE, stageData, textures) {
       }
     } else if (biome.id === 'tokyo_tower') {
       // Tokyo Tower (Stage 2 Right — Elevated C1 Shiba Park Midnight):
-      // Red/white chevron curve barriers, gray acoustic sound walls, sodium lamps, park trees, sleek glass towers left, hero Tokyo Tower right!
+      // Bold red/white chevron curve barriers, warm sodium lamps, sculpted warm-lit Shiba Park trees,
+      // Toranomon Hills / Minato-ku left skyline, Zojoji Temple complex & EXACTLY ONE colossal Hero Tokyo Tower!
       if (i % 2 === 0 && ls < propEndS) {
         pushProp('shibaChevronBarrierLeft', nd, -(hw + 4.35));
         pushProp('shibaChevronBarrierRight', nd, hw + 4.35);
@@ -2430,30 +2437,41 @@ export function buildStageGroup(THREE, stageData, textures) {
         pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.4, { y: 0.068 });
       }
-      // Shiba Park foliage peeking over the acoustic sound wall on both sides
-      if (i % 5 === 1 && ls < propEndS) {
-        pushProp('shibaParkTree', nd, hw + 9.5 + rng() * 8.0, { y: -1.2, scale: 0.9 + rng() * 0.45, color: 0x24422c });
-        if (i % 10 === 1) {
-          pushProp('shibaParkTree', nd, -(hw + 9.5 + rng() * 6.0), { y: -1.4, scale: 0.85 + rng() * 0.4, color: 0x1e3826 });
+      // Sculpted multi-tiered Shiba Park zelkova/ginkgo tree clusters (skipping clear sightline for Zojoji Temple & Hero Tower)
+      const inTempleSightline = i >= 415 && i <= 545;
+      if (!inTempleSightline && i % 6 === 1 && ls < propEndS) {
+        const treeCol = i % 12 === 1 ? 0x3b6036 : 0x4b6a38;
+        pushProp('shibaParkTree', nd, hw + 10.5 + rng() * 9.0, { y: -1.4, scale: 0.92 + rng() * 0.42, color: treeCol });
+        if (i % 12 === 1) {
+          pushProp('shibaParkTree', nd, -(hw + 10.0 + rng() * 5.0), { y: -1.6, scale: 0.85 + rng() * 0.35, color: 0x305232 });
         }
       }
-      // Sleek dark-blue modern glass skyscrapers on the LEFT skyline
-      if (i % 9 === 3) {
-        pushProp('shibaGlassSkyscraper', nd, -(hw + 24 + rng() * 26), {
-          y: -4.0,
-          sx: 0.9 + rng() * 0.75,
-          sy: 0.85 + rng() * 1.1,
-          sz: 0.9 + rng() * 0.7,
-          color: 0xa8c8ff,
-        });
+      // Left skyline: crisp C1-style glass skyscrapers + sleek curved-facade Toranomon Hills towers
+      if (i % 8 === 3) {
+        if (i % 32 === 11) {
+          pushProp('toranomonGlassTower', nd, -(hw + 32 + rng() * 14), {
+            y: -4.0,
+            scale: 0.92 + rng() * 0.25,
+          });
+        } else {
+          pushProp('shibaGlassSkyscraper', nd, -(hw + 22 + rng() * 26), {
+            y: -4.0,
+            sx: 0.9 + rng() * 0.78,
+            sy: 0.88 + rng() * 1.15,
+            sz: 0.9 + rng() * 0.72,
+            color: 0xa8c8ff,
+          });
+        }
       }
-      // Hero close-up illuminated Tokyo Tower looming dramatically beside the RIGHT-hand bend!
-      if (i === 260) {
-        placeOn(nd, hw + 46.0, createShibaTokyoTower(THREE, textures), -2.5);
-      } else if (i === 560) {
-        placeOn(nd, hw + 58.0, createShibaTokyoTower(THREE, textures), -4.0);
+      // Zojoji Temple (Sangedatsumon vermilion gate + Dai-den Main Hall) framing the Tokyo Tower sightline on the RIGHT
+      if (i === 435) {
+        placeOn(nd, hw + 42.0, createZojojiTemple(THREE, textures), -1.5, -Math.PI / 2);
       }
-      if (i === 130 || i === 450) {
+      // SINGLE-INSTANCE LANDMARK RULE: EXACTLY ONE colossal Hero Tokyo Tower at ~58% along the stage!
+      if (i === 520) {
+        placeOn(nd, hw + 62.0, createShibaTokyoTower(THREE, textures), -2.5);
+      }
+      if (i === 130 || i === 360 || i === 660) {
         placeOn(nd, 0, createShibaSignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'airport') {
@@ -2497,46 +2515,60 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, 0, createAirportSignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'factory') {
-      // Yokohama Factory (Stage 3 Right — Deep Industrial Night):
-      // Left (inland concrete apron): dense cracking towers, red/white striped smokestacks, floodlight masts.
-      // Right (waterfront concrete quay): tank/pier clusters with marine loading arms + shimmering canal buoys (ZERO floating structures in water!).
-      if (i % 10 === 0) {
+      // Yokohama Factory (Stage 3 Right — Dense Keihin Refinery Nightscape):
+      // ZERO office buildings! Dense multi-tower distillation complexes, glossy gas spheres, red/white striped smokestacks w/ steam,
+      // overhead steel pipe-bridge gantries, warm/cool floodlight masts, and concrete waterfront tank/loading-arm piers on the right!
+      if (i % 8 === 0) {
         pushProp('factoryFloodlightMast', nd, -(hw + 6.5), { y: -0.1 });
+        pushProp('tokyoSodiumLampRight', nd, hw + 5.2, { y: -0.1 });
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
-      // Dense petrochemical cracking towers on LEFT solid apron
-      if (i % 11 === 3 && ls < propEndS) {
-        pushProp('factoryCrackingTower', nd, -(hw + 20.0 + rng() * 24.0), {
+      // Dense petrochemical cracking & distillation complexes lining the LEFT concrete apron (foreground + mid-row)
+      if (i % 7 === 2 && ls < propEndS) {
+        pushProp('factoryCrackingTower', nd, -(hw + 19.5 + rng() * 14.0), {
           y: -0.2,
-          scale: 0.88 + rng() * 0.42,
-          yawAdd: (rng() - 0.5) * 0.6,
+          scale: 0.92 + rng() * 0.42,
+          yawAdd: (rng() - 0.5) * 0.5,
         });
       }
-      // Tall red-and-white striped smokestacks on LEFT solid apron
-      if (i % 24 === 8 && ls < propEndS) {
-        pushProp('factorySmokestack', nd, -(hw + 36.0 + rng() * 20.0), {
+      // Glossy metallic spherical gas tanks & wide oil tanks alternating along the LEFT refinery yard
+      if (i % 15 === 6 && ls < propEndS) {
+        pushProp('factoryGasSpheres', nd, -(hw + 44.0 + rng() * 12.0), {
+          y: -0.2,
+          scale: 0.95 + rng() * 0.25,
+          yawAdd: (rng() - 0.5) * 0.35,
+        });
+      }
+      // Towering red-and-white striped smokestacks with red obstruction beacons & lit vertical steam plumes
+      if (i % 18 === 9 && ls < propEndS) {
+        pushProp('factorySmokestack', nd, -(hw + 34.0 + rng() * 24.0), {
           y: -0.3,
-          scale: 0.92 + rng() * 0.25,
+          scale: 0.95 + rng() * 0.28,
         });
       }
-      // Waterfront tank & marine loading-arm pier clusters seated on RIGHT concrete quay edge (arm extends over canal)
-      if (i % 26 === 10 && ls < propEndS - 100) {
+      // Overhead industrial steel pipe-bridge gantries spanning the refinery expressway
+      if (i === 210 || i === 390 || i === 610) {
+        placeOn(nd, 0, createFactoryPipeGantry(THREE, textures, 28));
+      }
+      // Waterfront tank & marine loading-arm pier clusters seated squarely on RIGHT concrete quay edge
+      if (i % 20 === 8 && ls < propEndS - 100) {
         pushProp('factoryTankCluster', nd, hw + 17.5, {
           y: -0.05,
-          scale: 0.85 + rng() * 0.15,
+          scale: 0.88 + rng() * 0.14,
           yawAdd: 0,
         });
       }
       // Shimmering cyan / amber / emerald reflection buoys along right industrial canal
-      if (i % 14 === 5) {
+      if (i % 12 === 4) {
         const canalCols = [0x36f5e8, 0xffaa3c, 0x26f598];
-        pushProp('buoyLight', nd, hw + 38 + rng() * 34, {
+        pushProp('buoyLight', nd, hw + 36 + rng() * 36, {
           y: stageData.seaLevel - nd.y - 0.1,
           scale: 0.95 + rng() * 0.22,
           color: canalCols[i % canalCols.length],
         });
       }
-      if (i === 150 || i === 490) {
+      if (i === 140 || i === 480) {
         placeOn(nd, 0, createFactorySignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'harbor_tunnel') {
@@ -2553,32 +2585,36 @@ export function buildStageGroup(THREE, stageData, textures) {
       }
     } else if (biome.id === 'daikoku') {
       // Daikoku PA (Stage 4 Right — Golden Sunrise Car Meet):
-      // STRICT BRANCH ISOLATION: ZERO tunnel rings! Wide concrete parking aprons on BOTH sides packed with instanced 90s JDM meet cars,
-      // PA rest buildings, floodlights, steel truss gantries, and Yokohama Bay Bridge towering over left bay water!
-      if (i % 12 === 0) {
-        pushProp('daikokuFloodlight', nd, -(hw + 8.0), { y: -0.05 });
-        pushProp('daikokuFloodlight', nd, hw + 8.0, { y: -0.05 });
+      // STRICT BRANCH ISOLATION: ZERO tunnel rings! Wide asphalt parking aprons on BOTH sides packed with 4 parallel rows of 90s JDM meet cars,
+      // Daikoku PA rest buildings (konbini/vending glow + 大黒PA roof sign), stadium floodlights, steel truss gantries,
+      // and Yokohama Bay Bridge positioned cleanly OFF the road over the far-left bay water!
+      if (i % 10 === 0) {
+        pushProp('daikokuFloodlight', nd, -(hw + 26.5), { y: -0.05 });
+        pushProp('daikokuFloodlight', nd, hw + 26.5, { y: -0.05 });
+        pushProp('lightPool', nd, -(hw + 14.5), { y: 0.05, scale: 1.5 });
+        pushProp('lightPool', nd, hw + 14.5, { y: 0.05, scale: 1.5 });
       }
-      // Low PA rest-area buildings along outer right parking apron
-      if (i % 48 === 18 && ls < propEndS - 80) {
-        pushProp('daikokuRestBuilding', nd, hw + 31.0, {
+      // Modern Daikoku PA main rest-area buildings along the outer right lot edge (facing the parked cars & road)
+      if (i % 44 === 18 && ls < propEndS - 80) {
+        pushProp('daikokuRestBuilding', nd, hw + 33.0, {
           y: -0.05,
-          yawAdd: Math.PI / 2,
+          yawAdd: -Math.PI / 2,
         });
       }
       // Silhouetted Yokohama skyline far across the left bay water
-      if (i % 28 === 10) {
-        pushProp('tokyoSkyscraper', nd, -(hw + 145 + rng() * 40), {
+      if (i % 24 === 10) {
+        pushProp('tokyoSkyscraper', nd, -(hw + 185 + rng() * 45), {
           y: stageData.seaLevel - nd.y - 2.0,
-          sx: 1.1 + rng() * 0.7,
-          sy: 0.75 + rng() * 0.85,
-          sz: 1.1 + rng() * 0.6,
+          sx: 1.15 + rng() * 0.7,
+          sy: 0.8 + rng() * 0.9,
+          sz: 1.15 + rng() * 0.6,
           color: 0x3b3556,
         });
       }
-      // Iconic white twin H-pylon Yokohama Bay Bridge towering across the LEFT bay horizon!
-      if (i === 230 || i === 560) {
-        placeOn(nd, -(hw + 88.0), createYokohamaBayBridge(THREE, textures), stageData.seaLevel - nd.y, Math.PI / 2);
+      // FIXED BAY BRIDGE PLACEMENT: Placed 100% OFF the road over far-left bay water (lateral -(hw + 125.0) = -134m),
+      // aligned nearly parallel to the highway (yawAdd: 0.08) so neither pylons nor the 380m deck ever intersect the road!
+      if (i === 360) {
+        placeOn(nd, -(hw + 125.0), createYokohamaBayBridge(THREE, textures), stageData.seaLevel - nd.y, 0.08);
       }
       // Tall steel highway truss gantries with glowing 大黒PA / DAIKOKU PARKING AREA signs
       if (i === 130 || i === 440 || i === 710) {
@@ -2586,19 +2622,32 @@ export function buildStageGroup(THREE, stageData, textures) {
       }
     } else if (biome.id === 'tokyo_port') {
       // Tokyo Port (Stage 5 Night -> Dawn Finale):
-      // - Right (harbor side): concrete quay deck + red/white gantry cranes facing outward over open bay (yawAdd: 0 -> +X boom) + buoys; NO buildings in water!
-      // - Left (inland side): solid terminal apron + harbor light masts + shipping container stacks + low port warehouses set back inland.
-      const containerColors = [0xd4382c, 0x1d68b8, 0x159a8e, 0xe87b22, 0x2e4a7d];
+      // - Right (harbor quay): giant 2.6x STS red/white gantry cranes (standard + mid-air hoisting variant),
+      //   colorful shipping containers stacked DIRECTLY BENEATH the wide crane portal legs, and 3 huge docked cargo freighters in harbor water!
+      // - Left (inland terminal): solid concrete apron + harbor light masts + shipping container stacks + low port warehouses set back inland.
+      const containerColors = [0xd4382c, 0x1d68b8, 0x159a8e, 0xe87b22, 0x268a4c, 0x2e4a7d];
       if (i % 10 === 0) {
         pushProp('portLightMast', nd, -(hw + 8.5), { y: -0.4 });
+        pushProp('portLightMast', nd, hw + 9.2, { y: -0.1 });
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
+      // Left (inland) shipping container stacks
       if (i % 9 === 3) {
         pushProp('shippingContainerStack', nd, -(hw + 16 + rng() * 14), {
           y: -0.4,
           scale: 0.95 + rng() * 0.28,
           yawAdd: (rng() - 0.5) * 0.14,
           color: containerColors[Math.floor(rng() * containerColors.length)],
+        });
+      }
+      // Right concrete quay: colorful shipping containers stacked DIRECTLY UNDERNEATH & BETWEEN the giant STS crane portal legs!
+      if (i % 8 === 4 && ls < propEndS - 90) {
+        pushProp('shippingContainerStack', nd, hw + 21.5 + (i % 16 === 4 ? -3.0 : 3.5), {
+          y: -0.05,
+          scale: 0.92 + rng() * 0.18,
+          yawAdd: Math.PI / 2,
+          color: containerColors[(i + 2) % containerColors.length],
         });
       }
       // Low port warehouses / terminal buildings strictly on the LEFT (inland) apron behind containers
@@ -2614,18 +2663,24 @@ export function buildStageGroup(THREE, stageData, textures) {
           color: 0xbac6d8,
         });
       }
-      // Red-and-white container gantry cranes seated squarely on the RIGHT concrete quay,
-      // boom (+X local) extending outward over open harbor water, rear arm (-14*sc) clear of right guardrail (hw+4.25).
-      if (i % 28 === 10 && ls < propEndS - 120) {
-        pushProp('portGantryCrane', nd, hw + 23.0, {
+      // Giant 2.6x red-and-white STS container gantry cranes seated squarely on the RIGHT concrete quay (hw+24.5, rear boom clears guardrail!),
+      // alternating hoisting variant with suspended mid-air container over the docked cargo freighters!
+      if (i % 26 === 10 && ls < propEndS - 110) {
+        const nearShip = (Math.abs(i - 180) < 60) || (Math.abs(i - 440) < 60) || (Math.abs(i - 700) < 60);
+        pushProp(nearShip ? 'portGantryCraneHoist' : 'portGantryCrane', nd, hw + 24.5, {
           y: -0.05,
-          scale: 0.92 + rng() * 0.16,
+          scale: 1.0 + rng() * 0.10,
           yawAdd: 0,
+          color: containerColors[i % containerColors.length],
         });
+      }
+      // 3 huge docked Container Cargo Ships / Freighters moored in harbor water directly alongside the right concrete quay!
+      if (i === 180 || i === 440 || i === 700) {
+        placeOn(nd, hw + 56.0, createCargoFreighter(THREE, textures), stageData.seaLevel - nd.y, 0);
       }
       if (i % 16 === 6) {
         const buoyCol = (i % 32 < 16) ? 0xffb85c : 0x38f0e8;
-        pushProp('buoyLight', nd, hw + 44 + rng() * 34, {
+        pushProp('buoyLight', nd, hw + 86 + rng() * 34, {
           y: stageData.seaLevel - nd.y - 0.1,
           scale: 0.95 + rng() * 0.2,
           color: buoyCol,
@@ -2671,25 +2726,32 @@ export function buildStageGroup(THREE, stageData, textures) {
     }
   }
 
-  // Daikoku PA Instanced 90s JDM Car Meet Fleet (120+ parked cars in neat rows on BOTH aprons, strictly clear of road lanes!)
+  // Daikoku PA Instanced 90s JDM Car Meet Fleet: 4 dense parallel rows (2 left, 2 right, ~160+ parked JDM cars nose-to-nose in painted stalls!)
   if (biome.id === 'daikoku') {
     const meetPlacements = [];
-    for (let i = 20; i < mainNodes.length - 30; i += 6) {
+    for (let i = 16; i < mainNodes.length - 26; i += 4) {
       const nd = mainNodes[i];
       if (nd.localS > propEndS - 40) break;
       const hw = nd.halfWidth;
       const rx = Math.cos(nd.yaw);
       const rz = Math.sin(nd.yaw);
-      // Two neat perpendicular/angled bay rows on each side (outside hw+4.45 guardrail, inside hw+42 seawall)
+      // 4 parallel rows (2 left + 2 right), strictly outside hw+4.45 highway guardrails and inside hw+42 seawall!
       for (const side of [-1, 1]) {
-        for (const bayOff of [12.5, 22.0]) {
-          if (rng() < 0.22) continue; // natural occasional open parking stall
-          const dist = side * (hw + bayOff);
+        const rows = [
+          { off: 10.8, faceOut: false },
+          { off: 19.6, faceOut: true },
+        ];
+        for (const row of rows) {
+          if (rng() < 0.14) continue; // occasional open stall for realism
+          const dist = side * (hw + row.off);
+          const baseYaw = side < 0
+            ? (row.faceOut ? -Math.PI * 0.5 : Math.PI * 0.5)
+            : (row.faceOut ? Math.PI * 0.5 : -Math.PI * 0.5);
           meetPlacements.push({
             x: nd.x + rx * dist,
             y: nd.y - 0.02,
             z: nd.z + rz * dist,
-            ry: -nd.yaw + (side < 0 ? Math.PI * 0.44 : -Math.PI * 0.44) + (rng() - 0.5) * 0.08,
+            ry: -nd.yaw + baseYaw + (rng() - 0.5) * 0.06,
             variant: rng() < 0.45 ? 'supercar' : 'coupe',
           });
         }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261221d';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261221d';
 import {
   BIOMES,
   STAGE_LEN,
@@ -32,6 +32,14 @@ const STORAGE_STEER_KEY = 'sunset_drive_86_steer';
 const STORAGE_BGM_VOL_KEY = 'sunset_drive_86_bgm_vol';
 const STORAGE_SFX_VOL_KEY = 'sunset_drive_86_sfx_vol';
 const STORAGE_COURSE_KEY = 'sunset_drive_86_course';
+const STORAGE_CAR_KEY = 'sunset_drive_86_car';
+
+const PLAYER_CARS = {
+  f40: { id: 'f40', label: 'F40', spec: 'V8 TWIN-TURBO · BALANCED' },
+  blackbird: { id: 'blackbird', label: 'BLACKBIRD', spec: 'FLAT-6 TURBO · TOP SPEED' },
+  devilz: { id: 'devilz', label: 'DEVIL Z', spec: 'L28 TWIN-TURBO · DRIFT PUNCH' },
+  r34: { id: 'r34', label: 'GT-R R34', spec: 'RB26 TWIN-TURBO · AWD GRIP' },
+};
 
 const COURSES = {
   coastal: {
@@ -1058,8 +1066,10 @@ class Outrun3DGame {
     this.oceanMesh.position.y = this.oceanY;
     this.scene.add(this.oceanMesh);
 
-    // Hero Player Car (1987 Ferrari F40) + glossy sunset reflection tuning
-    this.player = createPlayerCar(THREE, this.textures);
+    // Hero Player Car (F40 / Blackbird 911 Turbo / Devil Z S30 / GT-R R34) + glossy sunset reflection tuning
+    const savedCar = (localStorage.getItem(STORAGE_CAR_KEY) || 'f40').toLowerCase();
+    this.carId = PLAYER_CARS[savedCar] ? savedCar : 'f40';
+    this.player = createHeroCar(THREE, this.textures, this.carId);
     this.enhanceVehicleReflections(this.player.group);
     this.scene.add(this.player.group);
 
@@ -1072,9 +1082,11 @@ class Outrun3DGame {
 
     // State
     this.physics = new CarPhysics();
+    this.physics.setCarProfile(this.carId);
     this.mode = 'title'; // 'title' | 'countdown' | 'playing' | 'paused' | 'finished' | 'gameover'
     this.loadCourseRecords();
     this.syncCourseUi();
+    this.syncCarUi();
     const savedSt = localStorage.getItem(STORAGE_STATION_KEY);
     if (savedSt !== null) {
       const parsed = Number(savedSt);
@@ -1549,6 +1561,8 @@ class Outrun3DGame {
       btnSettingsTitle: id('btn-settings-title'),
       titleSettingsDrawer: id('title-settings-drawer'),
       courseBtns: Array.from(document.querySelectorAll('.course-btn')),
+      carBtns: Array.from(document.querySelectorAll('.car-btn')),
+      carSpecLine: id('car-spec-line'),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
       volBgmTitle: id('vol-bgm-title'),
       volBgmTitleVal: id('vol-bgm-title-val'),
@@ -2349,6 +2363,61 @@ class Outrun3DGame {
     this.audio.playSfx('ui_click');
   }
 
+  syncCarUi() {
+    const car = PLAYER_CARS[this.carId] || PLAYER_CARS.f40;
+    if (this.ui?.carBtns) {
+      for (const btn of this.ui.carBtns) {
+        const active = btn.dataset.car === car.id;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+    if (this.ui?.carSpecLine) {
+      this.ui.carSpecLine.textContent = car.spec;
+    }
+  }
+
+  setPlayerCar(carId) {
+    const key = String(carId || '').toLowerCase();
+    if (!PLAYER_CARS[key] || this.carId === key) return;
+    this.audio.unlock();
+    this.carId = key;
+    try {
+      localStorage.setItem(STORAGE_CAR_KEY, key);
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+    this.physics.setCarProfile(key);
+
+    // Swap active 3D hero car live while preserving world pose, VFX children & headlight intensity
+    const prev = this.player;
+    const prevPos = prev?.group?.position?.clone();
+    const prevRot = prev?.group?.rotation?.clone();
+    const prevVis = prev?.group?.visible ?? true;
+
+    if (prev?.group) {
+      if (this.slipGroup && this.slipGroup.parent === prev.group) prev.group.remove(this.slipGroup);
+      if (this.passFlashMesh && this.passFlashMesh.parent === prev.group) prev.group.remove(this.passFlashMesh);
+      this.scene.remove(prev.group);
+      disposeObjectTree(THREE, prev.group);
+    }
+
+    this.player = createHeroCar(THREE, this.textures, key);
+    this.enhanceVehicleReflections(this.player.group);
+    if (prevPos) this.player.group.position.copy(prevPos);
+    if (prevRot) {
+      this.player.group.rotation.order = prevRot.order;
+      this.player.group.rotation.copy(prevRot);
+    }
+    this.player.group.visible = prevVis;
+    if (this.slipGroup) this.player.group.add(this.slipGroup);
+    if (this.passFlashMesh) this.player.group.add(this.passFlashMesh);
+    this.scene.add(this.player.group);
+    this.setHeadlightsIntensity(this.headlightIntensity);
+    this.syncCarUi();
+    this.audio.playSfx('ui_click');
+  }
+
   // ==================== UI & EVENTS ====================
   buildStationButtons() {
     this.ui.stationButtons.innerHTML = '';
@@ -2673,6 +2742,11 @@ class Outrun3DGame {
     if (this.ui.courseBtns) {
       for (const btn of this.ui.courseBtns) {
         btn.addEventListener('click', () => this.setCourse(btn.dataset.course));
+      }
+    }
+    if (this.ui.carBtns) {
+      for (const btn of this.ui.carBtns) {
+        btn.addEventListener('click', () => this.setPlayerCar(btn.dataset.car));
       }
     }
     if (this.ui.trafficBtns) {
@@ -3677,20 +3751,23 @@ class Outrun3DGame {
       }
     }
 
-    // Triple-center exhaust pops (upshift/throttle) & roaring Turbo outer + blue-white center wastegate flames
+    // Variable-count exhaust pops & roaring Turbo flames (3 for F40, 2 for Blackbird/Devil Z, 1 scaled 1.25x for GT-R R34)
     const flames = this.player.flames;
-    if (flames && flames.length === 3) {
+    if (flames && flames.length > 0) {
+      const count = flames.length;
+      const baseScale = this.player.exhaustFlameScale || 1.0;
       const popAmt = this.exhaustPopTimer > 0 ? clamp(this.exhaustPopTimer / 0.16, 0, 1) : 0;
       const showFlame = boostingNow || popAmt > 0.02;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < count; i++) {
         const fg = flames[i];
+        if (!fg) continue;
         fg.visible = showFlame;
         if (!showFlame) continue;
         const flick = 0.85 + 0.38 * Math.sin(this.globalTime * 68 + i * 2.25);
         const outerM = fg.children[0]?.material;
         const coreM = fg.children[1]?.material;
         if (boostingNow) {
-          const isCenter = i === 1;
+          const isCenter = count === 3 ? i === 1 : count === 1;
           if (outerM) {
             outerM.color.setHex(isCenter ? 0x28d7ff : 0xff6a1a);
             outerM.opacity = isCenter ? 0.90 : 0.78;
@@ -3699,8 +3776,8 @@ class Outrun3DGame {
             coreM.color.setHex(isCenter ? 0xffffff : 0x66e8ff);
             coreM.opacity = 0.98;
           }
-          const lenS = isCenter ? 1.55 * flick : 1.08 * flick;
-          const widS = isCenter ? 1.18 : 0.96;
+          const lenS = (isCenter ? 1.55 : 1.08) * flick * baseScale;
+          const widS = (isCenter ? 1.18 : 0.96) * baseScale;
           fg.scale.set(widS, widS, lenS);
         } else {
           // Crisp orange-blue upshift/throttle backfire pops
@@ -3712,8 +3789,8 @@ class Outrun3DGame {
             coreM.color.setHex(0x8ae8ff);
             coreM.opacity = 0.95 * popAmt;
           }
-          const s = (0.45 + 0.65 * popAmt) * flick * (i === 1 ? 1.15 : 0.85);
-          fg.scale.set(0.85, 0.85, s);
+          const s = (0.45 + 0.65 * popAmt) * flick * (count === 3 && i === 1 ? 1.15 : 0.92) * baseScale;
+          fg.scale.set(0.85 * baseScale, 0.85 * baseScale, s);
         }
       }
     }
