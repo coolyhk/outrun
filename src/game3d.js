@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261222d';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261222f';
 import {
   BIOMES,
   STAGE_LEN,
@@ -3294,7 +3294,7 @@ class Outrun3DGame {
         this.audio.playSfx('countdown');
       }
       this.physics.rpm = throttleHeld ? lerp(this.physics.rpm, 0.88, dt * 6) : lerp(this.physics.rpm, 0.2, dt * 4);
-      this.audio.updateEngine({ speedRatio: 0.08, rpm: this.physics.rpm, gear: 1, active: true });
+      this.audio.updateEngine({ speedRatio: 0.08, rpm: this.physics.rpm, gear: 1, active: true, isEV: Boolean(this.player?.isEV) });
       this.physics.stepTraffic(dt, this.traffic, this.course, true, this.getTrafficDensityMult());
       if (this.countdownTimer <= 0) {
         this.mode = 'playing';
@@ -3308,7 +3308,7 @@ class Outrun3DGame {
       this.physics.s += this.physics.speed * dt;
       this.physics.stepTraffic(dt, this.traffic, this.course, true, this.getTrafficDensityMult());
       if (this.mode === 'finished') this.updateFireworks(dt);
-      this.audio.updateEngine({ speedRatio: this.physics.speed / TOP_SPEED, rpm: 0.2, gear: 1, active: this.physics.speed > 4 });
+      this.audio.updateEngine({ speedRatio: this.physics.speed / TOP_SPEED, rpm: 0.2, gear: 1, active: this.physics.speed > 4, isEV: Boolean(this.player?.isEV) });
     } else {
       // Active Racing!
       this.elapsedTime += dt;
@@ -3573,6 +3573,7 @@ class Outrun3DGame {
         boosting: this.physics.boostTimer > 0,
         slipstream: this.physics.slipstream,
         active: true,
+        isEV: Boolean(this.player?.isEV),
       });
     }
 
@@ -3618,9 +3619,11 @@ class Outrun3DGame {
       } else if (ev.type === 'drift_end') {
         this.showCallout(`DRIFT +${ev.score}`, 'good', 0.75);
       } else if (ev.type === 'gear_shift') {
-        this.audio.playSfx('gear_shift');
-        if (this.physics.gear > this.prevGear) {
-          this.exhaustPopTimer = 0.16;
+        if (!this.player?.isEV) {
+          this.audio.playSfx('gear_shift');
+          if (this.physics.gear > this.prevGear) {
+            this.exhaustPopTimer = 0.16;
+          }
         }
       } else if (ev.type === 'bump') {
         this.audio.playSfx('bump');
@@ -3685,8 +3688,8 @@ class Outrun3DGame {
     const boostingNow = this.physics.boostTimer > 0;
     const kDyn = 1 - Math.exp(-10 * dt);
 
-    // Trigger crisp orange-blue exhaust pop when slamming throttle back on at speed
-    if (throttleHeld && !this.prevThrottle && this.physics.speed > 26 && this.mode === 'playing') {
+    // Trigger crisp orange-blue exhaust pop when slamming throttle back on at speed (gas cars only)
+    if (!this.player?.isEV && throttleHeld && !this.prevThrottle && this.physics.speed > 26 && this.mode === 'playing') {
       this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.14);
     }
     this.prevThrottle = throttleHeld;

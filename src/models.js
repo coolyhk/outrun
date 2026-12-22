@@ -2625,6 +2625,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
 
   return {
     carId,
+    isEV: isModel3,
     group,
     bodyGroup,
     chassisGroup: bodyGroup,
