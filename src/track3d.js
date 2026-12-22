@@ -29,6 +29,7 @@ import {
   createAirportControlTower,
   createDaikokuCarMeetRows,
   createYokohamaBayBridge,
+  createShutokoFlyover,
   createDaikokuTrussGantry,
   createZojojiTemple,
   createFactoryPipeGantry,
@@ -1116,6 +1117,69 @@ function buildRibbonGeo(THREE, nodes, halfWidthFn, yOff, uRepeatFn, vScale, edge
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
+}
+
+function mountDaikokuBridgeAndFlyovers(THREE, group, textures, sampleLocal, stageLen, seaLevel) {
+  // Pre-sample the full Daikoku road spline to guarantee Bay Bridge stays >= 95u offshore at EVERY curve
+  const roadPts = [];
+  for (let s = 0; s <= stageLen; s += 60) {
+    const pt = sampleLocal(s);
+    if (pt) roadPts.push(pt);
+  }
+
+  // 1. Yokohama Bay Bridge — strictly offshore on the LEFT (harbor water) side, ZERO road/apron collision
+  const mid = sampleLocal(stageLen * 0.52);
+  if (mid) {
+    const midYaw = mid.yaw ?? 0;
+    const rx = mid.rx ?? Math.cos(midYaw);
+    const rz = mid.rz ?? Math.sin(midYaw);
+    const leftX = -rx;
+    const leftZ = -rz;
+    const bridgeYaw = -midYaw;
+    // createYokohamaBayBridge spans 380u along local Z (-190..+190)
+    const spanDirX = Math.sin(bridgeYaw);
+    const spanDirZ = Math.cos(bridgeYaw);
+
+    let offshoreDist = 200;
+    let bx = mid.x + leftX * offshoreDist;
+    let bz = mid.z + leftZ * offshoreDist;
+
+    for (let iter = 0; iter < 12; iter++) {
+      bx = mid.x + leftX * offshoreDist;
+      bz = mid.z + leftZ * offshoreDist;
+      let minClearance = Infinity;
+      for (let t = -190; t <= 190; t += 47.5) {
+        const px = bx + spanDirX * t;
+        const pz = bz + spanDirZ * t;
+        for (let i = 0; i < roadPts.length; i++) {
+          const d = Math.hypot(px - roadPts[i].x, pz - roadPts[i].z);
+          if (d < minClearance) minClearance = d;
+        }
+      }
+      if (minClearance >= 95) break;
+      offshoreDist += 35;
+    }
+
+    const bridge = createYokohamaBayBridge(THREE, textures);
+    bridge.position.set(bx, Number.isFinite(seaLevel) ? seaLevel : (mid.y - 3.5), bz);
+    bridge.rotation.y = bridgeYaw;
+    group.add(bridge);
+  }
+
+  // 2. Two high-clearance elevated Shutoko highway flyovers crossing cleanly OVER the Daikoku road
+  // (deck soffit >= 13.5u high; T-piers strictly at ±38 and ±68 outside road & inner parking aprons)
+  const flyoverSpecs = [
+    { s: stageLen * 0.28, angleOffset: 0.22 },
+    { s: stageLen * 0.68, angleOffset: -0.20 },
+  ];
+  for (let i = 0; i < flyoverSpecs.length; i++) {
+    const p = sampleLocal(flyoverSpecs[i].s);
+    if (!p) continue;
+    const flyover = createShutokoFlyover(THREE, textures, 150, 14.5);
+    flyover.position.set(p.x, p.y, p.z);
+    flyover.rotation.y = -(p.yaw ?? 0) + flyoverSpecs[i].angleOffset;
+    group.add(flyover);
+  }
 }
 
 export function buildStageGroup(THREE, stageData, textures) {
@@ -2611,11 +2675,6 @@ export function buildStageGroup(THREE, stageData, textures) {
           color: 0x3b3556,
         });
       }
-      // FIXED BAY BRIDGE PLACEMENT: Placed 100% OFF the road over far-left bay water (lateral -(hw + 125.0) = -134m),
-      // aligned nearly parallel to the highway (yawAdd: 0.08) so neither pylons nor the 380m deck ever intersect the road!
-      if (i === 360) {
-        placeOn(nd, -(hw + 125.0), createYokohamaBayBridge(THREE, textures), stageData.seaLevel - nd.y, 0.08);
-      }
       // Tall steel highway truss gantries with glowing 大黒PA / DAIKOKU PARKING AREA signs
       if (i === 130 || i === 440 || i === 710) {
         placeOn(nd, 0, createDaikokuTrussGantry(THREE, textures, 28));
@@ -2728,6 +2787,14 @@ export function buildStageGroup(THREE, stageData, textures) {
 
   // Daikoku PA Instanced 90s JDM Car Meet Fleet: 4 dense parallel rows (2 left, 2 right, ~160+ parked JDM cars nose-to-nose in painted stalls!)
   if (biome.id === 'daikoku') {
+    mountDaikokuBridgeAndFlyovers(
+      THREE,
+      group,
+      textures,
+      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+      STAGE_LEN,
+      stageData.seaLevel
+    );
     const meetPlacements = [];
     for (let i = 16; i < mainNodes.length - 26; i += 4) {
       const nd = mainNodes[i];

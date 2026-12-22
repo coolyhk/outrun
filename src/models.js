@@ -1336,13 +1336,18 @@ function addVertexLockedGreenhouse(THREE, parent, cfg, mats) {
   dash.position.set(0, cowlY + 0.06, cowlZ + 0.24);
   parent.add(dash);
 
+  const maxSeatTopY = Math.min(roofFY, roofRY) - 0.14;
+  const seatBackH = Math.min(0.36, Math.max(0.22, maxSeatTopY - (cowlY - 0.14) - 0.12));
+  const seatBackY = maxSeatTopY - 0.11 - seatBackH * 0.5;
+  const headY = maxSeatTopY - 0.055;
+  const seatZ = Math.min(roofRZ - 0.18, (roofFZ + roofRZ) * 0.5 + 0.10);
   for (const sx of [-0.30, 0.30]) {
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.12), seatMat);
-    back.position.set(sx, cowlY + 0.20, roofRZ - 0.18);
-    back.rotation.x = 0.18;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, seatBackH, 0.11), seatMat);
+    back.position.set(sx, seatBackY, seatZ);
+    back.rotation.x = 0.16;
     parent.add(back);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.10), seatMat);
-    head.position.set(sx, cowlY + 0.44, roofRZ - 0.13);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.11, 0.09), seatMat);
+    head.position.set(sx, headY, seatZ + 0.04);
     parent.add(head);
   }
   // Subtle metallic rear half-rollcage visible through rear glass
@@ -1797,9 +1802,9 @@ function buildWanganHeroCar(THREE, textures, carId) {
       [2.06, 0.26],
       [2.04, 0.76],
       [1.48, 0.85],
-      [0.82, 0.82],
-      [0.36, 0.74],
-      [0.36, 0.24],
+      [0.88, 0.82],
+      [0.46, 0.74],
+      [0.24, 0.24],
     ];
     const ffGeo = extrudeSideProfile(THREE, frontFenderProfile, 0.34, { thickness: 0.07, size: 0.05, segments: 3 });
     const rhGeo = extrudeSideProfile(THREE, rearHaunchProfile, 0.46, { thickness: 0.08, size: 0.055, segments: 4 });
@@ -1939,13 +1944,15 @@ function buildWanganHeroCar(THREE, textures, carId) {
       lens.rotateX(Math.PI * 0.5);
       addMesh(lens, headLensMat, s * 0.66, 0.59, -2.18);
 
-      // Curved bolt-on satin-charcoal ZG overfenders smoothly arching over all 4 wheels!
-      const fArch = new THREE.TorusGeometry(0.41, 0.075, 8, 18, Math.PI);
+      // Curved bolt-on satin-charcoal ZG overfenders tucked cleanly beneath fender beltline
+      const fArch = new THREE.TorusGeometry(0.36, 0.042, 8, 20, Math.PI);
       fArch.rotateY(Math.PI * 0.5);
-      addMesh(fArch, satinBlackMat, s * 0.89, frontRadius + 0.02, wheelBaseFrontZ);
-      const rArch = new THREE.TorusGeometry(0.43, 0.085, 8, 18, Math.PI);
+      fArch.scale(1.15, 0.92, 1.02);
+      addMesh(fArch, satinBlackMat, s * 0.895, frontRadius, wheelBaseFrontZ);
+      const rArch = new THREE.TorusGeometry(0.38, 0.046, 8, 20, Math.PI);
       rArch.rotateY(Math.PI * 0.5);
-      addMesh(rArch, satinBlackMat, s * 0.93, rearRadius + 0.02, wheelBaseRearZ);
+      rArch.scale(1.20, 0.92, 1.02);
+      addMesh(rArch, satinBlackMat, s * 0.915, rearRadius, wheelBaseRearZ);
 
       // Blue bullet side mirrors & subtle chrome door handles
       addMesh(new THREE.BoxGeometry(0.14, 0.035, 0.05), paintMat, s * 0.84, 0.81, -0.34);
@@ -2385,8 +2392,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     frontLeftPivot.rotation.y += (targetFrontYaw - frontLeftPivot.rotation.y) * Math.min(1, dt * 14);
     frontRightPivot.rotation.y += (targetFrontYaw - frontRightPivot.rotation.y) * Math.min(1, dt * 14);
 
-    const rollTarget = steer * 0.072 + (drifting ? driftDir * 0.088 : 0);
-    const pitchTarget = (braking ? -0.042 : accelFactor * 0.022) + pitch * 0.14;
+    const rollTarget = steer * 0.018 + (drifting ? driftDir * 0.016 : 0);
+    const pitchTarget = (braking ? -0.024 : accelFactor * 0.014) + pitch * 0.10;
     bodyGroup.rotation.z += (rollTarget - bodyGroup.rotation.z) * Math.min(1, dt * 10);
     bodyGroup.rotation.x += (pitchTarget - bodyGroup.rotation.x) * Math.min(1, dt * 9);
     bodyGroup.position.y = Math.sin(time * (14 + speedRatio * 18)) * (speed > 6 ? 0.007 : 0.0);
@@ -6330,6 +6337,113 @@ export function createCargoFreighter(THREE, textures) {
         g.add(box);
       }
       idx++;
+    }
+  }
+
+  return g;
+}
+
+/**
+ * High-clearance elevated Shutoko highway flyover crossing cleanly OVER the main road.
+ * Local X runs along the flyover deck (across the road); deck soffit sits >= 13.4u high.
+ * Piers sit strictly at x = ±38 and ±68 (zero piers anywhere between -34 and +34).
+ */
+export function createShutokoFlyover(THREE, textures, spanLength = 150, deckY = 14.5) {
+  const g = new THREE.Group();
+  const concreteMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x626b78,
+    roughness: 0.86,
+    metalness: 0.14,
+  }));
+  const girderMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x454e5c,
+    roughness: 0.82,
+    metalness: 0.18,
+  }));
+  const asphaltMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x1e222b,
+    roughness: 0.92,
+    metalness: 0.05,
+  }));
+  const poleMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x5c6676,
+    metalness: 0.65,
+    roughness: 0.36,
+  }));
+  const bulbMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffb84d }));
+
+  const deckW = 14.8;
+  const girderH = 2.0;
+  const soffitY = deckY - girderH * 0.5;
+
+  // Main elevated box-girder expressway deck + dark road surface
+  const girder = new THREE.Mesh(new THREE.BoxGeometry(spanLength, girderH, deckW), girderMat);
+  girder.position.set(0, deckY, 0);
+  girder.castShadow = true;
+  girder.receiveShadow = true;
+  g.add(girder);
+
+  const deckTop = new THREE.Mesh(new THREE.BoxGeometry(spanLength, 0.14, deckW - 1.2), asphaltMat);
+  deckTop.position.set(0, deckY + girderH * 0.5 + 0.06, 0);
+  g.add(deckTop);
+
+  // Side concrete parapet walls along both edges of the flyover
+  for (const sz of [-1, 1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(spanLength, 1.35, 0.55), concreteMat);
+    wall.position.set(0, deckY + girderH * 0.5 + 0.68, sz * (deckW * 0.5 - 0.28));
+    g.add(wall);
+  }
+
+  // Strict off-road T-piers ONLY at ±38 and ±68 (zero obstruction across the road or inner parking lanes!)
+  const pierBottomY = -14.0;
+  const pierH = soffitY - pierBottomY;
+  const pierCenterY = pierBottomY + pierH * 0.5;
+  for (const px of [-68, -38, 38, 68]) {
+    if (Math.abs(px) > spanLength * 0.48) continue;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, deckW - 1.0), concreteMat);
+    cap.position.set(px, soffitY - 0.8, 0);
+    g.add(cap);
+
+    const col = new THREE.Mesh(new THREE.BoxGeometry(2.6, pierH, 3.2), concreteMat);
+    col.position.set(px, pierCenterY, 0);
+    col.castShadow = true;
+    g.add(col);
+  }
+
+  // Expressway sodium lamp poles along the upper flyover deck
+  const lampYBase = deckY + girderH * 0.5 + 1.2;
+  const haloMat = textures?.glow
+    ? markShared(new THREE.MeshBasicMaterial({
+        color: 0xff9a2e,
+        map: textures.glow,
+        transparent: true,
+        opacity: 0.58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }))
+    : null;
+
+  for (let lx = -spanLength * 0.42; lx <= spanLength * 0.42; lx += 22) {
+    for (const sz of [-1, 1]) {
+      const zEdge = sz * (deckW * 0.5 - 0.35);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 6.2, 6), poleMat);
+      pole.position.set(lx, lampYBase + 3.1, zEdge);
+      g.add(pole);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 2.2), poleMat);
+      arm.position.set(lx, lampYBase + 6.1, zEdge - sz * 1.0);
+      g.add(arm);
+
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.78), bulbMat);
+      bulb.position.set(lx, lampYBase + 5.98, zEdge - sz * 1.9);
+      g.add(bulb);
+
+      if (haloMat) {
+        const h = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), haloMat);
+        h.position.set(lx, lampYBase + 5.9, zEdge - sz * 1.9);
+        g.add(h);
+      }
     }
   }
 
