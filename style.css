@@ -1681,9 +1681,9 @@ body.touch-mode.steer-buttons .touch-steer-slider {
   box-shadow: 0 0 12px rgba(74, 134, 255, 0.45);
 }
 .car-r34.selected {
-  background: linear-gradient(135deg, rgba(24, 108, 255, 0.72), rgba(12, 54, 148, 0.84));
-  border-color: #7cc4ff;
-  box-shadow: 0 0 12px rgba(48, 148, 255, 0.52);
+  background: linear-gradient(135deg, rgba(164, 178, 196, 0.58), rgba(74, 86, 102, 0.86));
+  border-color: #e4ecf5;
+  box-shadow: 0 0 12px rgba(206, 218, 232, 0.48);
 }
 
 .car-spec-line {

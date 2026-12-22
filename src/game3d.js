@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261221d';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261222a';
 import {
   BIOMES,
   STAGE_LEN,
@@ -1357,6 +1357,7 @@ class Outrun3DGame {
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       for (const m of mats) {
         if (!m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial) continue;
+        if (m.userData?.lockEnvMap) continue;
         if (m.metalness >= 0.55 || m.transparent || m.roughness <= 0.35) {
           m.envMapIntensity = Math.max(m.envMapIntensity || 1.0, 1.15);
           m.needsUpdate = true;
