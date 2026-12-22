@@ -21,9 +21,6 @@ import {
   createShibaTokyoTower,
   createShibaSignGantry,
   createShibuyaSignGantry,
-  createShibuyaCornerBillboard,
-  createShibuya109Tower,
-  createShibuyaCrosswalkOverlay,
   createAirportSignGantry,
   createFactorySignGantry,
   createAirportControlTower,
@@ -46,6 +43,11 @@ import {
   createNaritasanShinshoji,
   createKasumigasekiTunnelModule,
   createKasumigasekiTrenchStrut,
+  createShibuya109Cylinder,
+  createShibuyaQFrontHero,
+  createSeibuSkybridgeCorridor,
+  createShibuyaScrambleIntersection,
+  createShibuyaScrambleSquareSkyscraper,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
@@ -376,9 +378,9 @@ export const BIOMES = {
     coastal: false,
     isShibuya: true,
     sky: {
-      top: 0x06102c,
-      mid: 0x16275a,
-      horizon: 0x4a3878,
+      top: 0x091638,
+      mid: 0x162e66,
+      horizon: 0x2a3b72,
       sunColor: 0xff82c8,
       sunElev: -0.07,
       sunAzim: 0.14,
@@ -1256,16 +1258,46 @@ function mountShibuyaOverhaul(THREE, group, textures, sampleLocal, stageLen, tpl
     group.add(obj);
   };
 
-  // 1. Hachiko Memorial Statue Plaza & JR Shibuya Station Awning (~16%, right roadside facing road)
+  // --- ZONE 1 (0%–26%): Iconic Shibuya Scramble Crossing, QFRONT Mega-Screen, Hachiko, 109 Cylinder & Center-Gai ---
+  // Full multi-directional Scramble crosswalk + sidewalk crowds right on the road at ~14%
+  const pScramble = sampleLocal(stageLen * 0.14);
+  if (pScramble) {
+    const scramble = createShibuyaScrambleIntersection(THREE, textures);
+    scramble.position.set(pScramble.x, pScramble.y, pScramble.z);
+    scramble.rotation.y = -(pScramble.yaw ?? 0);
+    group.add(scramble);
+  }
+
+  // Left corner of Scramble: QFRONT / Yakult curved mega-screen building with rooftop floodlights (~15%)
+  place(createShibuyaQFrontHero(THREE, textures), stageLen * 0.15, -31, -0.4, Math.PI);
+
+  // Right corner of Scramble: Hachiko Memorial Statue Plaza & JR Shibuya Station Awning (~16%)
   place(createHachikoPlaza(THREE, textures), stageLen * 0.16, 28, -0.4, 0);
 
-  // 2. Shibuya Center-Gai Neon Gateway Arch (~25%, left roadside flipped to face road)
+  // Iconic Cylindrical SHIBUYA 109 Tower rising prominently right past the Scramble (~21%, right-ahead landmark)
+  place(createShibuya109Cylinder(THREE, textures), stageLen * 0.21, 30, -0.4, 0);
+
+  // Shibuya Center-Gai Neon Gateway Arch (~25%, left roadside)
   place(createShibuyaCenterGaiArch(THREE, textures), stageLen * 0.25, -26, -0.4, Math.PI);
 
-  // 3. Meiji Jingu Grand Cypress Otorii Gate & Sake Barrel Wall (~78%, right roadside facing road)
+  // Tall modern blue-glass skyscrapers (Scramble Square / Shibuya Stream) rising behind the neon wall
+  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.18, 66, -1.0, 0);
+  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.26, -68, -1.0, Math.PI);
+  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.34, 72, -1.0, 0.18);
+
+  // --- ZONE 2 (34%–58%): Iconic Seibu Shibuya Triple-Skybridge Canyon (drive straight underneath!) ---
+  for (const frac of [0.38, 0.52]) {
+    const pSeibu = sampleLocal(stageLen * frac);
+    if (!pSeibu) continue;
+    const seibu = createSeibuSkybridgeCorridor(THREE, textures);
+    seibu.position.set(pSeibu.x, pSeibu.y, pSeibu.z);
+    seibu.rotation.y = -(pSeibu.yaw ?? 0);
+    group.add(seibu);
+  }
+
+  // --- ZONE 3 (62%–100%): Yoyogi Park Forest & Meiji Jingu Grand Cypress Otorii ---
   place(createMeijiJinguGate(THREE, textures), stageLen * 0.78, 36, -0.4, 0);
 
-  // 4. Lush Yoyogi Park Multi-Row Forest Flanking Both Sides (~64%..96%)
   const treeLayers = tpl?.shibaParkTree || tpl?.shibuyaStreetTree;
   if (treeLayers) {
     const trees = [];
@@ -1279,7 +1311,7 @@ function mountShibuyaOverhaul(THREE, group, textures, sampleLocal, stageLen, tpl
       const inMeijiClearing = s >= stageLen * 0.73 && s <= stageLen * 0.83;
 
       for (const side of [-1, 1]) {
-        if (side > 0 && inMeijiClearing) continue; // Keep Meiji Jingu Otorii approach unobstructed
+        if (side > 0 && inMeijiClearing) continue;
         for (const row of [0, 1]) {
           const lat = side * (22 + row * 12 + ((idx * 7) % 5));
           const sc = 1.25 + ((idx * 13) % 6) * 0.11;
@@ -2677,15 +2709,21 @@ export function buildStageGroup(THREE, stageData, textures) {
       }
       // Dense neon commercial storefronts along both sides
       if (i % 7 === 2 && ls < propEndS) {
-        for (const side of [-1, 1]) {
-          pushProp('shibuyaNeonBuilding', nd, side * (hw + 17.5 + rng() * 4.5), {
-            y: 0,
-            sx: 0.92 + rng() * 0.35,
-            sy: 0.85 + rng() * 0.65,
-            sz: 0.95 + rng() * 0.3,
-            yawAdd: side < 0 ? 0 : Math.PI,
-            color: 0xffffff,
-          });
+        const s = ls;
+        const inHeroCorner = s >= STAGE_LEN * 0.12 && s <= STAGE_LEN * 0.24;
+        const inSeibuCanyon =
+          Math.abs(s - STAGE_LEN * 0.38) < 34 || Math.abs(s - STAGE_LEN * 0.52) < 34;
+        if (s < STAGE_LEN * 0.61 && !inHeroCorner && !inSeibuCanyon) {
+          for (const side of [-1, 1]) {
+            pushProp('shibuyaNeonBuilding', nd, side * (hw + 17.5 + rng() * 4.5), {
+              y: 0,
+              sx: 0.92 + rng() * 0.35,
+              sy: 0.85 + rng() * 0.65,
+              sz: 0.95 + rng() * 0.3,
+              yawAdd: side < 0 ? 0 : Math.PI,
+              color: 0xffffff,
+            });
+          }
         }
       }
       // Sleek high-rise glass towers rising behind the neon strip
@@ -2699,21 +2737,6 @@ export function buildStageGroup(THREE, stageData, textures) {
             color: 0xd8e8ff,
           });
         }
-      }
-      // Periodic flat scramble zebra crosswalk decals (polygonOffset, zero Z-fighting)
-      if (i > 40 && i < propEndS / STEP - 40 && i % 95 === 30) {
-        placeOn(nd, 0, createShibuyaCrosswalkOverlay(THREE, textures, hw * 2.02, 26.0));
-      }
-      // Iconic curved corner QFRONT-style video billboards
-      if (i === 150 || i === 380 || i === 610) {
-        const side = i === 380 ? -1 : 1;
-        const variant = i === 150 ? 0 : i === 380 ? 1 : 2;
-        placeOn(nd, side * (hw + 21.5), createShibuyaCornerBillboard(THREE, textures, variant), 0, side < 0 ? 0.55 : -0.55);
-      }
-      // Iconic cylindrical 109-style landmark tower
-      if (i === 270 || i === 540) {
-        const side = i === 270 ? -1 : 1;
-        placeOn(nd, side * (hw + 26.0), createShibuya109Tower(THREE, textures), 0, side < 0 ? 0.25 : -0.25);
       }
       if (i === 110 || i === 490) {
         placeOn(nd, 0, createShibuyaSignGantry(THREE, textures, 28));

@@ -2962,6 +2962,291 @@ export function createTrafficCar(THREE, textures, variant = 'sedan', paintHex = 
 // ============================================================================
 // CACHED MERGED-LAYER BIOME PROP TEMPLATES FOR INSTANCED RENDERING
 // ============================================================================
+const _shibuyaVisualCache = new WeakMap();
+
+function getShibuyaVisualTextures(THREE) {
+  let cache = _shibuyaVisualCache.get(THREE);
+  if (cache) return cache;
+
+  const makeTex = (w, h, drawFn, repeatX = 1, repeatY = 1) => {
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    drawFn(cv.getContext('2d'), w, h);
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
+    tex.needsUpdate = true;
+    markShared(tex);
+    return tex;
+  };
+
+  // 1. Hyper-dense Shibuya stacked Japanese commercial signage facade (street-level golden retail + stacked JP signboards + vertical anime/pop banner)
+  const commercialWall = makeTex(512, 1024, (ctx, w, h) => {
+    ctx.fillStyle = '#18202e';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle tiled/mullion building grid
+    ctx.fillStyle = '#252f42';
+    for (let y = 0; y < h; y += 32) ctx.fillRect(0, y, w, 4);
+    for (let x = 0; x < w; x += 44) ctx.fillRect(x, 0, 3, h);
+
+    // Street-level warm golden 2-story illuminated glass retail arcade (bottom 22%)
+    const shopGrad = ctx.createLinearGradient(0, h * 0.76, 0, h);
+    shopGrad.addColorStop(0, '#ffe39c');
+    shopGrad.addColorStop(0.55, '#ffb84d');
+    shopGrad.addColorStop(1, '#d9842c');
+    ctx.fillStyle = shopGrad;
+    ctx.fillRect(10, h * 0.77, w - 20, h * 0.21);
+    ctx.fillStyle = '#1b1d24';
+    for (let x = 10; x < w; x += 82) ctx.fillRect(x, h * 0.77, 7, h * 0.21);
+    ctx.fillRect(10, h * 0.87, w - 20, 10);
+    // Bold dark shop fascia bar ("LUSH / CAFE")
+    ctx.fillStyle = '#111319';
+    ctx.fillRect(10, h * 0.72, w - 20, 48);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 32px "Arial Black", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('LUSH   ·   SHIBUYA CAFE', w * 0.5, h * 0.72 + 24);
+
+    // Stacked multi-color Japanese restaurant / clinic / drugstore sign bands (left 68% of facade)
+    const signBands = [
+      { y: 42, bh: 74, bg: '#f6f8fb', fg: '#d61e26', txt: 'しゃぶ葉 渋谷' },
+      { y: 130, bh: 68, bg: '#b8241c', fg: '#fff6d8', txt: 'コンタクト · 眼科' },
+      { y: 212, bh: 66, bg: '#212632', fg: '#ff8a24', txt: 'Café レストラン ガスト' },
+      { y: 292, bh: 62, bg: '#164ca8', fg: '#ffffff', txt: '英会話 イーオン' },
+      { y: 372, bh: 78, bg: '#f26b1d', fg: '#ffffff', txt: '薬 スギ薬局 DRUG' },
+      { y: 468, bh: 70, bg: '#18a6d6', fg: '#ffffff', txt: 'AGA クリニック 4F' },
+      { y: 556, bh: 74, bg: '#d91f38', fg: '#ffe45c', txt: 'カラオケ 24H 渋谷' },
+      { y: 646, bh: 64, bg: '#148248', fg: '#ffffff', txt: '免税 TAX FREE' },
+    ];
+    for (const b of signBands) {
+      ctx.fillStyle = b.bg;
+      ctx.fillRect(16, b.y, 322, b.bh);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(18, b.y + 2, 318, b.bh - 4);
+      ctx.fillStyle = b.fg;
+      ctx.font = '900 30px "Noto Sans JP", "Yu Gothic", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(b.txt, 177, b.y + b.bh * 0.52, 304);
+    }
+
+    // Tall dramatic vertical anime / pop-culture poster banner along the right 30% of the building
+    const banGrad = ctx.createLinearGradient(354, 42, 496, 710);
+    banGrad.addColorStop(0, '#f2f7ff');
+    banGrad.addColorStop(0.45, '#7de2ff');
+    banGrad.addColorStop(0.72, '#ff6ec7');
+    banGrad.addColorStop(1, '#ffe478');
+    ctx.fillStyle = banGrad;
+    ctx.fillRect(354, 42, 142, 668);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(354, 42, 142, 668);
+    // Bold vertical Japanese headline lettering
+    ctx.fillStyle = '#141c34';
+    ctx.font = '900 52px "Noto Sans JP", system-ui, sans-serif';
+    const chars = ['渋', '谷', '最', '新', '映', '像', '館'];
+    for (let i = 0; i < chars.length; i++) {
+      ctx.fillText(chars[i], 425, 96 + i * 64);
+    }
+    // Stylized vivid poster character/portrait graphic at bottom of banner
+    ctx.fillStyle = '#e62e5c';
+    ctx.beginPath();
+    ctx.arc(425, 598, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe2c8';
+    ctx.beginPath();
+    ctx.arc(425, 608, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1b5eff';
+    ctx.fillRect(382, 642, 86, 60);
+  });
+
+  // 2. Modern QFRONT / Tsutaya giant glowing LED jumbotron & warm Starbucks glass storefront
+  const mediaWall = makeTex(512, 1024, (ctx, w, h) => {
+    ctx.fillStyle = '#101828';
+    ctx.fillRect(0, 0, w, h);
+
+    // Giant glowing upper LED jumbotron (top 64%)
+    const ledGrad = ctx.createLinearGradient(0, 24, w, h * 0.64);
+    ledGrad.addColorStop(0, '#1238c8');
+    ledGrad.addColorStop(0.35, '#1ed8ff');
+    ledGrad.addColorStop(0.68, '#ff48b8');
+    ledGrad.addColorStop(1, '#ffc83a');
+    ctx.fillStyle = ledGrad;
+    ctx.fillRect(16, 26, w - 32, h * 0.60);
+    // Crisp white geometric scan/graphic overlay inside the LED display
+    ctx.fillStyle = 'rgba(255,255,255,0.20)';
+    ctx.fillRect(16, 150, w - 32, 92);
+    ctx.fillRect(16, 360, w - 32, 120);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 58px "Arial Black", system-ui, sans-serif';
+    ctx.fillText('SHIBUYA', w * 0.5, 200);
+    ctx.font = '900 44px "Noto Sans JP", system-ui, sans-serif';
+    ctx.fillText('渋谷スクランブル', w * 0.5, 420);
+    ctx.fillStyle = '#0e182c';
+    ctx.fillRect(46, 510, w - 92, 68);
+    ctx.fillStyle = '#62f6ff';
+    ctx.font = '800 34px system-ui, sans-serif';
+    ctx.fillText('LIVE VISION · 24H', w * 0.5, 544);
+
+    // Warm golden 2-story Starbucks / Tsutaya illuminated glass atrium (bottom 32%)
+    const glassGrad = ctx.createLinearGradient(0, h * 0.67, 0, h);
+    glassGrad.addColorStop(0, '#ffe8a8');
+    glassGrad.addColorStop(1, '#e89c3a');
+    ctx.fillStyle = glassGrad;
+    ctx.fillRect(14, h * 0.68, w - 28, h * 0.30);
+    ctx.fillStyle = '#181e28';
+    for (let x = 14; x < w; x += 68) ctx.fillRect(x, h * 0.68, 6, h * 0.30);
+    ctx.fillRect(14, h * 0.82, w - 28, 12);
+    ctx.fillStyle = '#fffdf4';
+    ctx.font = '900 34px "Arial Black", system-ui, sans-serif';
+    ctx.fillText('TSUTAYA  ·  COFFEE', w * 0.5, h * 0.75);
+  });
+
+  // 3. Seibu Shibuya Brutalist Ribbed Precast Concrete Facade (exact pattern from reference photo!)
+  const seibuRibs = makeTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#b4b2a8';
+    ctx.fillRect(0, 0, w, h);
+    const cols = 8;
+    const rows = 5;
+    const cw = w / cols;
+    const rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * cw;
+        const y = r * rh;
+        // Recessed vertical fluted concrete capsule niche
+        ctx.fillStyle = '#7e7d75';
+        ctx.fillRect(x + 9, y + 10, cw - 18, rh - 18);
+        ctx.fillStyle = '#97968d';
+        ctx.fillRect(x + 14, y + 15, cw - 28, rh - 28);
+        // Sculpted concrete frame highlight
+        ctx.strokeStyle = '#d4d2c8';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x + 6, y + 7, cw - 12, rh - 12);
+      }
+      // Horizontal floor spandrel band
+      ctx.fillStyle = '#6c6b64';
+      ctx.fillRect(0, r * rh, w, 6);
+    }
+  }, 2, 2);
+
+  // 4. Modern Reflective Blue-Silver Glass Curtain Wall (Shibuya Scramble Square backdrop skyscraper)
+  const glassTower = makeTex(512, 1024, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#5a8cc4');
+    g.addColorStop(0.5, '#2b5286');
+    g.addColorStop(1, '#142646');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 22) {
+      ctx.fillStyle = y % 66 === 0 ? 'rgba(210,238,255,0.28)' : 'rgba(12,24,46,0.45)';
+      ctx.fillRect(0, y, w, 4);
+      // Sparse warm/cool lit interior office floors
+      if ((y * 7) % 5 === 0) {
+        ctx.fillStyle = 'rgba(235, 246, 255, 0.42)';
+        ctx.fillRect(16, y + 5, w - 32, 11);
+      }
+    }
+    ctx.fillStyle = 'rgba(180,220,255,0.18)';
+    for (let x = 0; x < w; x += 28) ctx.fillRect(x, 0, 3, h);
+  });
+
+  // 5. Shibuya 109 Cylindrical Emblem & Ribbed Tower Texture
+  const shibuya109Face = makeTex(512, 1024, (ctx, w, h) => {
+    ctx.fillStyle = '#8b8d94';
+    ctx.fillRect(0, 0, w, h);
+    // Horizontal precast stone seams
+    ctx.fillStyle = '#6c6e76';
+    for (let y = 0; y < h; y += 28) ctx.fillRect(0, y, w, 3);
+    // Top dark signature crown collar + glowing magenta/white "109 SHIBUYA" logo
+    ctx.fillStyle = '#4c4f58';
+    ctx.fillRect(0, 44, w, 168);
+    ctx.fillStyle = '#ff68c4';
+    ctx.font = '900 112px "Arial Black", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('109', w * 0.5, 118);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeText('109', w * 0.5, 118);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 30px system-ui, sans-serif';
+    ctx.fillText('SHIBUYA', w * 0.5, 184);
+
+    // Mid-cylinder luminous vertical fashion campaign poster wrapped on cylinder
+    const pGrad = ctx.createLinearGradient(0, 310, 0, 740);
+    pGrad.addColorStop(0, '#fff4dc');
+    pGrad.addColorStop(0.55, '#ffd4e6');
+    pGrad.addColorStop(1, '#c8f0ff');
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(112, 310, 288, 420);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(112, 310, 288, 420);
+    // Stylized bright editorial portrait graphic
+    ctx.fillStyle = '#d48c62';
+    ctx.beginPath();
+    ctx.arc(256, 468, 72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4a2b1c';
+    ctx.beginPath();
+    ctx.arc(256, 444, 78, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#181c28';
+    ctx.font = '900 36px system-ui, sans-serif';
+    ctx.fillText('NEW SEASON', 256, 650);
+    ctx.fillStyle = '#e82e78';
+    ctx.font = '900 28px system-ui, sans-serif';
+    ctx.fillText('SHIBUYA 109', 256, 694);
+
+    // Illuminated lower retail entrance
+    ctx.fillStyle = '#ffe5a4';
+    ctx.fillRect(40, 820, w - 80, 180);
+  });
+
+  // 6. Full Multi-Directional Shibuya Scramble Diagonal + Perimeter Zebra Crosswalk Texture
+  const scrambleCrosswalk = makeTex(1024, 1024, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(248, 250, 255, 0.92)';
+    const drawZebra = (x1, y1, x2, y2, stripeLen, count) => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(ang);
+      const pitch = len / count;
+      for (let i = 0; i < count; i++) {
+        ctx.fillRect(i * pitch + pitch * 0.2, -stripeLen * 0.5, pitch * 0.56, stripeLen);
+      }
+      ctx.restore();
+    };
+    // 4 perimeter crosswalks + 2 massive intersecting diagonal Scramble crosswalks!
+    drawZebra(110, 120, 914, 120, 130, 14);
+    drawZebra(110, 904, 914, 904, 130, 14);
+    drawZebra(120, 160, 120, 864, 115, 11);
+    drawZebra(904, 160, 904, 864, 115, 11);
+    drawZebra(150, 150, 874, 874, 138, 15);
+    drawZebra(874, 150, 150, 874, 138, 15);
+  });
+
+  cache = { commercialWall, mediaWall, seibuRibs, glassTower, shibuya109Face, scrambleCrosswalk };
+  _shibuyaVisualCache.set(THREE, cache);
+  return cache;
+}
+
 export function getBiomePropTemplates(THREE, textures) {
   const cache = getCache(THREE);
   if (cache.props) return cache.props;
@@ -4344,45 +4629,53 @@ export function getBiomePropTemplates(THREE, textures) {
 
     // --- 24. Shibuya Crossing: Neon Commercial Buildings, Glass Towers, Street Trees, Guardrails & Signals ---
     shibuyaNeonBuilding: (() => {
-      // Refined Tokyo Shibuya stepped commercial building (-14..+29) with warm ground arcade & crisp vertical LED blades
-      const baseParts = [
-        (() => { const b = new THREE.BoxGeometry(12.2, 34.0, 11.8); b.translate(0, 3.0, 0); return b; })(), // -14..+20
-        (() => { const u = new THREE.BoxGeometry(10.0, 9.5, 9.6); u.translate(-0.6, 24.75, 0); return u; })(), // +20..+29.5
+      const sTex = getShibuyaVisualTextures(THREE);
+      // Dense 7-story Shibuya commercial block (-14..+26) wrapped in vivid stacked Japanese signage
+      const mainGeo = markShared(new THREE.BoxGeometry(13.2, 40.0, 13.8));
+      mainGeo.translate(0, 6.0, 0); // -14..+26
+
+      // Rooftop illuminated billboard crown + stepped penthouse frame
+      const crownGeo = markShared(new THREE.BoxGeometry(11.6, 6.2, 11.4));
+      crownGeo.translate(0, 29.1, 0);
+
+      // Protruding vertical Japanese street-side neon blade signs & dark structural awning frame
+      const frameParts = [
+        (() => { const a = new THREE.BoxGeometry(14.0, 0.7, 14.4); a.translate(0, 5.2, 0); return a; })(),
+        (() => { const p1 = new THREE.BoxGeometry(0.45, 9.5, 1.5); p1.translate(7.1, 13.5, 3.8); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(0.45, 8.2, 1.5); p2.translate(-7.1, 13.5, -3.6); return p2; })(),
       ];
-      const bodyGeo = mergeGeometries(THREE, baseParts);
-      baseParts.forEach((g) => g.dispose());
+      const frameGeo = mergeGeometries(THREE, frameParts);
+      frameParts.forEach((g) => g.dispose());
 
-      const trimParts = [
-        (() => { const a = new THREE.BoxGeometry(13.0, 0.8, 12.6); a.translate(0, 4.4, 0); return a; })(),
-        (() => { const c = new THREE.BoxGeometry(10.6, 1.4, 10.2); c.translate(-0.6, 30.0, 0); return c; })(),
-        (() => { const f1 = new THREE.BoxGeometry(0.45, 7.5, 1.4); f1.translate(6.35, 13.0, 2.8); return f1; })(),
-        (() => { const f2 = new THREE.BoxGeometry(0.45, 6.2, 1.3); f2.translate(-6.35, 12.0, -2.5); return f2; })(),
-      ];
-      const trimGeo = mergeGeometries(THREE, trimParts);
-      trimParts.forEach((g) => g.dispose());
+      const bladeRed = markShared(new THREE.BoxGeometry(0.32, 8.8, 1.25));
+      bladeRed.translate(7.38, 13.5, 3.8);
+      const bladeCyan = markShared(new THREE.BoxGeometry(0.32, 7.6, 1.25));
+      bladeCyan.translate(-7.38, 13.5, -3.6);
 
-      const shopGlow = markShared(new THREE.BoxGeometry(12.5, 3.0, 10.6));
-      shopGlow.translate(0, 2.1, 0);
-      const bladeCyan = markShared(new THREE.BoxGeometry(0.28, 6.8, 1.15));
-      bladeCyan.translate(6.62, 13.0, 2.8);
-      const bladeWarm = markShared(new THREE.BoxGeometry(0.28, 5.4, 1.05));
-      bladeWarm.translate(-6.62, 12.0, -2.5);
-
-      const towerMat = markShared(new THREE.MeshStandardMaterial({
+      const commercialMat = markShared(new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        map: textures.tokyoSkyscraper || null,
-        emissive: 0xdbe8ff,
-        emissiveMap: textures.tokyoSkyscraperEmissive || null,
-        emissiveIntensity: 1.05,
-        roughness: 0.34,
-        metalness: 0.48,
+        map: sTex.commercialWall,
+        emissive: 0xffffff,
+        emissiveMap: sTex.commercialWall,
+        emissiveIntensity: 0.92,
+        roughness: 0.42,
+        metalness: 0.16,
       }));
+      const mediaCrownMat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: sTex.mediaWall,
+        emissive: 0xffffff,
+        emissiveMap: sTex.mediaWall,
+        emissiveIntensity: 1.05,
+        roughness: 0.35,
+      }));
+
       return [
-        { geometry: bodyGeo, material: towerMat, useInstanceColor: true },
-        { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x202838, roughness: 0.65, metalness: 0.42 })) },
-        { geometry: shopGlow, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffe4ad })) },
-        { geometry: bladeCyan, material: markShared(new THREE.MeshBasicMaterial({ color: 0x4eeeff })) },
-        { geometry: bladeWarm, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff7ad2 })) },
+        { geometry: mainGeo, material: commercialMat },
+        { geometry: crownGeo, material: mediaCrownMat },
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.65, metalness: 0.42 })) },
+        { geometry: bladeRed, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff4632 })) },
+        { geometry: bladeCyan, material: markShared(new THREE.MeshBasicMaterial({ color: 0x38f2ff })) },
       ];
     })(),
 
@@ -7707,6 +8000,318 @@ export function createKasumigasekiTrenchStrut(THREE) {
   const beam = new THREE.Mesh(new THREE.BoxGeometry(30.4, 1.45, 2.4), concMat);
   beam.position.set(0, 12.2, 0);
   g.add(wallL, wallR, beam);
+  return g;
+}
+
+/**
+ * Authentic Cylindrical SHIBUYA 109 Tower + Curved Flanking Wing & Red UQ/H&M Vertical Signs (-14 buried).
+ */
+export function createShibuya109Cylinder(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+  const wingMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc2c4cc, roughness: 0.68, metalness: 0.14 }));
+  const cylMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: sTex.shibuya109Face,
+    emissive: 0xffeef8,
+    emissiveMap: sTex.shibuya109Face,
+    emissiveIntensity: 0.72,
+    roughness: 0.48,
+    metalness: 0.14,
+  }));
+  const redSignMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe6202a }));
+  const warmRetailMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe29c }));
+
+  // Iconic central ribbed concrete cylinder (-14..+46) rotated so "109 SHIBUYA" faces approaching road
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 60.0, 24), cylMat);
+  cyl.position.set(0, 16.0, 0);
+  cyl.rotation.y = -Math.PI * 0.5;
+  g.add(cyl);
+
+  // Subtle metallic rooftop rim + glowing magenta top halo ring
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(7.3, 7.3, 1.2, 24), wingMat);
+  cap.position.set(0, 46.2, 0);
+  g.add(cap);
+
+  // Flanking splayed retail wings behind the iconic cylinder + vertical UQ / H&M red lightboxes
+  const wingL = new THREE.Mesh(new THREE.BoxGeometry(14.0, 44.0, 18.0), wingMat);
+  wingL.position.set(9.0, 8.0, -10.5);
+  wingL.rotation.y = 0.28;
+  const wingR = new THREE.Mesh(new THREE.BoxGeometry(14.0, 40.0, 18.0), wingMat);
+  wingR.position.set(9.5, 6.0, 10.5);
+  wingR.rotation.y = -0.28;
+  g.add(wingL, wingR);
+
+  const retailBase = new THREE.Mesh(new THREE.BoxGeometry(18.0, 6.5, 32.0), warmRetailMat);
+  retailBase.position.set(8.0, 3.2, 0);
+  g.add(retailBase);
+
+  const uqSign = new THREE.Mesh(new THREE.BoxGeometry(1.2, 10.5, 4.2), redSignMat);
+  uqSign.position.set(1.2, 29.0, -12.5);
+  const hmSign = new THREE.Mesh(new THREE.BoxGeometry(1.2, 8.5, 5.2), redSignMat);
+  hmSign.position.set(1.5, 25.0, 12.2);
+  g.add(uqSign, hmSign);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xff68c8, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(-4.0, 38.0, 0);
+    glow.scale.set(28, 22, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * Iconic Shibuya Scramble QFRONT / Yakult Corner Mega-Screen Building (-14 buried):
+ * Dense Japanese stacked commercial walls, blazing curved LED media screen, rooftop crown billboard
+ * lined with glowing white floodlight bulbs, and golden 2-story glass cafe storefront.
+ */
+export function createShibuyaQFrontHero(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c2230, roughness: 0.55, metalness: 0.48 }));
+  const bulbMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const commMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: sTex.commercialWall, emissive: 0xffffff, emissiveMap: sTex.commercialWall, emissiveIntensity: 0.98, roughness: 0.40,
+  }));
+  const mediaMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: sTex.mediaWall, emissive: 0xffffff, emissiveMap: sTex.mediaWall, emissiveIntensity: 1.12, roughness: 0.34,
+  }));
+
+  // Main angled corner block (-14..+36)
+  const core = new THREE.Mesh(new THREE.BoxGeometry(22.0, 50.0, 26.0), commMat);
+  core.position.set(0, 11.0, 0);
+  g.add(core);
+
+  // Curved / chamfered giant corner QFRONT LED screen angled 45° straight toward the Scramble!
+  const screenFace = new THREE.Mesh(new THREE.BoxGeometry(16.5, 36.0, 1.4), mediaMat);
+  screenFace.position.set(-10.8, 17.5, -10.8);
+  screenFace.rotation.y = Math.PI * 0.25;
+  g.add(screenFace);
+
+  // Iconic illuminated curved white/red rooftop crown billboard ("Yakult / SHIBUYA") with top floodlight dots!
+  const crownTex = makeNeonCanvasSign(THREE, 'SHIBUYA SCRAMBLE', 'Yakult · 渋谷', '#f8fafc', '#e61e2a', '#d91824');
+  const crownMat = new THREE.MeshBasicMaterial({ map: crownTex });
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(20.0, 8.8, 1.2), [
+    steelMat, steelMat, steelMat, steelMat, crownMat, crownMat,
+  ]);
+  crown.position.set(-7.5, 40.6, -7.5);
+  crown.rotation.y = Math.PI * 0.25;
+  g.add(crown);
+
+  // Row of iconic bright white rooftop floodlight lamps along top edge of billboard (just like photo!)
+  for (let i = -8; i <= 8; i += 2) {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42, 6, 6), bulbMat);
+    const rad = Math.PI * 0.25;
+    lamp.position.set(-7.5 + Math.cos(rad) * i, 45.4, -7.5 - Math.sin(rad) * i);
+    g.add(lamp);
+  }
+
+  if (textures?.glow) {
+    const wash = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x56d8ff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    wash.position.set(-13.0, 24.0, -13.0);
+    wash.scale.set(42, 34, 1);
+    g.add(wash);
+  }
+  return g;
+}
+
+/**
+ * Iconic Seibu Shibuya Department Store Canyon (Buildings A & B) with 3 Stacked Overhead Skybridges!
+ * Inner building walls sit strictly at x = ±14.8 (29.6u clear highway width); lowest skybridge soffit >= 9.0u.
+ */
+export function createSeibuSkybridgeCorridor(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+  const ribMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xd2d0c8,
+    map: sTex.seibuRibs,
+    roughness: 0.78,
+    metalness: 0.08,
+  }));
+  const soffitMat = markShared(new THREE.MeshStandardMaterial({ color: 0x626058, roughness: 0.85 }));
+  const warmGlassMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe092 }));
+  const coolGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x5c8ab8, emissive: 0x264872, emissiveIntensity: 0.85, roughness: 0.28, metalness: 0.45,
+  }));
+  const darkTrimMat = markShared(new THREE.MeshStandardMaterial({ color: 0x20242c, roughness: 0.65, metalness: 0.35 }));
+  const shopGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe8b2 }));
+  const smbcMat = markShared(new THREE.MeshBasicMaterial({
+    map: makeNeonCanvasSign(THREE, 'SMBC · SEIBU SHIBUYA', '三井住友銀行 · 西武渋谷', '#113a26', '#72e89c', '#ffffff'),
+  }));
+  const seibuLogoMat = markShared(new THREE.MeshBasicMaterial({
+    map: makeNeonCanvasSign(THREE, 'DEPARTMENT STORE', 'S E I B U', '#262b34', '#d8dee8', '#ffffff'),
+  }));
+
+  const corridorLen = 54.0;
+  // Flanking brutalist ribbed precast concrete Seibu A & B towers (-14..+32, clear road between -14.8..+14.8)
+  for (const side of [-1, 1]) {
+    const bldg = new THREE.Mesh(new THREE.BoxGeometry(12.0, 46.0, corridorLen), ribMat);
+    bldg.position.set(side * 20.8, 9.0, 0); // inner wall at ±14.8
+    g.add(bldg);
+
+    // Bright illuminated luxury ground-floor retail arcade + dark mezzanine band
+    const arcade = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, corridorLen - 2.0), shopGlowMat);
+    arcade.position.set(side * 14.72, 2.7, 0);
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, corridorLen), darkTrimMat);
+    fascia.position.set(side * 14.68, 5.8, 0);
+    g.add(arcade, fascia);
+
+    // Signature SEIBU brushed steel emblem & green SMBC sign on the right facade facing traffic
+    const seibuSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.4, 10.5), seibuLogoMat);
+    seibuSign.position.set(side * 14.55, 7.6, -12.0);
+    const bankSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.0, 11.5), smbcMat);
+    bankSign.position.set(side * 14.55, 5.8, 8.0);
+    g.add(seibuSign, bankSign);
+  }
+
+  // 3 Stacked Pedestrian Skybridges Spanning Overhead Across the Road (exact Seibu Shibuya silhouette!)
+  const bridgeSpecs = [
+    { y: 10.2, z: 10.0, h: 2.3, d: 4.8, warm: true },   // Lower glowing golden skybridge (soffit 9.05u)
+    { y: 14.8, z: -4.0, h: 2.4, d: 5.0, warm: true },   // Middle glowing golden skybridge
+    { y: 21.8, z: -14.0, h: 2.6, d: 5.4, warm: false }, // Upper tall blue-glass skybridge framing the night sky
+  ];
+  for (const br of bridgeSpecs) {
+    // Concrete structural underside belly + roof slab
+    const belly = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.72, br.d), soffitMat);
+    belly.position.set(0, br.y - br.h * 0.5 + 0.36, br.z);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.48, br.d + 0.2), darkTrimMat);
+    roof.position.set(0, br.y + br.h * 0.5 - 0.24, br.z);
+    // Continuous glowing glass corridor walls (warm frosted gold on lower two, cool twilight glass on top)
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(30.0, br.h - 1.0, br.d - 0.35),
+      br.warm ? warmGlassMat : coolGlassMat
+    );
+    glass.position.set(0, br.y + 0.08, br.z);
+    g.add(belly, roof, glass);
+
+    // Subtle dark window mullions along the bridge length
+    for (let mx = -12; mx <= 12; mx += 4) {
+      const mull = new THREE.Mesh(new THREE.BoxGeometry(0.22, br.h - 0.9, br.d - 0.2), darkTrimMat);
+      mull.position.set(mx, br.y + 0.08, br.z);
+      g.add(mull);
+    }
+
+    if (br.warm && textures?.glow) {
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: textures.glow, color: 0xffc864, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      gl.position.set(0, br.y, br.z);
+      gl.scale.set(28, 8, 1);
+      g.add(gl);
+    }
+  }
+  return g;
+}
+
+/**
+ * Shibuya Scramble Full Multi-Directional Crosswalk + Traffic Signal Poles + Sidewalk Crowds.
+ * All poles & crowd silhouettes stay strictly outside |x| >= 13.0 (never on the driving lanes).
+ */
+export function createShibuyaScrambleIntersection(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+
+  // Full criss-cross diagonal + perimeter Scramble zebra painting hugging the asphalt (polygonOffset prevents Z-fighting)
+  const crossMat = markShared(new THREE.MeshBasicMaterial({
+    map: sTex.scrambleCrosswalk,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  }));
+  const crossMesh = new THREE.Mesh(new THREE.PlaneGeometry(24.5, 36.0), crossMat);
+  crossMesh.rotation.x = -Math.PI / 2;
+  crossMesh.position.y = 0.05;
+  g.add(crossMesh);
+
+  // 4 Corner Traffic Signal Masts with glowing red/green signals + warm streetlamps
+  const poleMat = markShared(new THREE.MeshStandardMaterial({ color: 0x222834, metalness: 0.65, roughness: 0.38 }));
+  const greenSig = markShared(new THREE.MeshBasicMaterial({ color: 0x26ff9c }));
+  const redSig = markShared(new THREE.MeshBasicMaterial({ color: 0xff3228 }));
+  const warmLamp = markShared(new THREE.MeshBasicMaterial({ color: 0xffe4a0 }));
+
+  for (const sx of [-1, 1]) {
+    for (const sz of [-15.5, 15.5]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 8.2, 8), poleMat);
+      pole.position.set(sx * 13.4, 4.1, sz);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.2, 0.2), poleMat);
+      arm.position.set(sx * 11.8, 7.6, sz);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.42), poleMat);
+      box.position.set(sx * 11.0, 7.6, sz);
+      const led = new THREE.Mesh(new THREE.CircleGeometry(0.18, 8), sz < 0 ? greenSig : redSig);
+      led.position.set(sx * 11.0, 7.6, sz + 0.24);
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), warmLamp);
+      globe.position.set(sx * 13.4, 8.35, sz);
+      g.add(pole, arm, box, led, globe);
+    }
+  }
+
+  // Stylized pedestrian crowd silhouettes gathered on both sidewalks waiting to cross (strictly |x| >= 13.4)
+  const coatColors = [0x1c2230, 0x2c3448, 0xd8dce6, 0x7c2e3e, 0x2e4a6e, 0xc29e74];
+  const headMat = markShared(new THREE.MeshStandardMaterial({ color: 0x28242a, roughness: 0.8 }));
+  const bodyGeo = markShared(new THREE.CylinderGeometry(0.22, 0.28, 1.35, 6));
+  const headGeo = markShared(new THREE.SphereGeometry(0.18, 6, 5));
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 22; i++) {
+      const px = side * (13.6 + (i % 4) * 0.95);
+      const pz = -13.5 + (i * 1.28);
+      const coatMat = markShared(new THREE.MeshStandardMaterial({ color: coatColors[i % coatColors.length], roughness: 0.82 }));
+      const b = new THREE.Mesh(bodyGeo, coatMat);
+      b.position.set(px, 0.72, pz);
+      const hd = new THREE.Mesh(headGeo, headMat);
+      hd.position.set(px, 1.56, pz);
+      g.add(b, hd);
+    }
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * Tall Modern Cobalt-Blue Reflective Glass Skyscraper (Shibuya Scramble Square / Shibuya Stream backdrop, ~96u tall).
+ */
+export function createShibuyaScrambleSquareSkyscraper(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+  const glassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: sTex.glassTower,
+    emissive: 0x72b6ff,
+    emissiveMap: sTex.glassTower,
+    emissiveIntensity: 0.58,
+    roughness: 0.22,
+    metalness: 0.52,
+  }));
+  const mediaScreenMat = markShared(new THREE.MeshBasicMaterial({ map: sTex.mediaWall }));
+  const beaconMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff3228 }));
+
+  // Sleek tall reflective glass shaft (-14..+96)
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(28.0, 110.0, 22.0), glassMat);
+  tower.position.set(0, 41.0, 0);
+  g.add(tower);
+
+  // Signature angular lower-facade glowing blue/magenta digital media wedge (just like Scramble Square photo!)
+  const wedge = new THREE.Mesh(new THREE.BoxGeometry(0.6, 20.0, 18.0), mediaScreenMat);
+  wedge.position.set(-14.2, 24.0, 0);
+  g.add(wedge);
+
+  // Rooftop sky-deck rim + aviation beacons
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(28.8, 1.8, 22.8), markShared(new THREE.MeshBasicMaterial({ color: 0xbce6ff })));
+  crown.position.set(0, 96.4, 0);
+  g.add(crown);
+  for (const bx of [-12, 12]) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.75, 6, 6), beaconMat);
+    b.position.set(bx, 98.2, 0);
+    g.add(b);
+  }
+  void textures;
   return g;
 }
 
