@@ -80,6 +80,18 @@ export const CAR_PROFILES = {
     driftScrubMult: 0.90,
     boostPowerMult: 1.02,
   },
+  model3: {
+    // 2026 Tesla Model 3 Highland Dual-Motor EV:
+    // +4.5% instant launch/acceleration, +2% planted low-CoG grip, balanced arcade top speed & clean drift
+    id: 'model3',
+    topSpeedMult: 1.005,
+    boostSpeedMult: 1.01,
+    accelMult: 1.045,
+    gripMult: 1.02,
+    driftAngleMult: 1.01,
+    driftScrubMult: 0.92,
+    boostPowerMult: 1.03,
+  },
 };
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));

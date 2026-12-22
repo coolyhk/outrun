@@ -2,12 +2,9 @@
 // Zero external audio files. Safe when AudioContext is unavailable or locked.
 
 export const RADIO_STATIONS = [
-  { id: 'touge', name: 'DEJA OVERDRIVE', shortName: 'EUROBEAT', bpm: 156, genre: 'Super Eurobeat' },
-  { id: 'midnight', name: 'MIDNIGHT DRIFT', shortName: 'NIGHT', bpm: 160, genre: 'Initial Eurobeat' },
-  { id: 'deja', name: 'COASTAL EURO', shortName: 'COAST', bpm: 152, genre: 'Hyper Eurobeat' },
-  { id: 'wangan', name: 'WANGAN TRANCE', shortName: 'WANGAN', bpm: 140, genre: 'Wangan Trance' },
-  { id: 'wangan_max', name: 'WANGAN MAX', shortName: 'MAX', bpm: 142, genre: 'Hard Trance' },
-  { id: 'off', name: 'RADIO OFF', shortName: 'OFF', bpm: 0, genre: 'Engine Only' },
+  { id: 'touge', shortName: 'EUROBEAT', name: 'TOUGE EUROBEAT', genre: 'Eurobeat', bpm: 156 },
+  { id: 'wangan_max', shortName: 'WANGAN MAX', name: 'WANGAN MAX', genre: 'Midnight Trance', bpm: 142 },
+  { id: 'outrun', shortName: 'OUTRUN', name: 'OUTRUN · COAST BREEZE', genre: 'Jazz Fusion', bpm: 128 },
 ];
 
 // Drop self-supplied Genesis-style .wav clips at assets/sfx/{get_ready,checkpoint,congratulations}.wav
@@ -30,6 +27,7 @@ const midiToFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 // drumHat values: 0 = rest, 1 = tight closed hat, 2 = sizzling offbeat open hat.
 // lead entries: [step, midi, durationInSixteenths] played on detuned Euro-brass / anthem lead.
 const TRACKS = {
+  outrun: { bpm: 128, totalSteps: 512, loopBackStep: 0 },
   touge: {
     bpm: 156,
     totalSteps: 256, // Full 16-bar structure: Bars 0-3 Brass Riff -> Bars 4-7 Pre-Chorus Build -> Bars 8-15 Anthem Chorus
@@ -327,6 +325,243 @@ const TRACKS = {
     };
   })(),
 };
+
+// ==================== OUTRUN FM SYNTH (128 BPM COASTAL JAZZ-FUSION / CITY-POP) ====================
+const _outrunNoiseCache = new WeakMap();
+
+function _outrunMidi(m) {
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+
+function _getOutrunNoise(ctx) {
+  let buf = _outrunNoiseCache.get(ctx);
+  if (!buf) {
+    const len = Math.floor(ctx.sampleRate * 0.25);
+    buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    _outrunNoiseCache.set(ctx, buf);
+  }
+  return buf;
+}
+
+// 8-bar harmonic cycle in F Major / D Minor-7 repeated across 32 bars:
+// [Fmaj7, G6, Em7, Am7, Dm7, G9, Cmaj7, C9]
+const OUTRUN_CHORDS = [
+  [53, 57, 60, 64, 67], // Fmaj9
+  [55, 59, 62, 64, 69], // G6/9
+  [52, 55, 59, 62, 67], // Em7
+  [57, 60, 64, 67, 71], // Am9
+  [50, 53, 57, 60, 64], // Dm9
+  [55, 59, 62, 65, 69], // G9
+  [48, 52, 55, 59, 62], // Cmaj9
+  [48, 52, 55, 58, 62], // C9 turnaround
+];
+const OUTRUN_BASS_ROOTS = [41, 43, 40, 45, 38, 43, 36, 36]; // F2 G2 E2 A2 D2 G2 C2 C2
+
+// 16-step funk slap-bass offset pattern (semitones from bar root; null = rest)
+const OUTRUN_BASS_PAT = [0, null, null, 0, null, 12, 0, null, 7, null, 10, 12, null, 7, 5, null];
+
+// Syncopated intro brass fanfare stabs (steps within bar)
+const OUTRUN_INTRO_STABS = [0, 3, 6, 10, 14];
+
+// Soaring 8-bar chorus lead melody (16 steps per bar -> 128 entries, MIDI note or null)
+const OUTRUN_CHORUS_MELODY = [
+  // Bar 0 (Fmaj7)
+  72, null, 74, 76, null, 79, null, 76, 74, null, 72, null, 69, null, null, null,
+  // Bar 1 (G6)
+  74, null, 76, 79, null, 81, null, 79, 76, null, 74, null, 71, null, null, null,
+  // Bar 2 (Em7)
+  76, null, 79, 83, null, 81, null, 79, 76, null, 74, null, 71, null, 74, null,
+  // Bar 3 (Am7)
+  72, null, null, 74, 76, null, 79, null, 76, null, 72, null, null, null, 69, null,
+  // Bar 4 (Dm7)
+  74, null, 76, 77, null, 81, null, 77, 76, null, 74, null, 72, null, null, null,
+  // Bar 5 (G9)
+  79, null, 81, 83, null, 86, null, 83, 81, null, 79, null, 74, null, null, null,
+  // Bar 6 (Cmaj7)
+  84, null, 83, 81, null, 79, null, 76, 74, null, 72, null, 76, null, 79, null,
+  // Bar 7 (C9 turnaround)
+  81, null, 79, 76, null, 74, null, 72, 70, null, 72, 74, null, 76, null, null,
+];
+
+function scheduleOutrunStep(ctx, dest, stepIndex, time, stepDur) {
+  if (!ctx || !dest) return;
+  const s = ((stepIndex % 512) + 512) % 512; // 32-bar seamless loop
+  const bar = (s >> 4) & 31;
+  const sub = s & 15;
+  const chordIdx = bar & 7;
+  const chord = OUTRUN_CHORDS[chordIdx];
+  const root = OUTRUN_BASS_ROOTS[chordIdx];
+
+  const isIntro = bar < 8;
+  const isGroove = bar >= 8 && bar < 16;
+  const isChorus = bar >= 16 && bar < 24;
+  const isTurnaround = bar >= 24;
+
+  // 1. Crisp 128-BPM Coastal Fusion Kit (Kick, Snare/Rim, Swinging Hats)
+  if (sub === 0 || sub === 8 || (sub === 10 && (bar & 1) === 1)) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, time);
+    osc.frequency.exponentialRampToValueAtTime(44, time + 0.085);
+    g.gain.setValueAtTime(0.30, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+    osc.connect(g).connect(dest);
+    osc.start(time);
+    osc.stop(time + 0.15);
+  }
+  if (sub === 4 || sub === 12) {
+    const src = ctx.createBufferSource();
+    src.buffer = _getOutrunNoise(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1950, time);
+    bp.Q.setValueAtTime(1.1, time);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.16, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
+    src.connect(bp).connect(g).connect(dest);
+    src.start(time);
+    src.stop(time + 0.14);
+  }
+  // 16th-note fusion hi-hat with open accent on offbeats
+  if ((sub & 1) === 0 || isChorus || isGroove) {
+    const open = sub === 2 || sub === 14;
+    const src = ctx.createBufferSource();
+    src.buffer = _getOutrunNoise(ctx);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(7800, time);
+    const g = ctx.createGain();
+    const dur = open ? 0.11 : 0.04;
+    g.gain.setValueAtTime(open ? 0.075 : ((sub & 1) ? 0.032 : 0.052), time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    src.connect(hp).connect(g).connect(dest);
+    src.start(time);
+    src.stop(time + dur + 0.01);
+  }
+
+  // 2. Bouncy Funk Slap-Bass (short bright filter pluck + warm body)
+  const bassOff = OUTRUN_BASS_PAT[sub];
+  if (bassOff !== null) {
+    const freq = _outrunMidi(root + bassOff);
+    const osc = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(bassOff === 12 ? 2600 : 1750, time);
+    flt.frequency.exponentialRampToValueAtTime(240, time + stepDur * 1.4);
+    flt.Q.setValueAtTime(3.2, time);
+    g.gain.setValueAtTime(0.19, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 1.65);
+    osc.connect(flt).connect(g).connect(dest);
+    osc.start(time);
+    osc.stop(time + stepDur * 1.75);
+  }
+
+  // 3. Shimmering Rhodes Electric Piano Major-7th Comping
+  if (sub === 0 || sub === 6 || sub === 12) {
+    const dur = sub === 0 ? stepDur * 5.2 : stepDur * 3.4;
+    for (let i = 0; i < chord.length; i++) {
+      const f = _outrunMidi(chord[i]);
+      const osc = ctx.createOscillator();
+      const bell = ctx.createOscillator();
+      const g = ctx.createGain();
+      const bg = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, time);
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(f * 3, time);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(0.042, time + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      bg.gain.setValueAtTime(0.014, time);
+      bg.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
+      osc.connect(g).connect(dest);
+      bell.connect(bg).connect(dest);
+      osc.start(time);
+      bell.start(time);
+      osc.stop(time + dur + 0.02);
+      bell.stop(time + 0.09);
+    }
+  }
+
+  // 4. Punchy Syncopated Brass Fanfare Stabs (Intro & Turnaround)
+  if ((isIntro && OUTRUN_INTRO_STABS.includes(sub)) || (isTurnaround && (sub === 0 || sub === 3 || sub === 6 || sub === 11))) {
+    const stabDur = stepDur * 1.85;
+    for (let i = 1; i < chord.length; i++) {
+      const f = _outrunMidi(chord[i] + 12);
+      for (const det of [-5, 5]) {
+        const osc = ctx.createOscillator();
+        const flt = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, time);
+        osc.detune.setValueAtTime(det, time);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(750, time);
+        flt.frequency.linearRampToValueAtTime(3400, time + 0.045);
+        flt.frequency.exponentialRampToValueAtTime(1100, time + stabDur);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.028, time + 0.022);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + stabDur);
+        osc.connect(flt).connect(g).connect(dest);
+        osc.start(time);
+        osc.stop(time + stabDur + 0.02);
+      }
+    }
+  }
+
+  // 5. Breezy Funk Guitar Plucks (Groove Bars 8–15)
+  if (isGroove && (sub === 2 || sub === 5 || sub === 9 || sub === 11 || sub === 14)) {
+    const note = chord[2 + (sub % 3)] + 12;
+    const osc = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(_outrunMidi(note), time);
+    flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(2200, time);
+    flt.Q.setValueAtTime(2.0, time);
+    g.gain.setValueAtTime(0.055, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 0.85);
+    osc.connect(flt).connect(g).connect(dest);
+    osc.start(time);
+    osc.stop(time + stepDur * 0.95);
+  }
+
+  // 6. Soaring OutRun Brass/Synth Lead Melody (Chorus Bars 16–23 & Final 4 Bars 28–31)
+  if (isChorus || bar >= 28) {
+    const melIdx = (chordIdx << 4) + sub;
+    const note = OUTRUN_CHORUS_MELODY[melIdx];
+    if (note !== null && note !== undefined) {
+      const f = _outrunMidi(note);
+      const dur = stepDur * 2.1;
+      for (const det of [-6, 6]) {
+        const osc = ctx.createOscillator();
+        const flt = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, time);
+        osc.detune.setValueAtTime(det, time);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(1200, time);
+        flt.frequency.linearRampToValueAtTime(3800, time + 0.04);
+        flt.frequency.exponentialRampToValueAtTime(1600, time + dur);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.048, time + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        osc.connect(flt).connect(g).connect(dest);
+        osc.start(time);
+        osc.stop(time + dur + 0.03);
+      }
+    }
+  }
+}
 
 export class SoundEngine {
   constructor() {
@@ -752,7 +987,9 @@ export class SoundEngine {
   }
 
   setStation(index) {
-    const safeIdx = ((Math.floor(index) % RADIO_STATIONS.length) + RADIO_STATIONS.length) % RADIO_STATIONS.length;
+    const safeIdx = Number.isFinite(Number(index))
+      ? Math.max(0, Math.min(RADIO_STATIONS.length - 1, Math.floor(Number(index))))
+      : 0;
     this._stationIndex = safeIdx;
     this._currentStep = 0;
     if (this._ctx) {
@@ -850,7 +1087,11 @@ export class SoundEngine {
       let scheduled = 0;
       while (this._nextStepTime < now + lookaheadSec && scheduled < maxStepsPerTick) {
         try {
-          this._scheduleStep(track, this._currentStep, this._nextStepTime, stepDur);
+          if (station.id === 'outrun') {
+            scheduleOutrunStep(this._ctx, this._bgmGain, this._currentStep, this._nextStepTime, stepDur);
+          } else {
+            this._scheduleStep(track, this._currentStep, this._nextStepTime, stepDur);
+          }
         } catch {
           // Never let a single Web Audio node glitch halt the scheduler loop
         }

@@ -1631,13 +1631,13 @@ body.touch-mode.steer-buttons .touch-steer-slider {
   background: rgba(16, 22, 38, 0.65);
   color: rgba(240, 245, 255, 0.86);
   border-radius: 999px;
-  padding: 5px 10px;
-  font: 800 10.5px/1 'Barlow Semi Condensed', system-ui, sans-serif;
-  letter-spacing: 0.08em;
+  padding: 5px 8.5px;
+  font: 800 10px/1 'Barlow Semi Condensed', system-ui, sans-serif;
+  letter-spacing: 0.07em;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4.5px;
   white-space: nowrap;
   transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1659,7 +1659,8 @@ body.touch-mode.steer-buttons .touch-steer-slider {
 .car-f40 .car-swatch { background: #e31c25; color: #ff4747; }
 .car-blackbird .car-swatch { background: #14171f; border: 1px solid #f0c24b; color: #f0c24b; }
 .car-devilz .car-swatch { background: #10327a; color: #4d88ff; }
-.car-r34 .car-swatch { background: #1c6eff; color: #54a8ff; }
+.car-r34 .car-swatch { background: #cfd7e0; border: 1px solid #eef4fa; color: #dbe4ee; }
+.car-model3 .car-swatch { background: #3b4048; border: 1px solid #8a94a2; color: #7a8696; }
 
 .car-btn.selected {
   color: #ffffff;
@@ -1684,6 +1685,11 @@ body.touch-mode.steer-buttons .touch-steer-slider {
   background: linear-gradient(135deg, rgba(164, 178, 196, 0.58), rgba(74, 86, 102, 0.86));
   border-color: #e4ecf5;
   box-shadow: 0 0 12px rgba(206, 218, 232, 0.48);
+}
+.car-model3.selected {
+  background: linear-gradient(135deg, rgba(64, 70, 80, 0.88), rgba(32, 36, 44, 0.94));
+  border-color: #a6b4c6;
+  box-shadow: 0 0 12px rgba(140, 160, 186, 0.42);
 }
 
 .car-spec-line {
@@ -2490,9 +2496,9 @@ body.touch-mode.steer-buttons .touch-steer-slider {
     gap: 6px;
   }
   .car-btn {
-    padding: 3px 7px;
-    font-size: 9.5px;
-    gap: 4px;
+    padding: 3px 6px;
+    font-size: 9px;
+    gap: 3.5px;
   }
   .car-spec-line {
     font-size: 8.5px;

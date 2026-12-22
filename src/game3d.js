@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261222b';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261222d';
 import {
   BIOMES,
   STAGE_LEN,
@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261222b';
+} from './track3d.js?v=20261222d';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -21,8 +21,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261221d';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261221e';
+} from './physics.js?v=20261222d';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261222d';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -39,6 +39,7 @@ const PLAYER_CARS = {
   blackbird: { id: 'blackbird', label: 'BLACKBIRD', spec: 'FLAT-6 TURBO · TOP SPEED' },
   devilz: { id: 'devilz', label: 'DEVIL Z', spec: 'L28 TWIN-TURBO · DRIFT PUNCH' },
   r34: { id: 'r34', label: 'GT-R R34', spec: 'RB26 TWIN-TURBO · AWD GRIP' },
+  model3: { id: 'model3', label: 'MODEL 3', spec: 'DUAL-MOTOR EV · INSTANT TORQUE' },
 };
 
 const COURSES = {
@@ -2341,18 +2342,16 @@ class Outrun3DGame {
       this.initialBiome = COURSES[key].initialBiome;
     }
     this.loadCourseRecords();
-    if (this.audio.getStation().id !== 'off') {
-      const targetStationId = key === 'wangan' ? 'wangan_max' : 'touge';
-      const stIdx = RADIO_STATIONS.findIndex((s) => s.id === targetStationId);
-      if (stIdx >= 0) {
-        this.audio.setStation(stIdx);
-        try {
-          localStorage.setItem(STORAGE_STATION_KEY, String(stIdx));
-        } catch {
-          // Ignore storage quota errors in private browsing.
-        }
-        this.syncAudioUi();
+    const targetStationId = key === 'wangan' ? 'wangan_max' : 'outrun';
+    const stIdx = RADIO_STATIONS.findIndex((s) => s.id === targetStationId);
+    if (stIdx >= 0) {
+      this.audio.setStation(stIdx);
+      try {
+        localStorage.setItem(STORAGE_STATION_KEY, String(stIdx));
+      } catch {
+        // Ignore storage quota errors in private browsing.
       }
+      this.syncAudioUi();
     }
     this.tunnelGlareTimer = 0;
     this.audio.setTunnelReverb(0.0);
@@ -3752,12 +3751,13 @@ class Outrun3DGame {
       }
     }
 
-    // Variable-count exhaust pops & roaring Turbo flames (3 for F40, 2 for Blackbird/Devil Z, 1 scaled 1.25x for GT-R R34)
+    // Variable-count exhaust pops & roaring Turbo flames (3 F40, 2 Blackbird/Devil Z, 1 R34, EV cyan plasma boost on Model 3)
     const flames = this.player.flames;
     if (flames && flames.length > 0) {
       const count = flames.length;
+      const isEV = Boolean(this.player.isEV);
       const baseScale = this.player.exhaustFlameScale || 1.0;
-      const popAmt = this.exhaustPopTimer > 0 ? clamp(this.exhaustPopTimer / 0.16, 0, 1) : 0;
+      const popAmt = isEV ? 0 : (this.exhaustPopTimer > 0 ? clamp(this.exhaustPopTimer / 0.16, 0, 1) : 0);
       const showFlame = boostingNow || popAmt > 0.02;
       for (let i = 0; i < count; i++) {
         const fg = flames[i];
@@ -3769,19 +3769,30 @@ class Outrun3DGame {
         const coreM = fg.children[1]?.material;
         if (boostingNow) {
           const isCenter = count === 3 ? i === 1 : count === 1;
-          if (outerM) {
-            outerM.color.setHex(isCenter ? 0x28d7ff : 0xff6a1a);
-            outerM.opacity = isCenter ? 0.90 : 0.78;
-          }
-          if (coreM) {
-            coreM.color.setHex(isCenter ? 0xffffff : 0x66e8ff);
-            coreM.opacity = 0.98;
+          if (isEV) {
+            if (outerM) {
+              outerM.color.setHex(0x18d8ff);
+              outerM.opacity = 0.72;
+            }
+            if (coreM) {
+              coreM.color.setHex(0xeefcff);
+              coreM.opacity = 0.96;
+            }
+          } else {
+            if (outerM) {
+              outerM.color.setHex(isCenter ? 0x28d7ff : 0xff6a1a);
+              outerM.opacity = isCenter ? 0.90 : 0.78;
+            }
+            if (coreM) {
+              coreM.color.setHex(isCenter ? 0xffffff : 0x66e8ff);
+              coreM.opacity = 0.98;
+            }
           }
           const lenS = (isCenter ? 1.55 : 1.08) * flick * baseScale;
           const widS = (isCenter ? 1.18 : 0.96) * baseScale;
           fg.scale.set(widS, widS, lenS);
         } else {
-          // Crisp orange-blue upshift/throttle backfire pops
+          // Crisp orange-blue upshift/throttle backfire pops (gas cars only)
           if (outerM) {
             outerM.color.setHex(0xff5510);
             outerM.opacity = 0.85 * popAmt;

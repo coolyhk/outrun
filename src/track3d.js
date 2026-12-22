@@ -34,6 +34,10 @@ import {
   createZojojiTemple,
   createFactoryPipeGantry,
   createCargoFreighter,
+  createYokohamaMarineTower,
+  createRedBrickWarehouse,
+  createYokohamaFerrisWheel,
+  createOilTankerShip,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
@@ -1179,6 +1183,56 @@ function mountDaikokuBridgeAndFlyovers(THREE, group, textures, sampleLocal, stag
     flyover.position.set(p.x, p.y, p.z);
     flyover.rotation.y = -(p.yaw ?? 0) + flyoverSpecs[i].angleOffset;
     group.add(flyover);
+  }
+}
+
+function mountYokohamaToKawasakiLandmarks(THREE, group, textures, sampleLocal, stageLen, seaLevel, animated) {
+  const groundY = (p) => p.y;
+  const waterY = (p) => (Number.isFinite(seaLevel) ? seaLevel : p.y - 3.2);
+  const place = (obj, s, latOffset, yVal, yawAdd = 0) => {
+    const p = sampleLocal(s);
+    if (!p) return;
+    const yaw = p.yaw ?? 0;
+    const rx = p.rx ?? Math.cos(yaw);
+    const rz = p.rz ?? Math.sin(yaw);
+    obj.position.set(p.x + rx * latOffset, yVal, p.z + rz * latOffset);
+    obj.rotation.y = -yaw + yawAdd;
+    group.add(obj);
+  };
+
+  // 1. Yokohama Marine Tower (~12% along right waterfront)
+  const marineTower = createYokohamaMarineTower(THREE, textures);
+  const pMT = sampleLocal(stageLen * 0.12);
+  if (pMT) {
+    place(marineTower, stageLen * 0.12, 46, groundY(pMT) - 1.0, 0);
+    if (marineTower.userData?.beamGroup && Array.isArray(animated)) {
+      animated.push(marineTower.userData.beamGroup);
+    }
+  }
+
+  // 2. Twin Yokohama Red Brick Warehouses (Akarenga Soko, ~22% & ~27% along right waterfront quay)
+  for (const frac of [0.22, 0.27]) {
+    const pRB = sampleLocal(stageLen * frac);
+    if (pRB) {
+      const warehouse = createRedBrickWarehouse(THREE, textures);
+      place(warehouse, stageLen * frac, 40, groundY(pRB) - 0.8, 0);
+    }
+  }
+
+  // 3. Cosmo Clock 21 Giant Ferris Wheel (~38% along right bayfront, angled 3/4 toward approaching traffic)
+  const pFW = sampleLocal(stageLen * 0.38);
+  if (pFW) {
+    const ferris = createYokohamaFerrisWheel(THREE, textures);
+    place(ferris, stageLen * 0.38, 62, groundY(pFW) - 1.2, -0.38);
+  }
+
+  // 4. Two huge docked Oil Tanker Ships moored alongside Kawasaki oil-terminal piers (~64% & ~84%)
+  for (const frac of [0.64, 0.84]) {
+    const pOT = sampleLocal(stageLen * frac);
+    if (pOT) {
+      const tanker = createOilTankerShip(THREE, textures);
+      place(tanker, stageLen * frac, 66, waterY(pOT), 0);
+    }
   }
 }
 
@@ -2783,6 +2837,19 @@ export function buildStageGroup(THREE, stageData, textures) {
     if (list.length > 0 && tpl[key]) {
       group.add(buildInstancedPropLayers(THREE, tpl[key], list));
     }
+  }
+
+  // Yokohama-to-Kawasaki waterfront landmarks (Marine Tower, Red Brick Warehouses, Cosmo Clock 21, Oil Tankers)
+  if (biome.id === 'factory') {
+    mountYokohamaToKawasakiLandmarks(
+      THREE,
+      group,
+      textures,
+      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+      STAGE_LEN,
+      stageData.seaLevel,
+      group.userData?.animatedBeams
+    );
   }
 
   // Daikoku PA Instanced 90s JDM Car Meet Fleet: 4 dense parallel rows (2 left, 2 right, ~160+ parked JDM cars nose-to-nose in painted stalls!)

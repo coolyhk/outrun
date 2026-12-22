@@ -1252,6 +1252,31 @@ function getJapanesePlateTexture(THREE, code, topText = '横浜 33') {
   return tex;
 }
 
+function getTeslaWordmarkTexture(THREE) {
+  const cache = getWanganTexCache(THREE);
+  if (cache.teslaWordmark) return cache.teslaWordmark;
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 64;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 512, 64);
+  ctx.fillStyle = '#dde4ec';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 34px "Barlow Semi Condensed", "Segoe UI", system-ui, sans-serif';
+  const letters = ['T', 'E', 'S', 'L', 'A'];
+  const xs = [96, 176, 256, 336, 416];
+  for (let i = 0; i < letters.length; i++) {
+    ctx.fillText(letters[i], xs[i], 34);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  markShared(tex);
+  cache.teslaWordmark = tex;
+  return tex;
+}
+
 // Extrude a 2D car side profile defined in ACTUAL car world coords [z, y] (-Z front, +Z rear, +Y up)
 function extrudeSideProfile(THREE, ptsZY, width, bevel = {}) {
   const shape = new THREE.Shape();
@@ -1322,6 +1347,8 @@ function addVertexLockedGreenhouse(THREE, parent, cfg, mats) {
     rearGlassInset = 0.03,
     chromeWindowTrim = false,
     fastbackRear = false,
+    panoramicGlassRoof = false,
+    evScreen = false,
   } = cfg;
   const { bodyMat, glassMat, trimMat, chromeMat, interiorMat, seatMat, cageMat } = mats;
 
@@ -1357,7 +1384,7 @@ function addVertexLockedGreenhouse(THREE, parent, cfg, mats) {
   addExactStrut(THREE, parent, [-roofRW * 0.78, roofRY - 0.06, hoopZ], [roofRW * 0.78, roofRY - 0.06, hoopZ], 0.035, 0.035, cageMat);
   addExactStrut(THREE, parent, [-roofRW * 0.76, roofRY - 0.07, hoopZ], [roofRW * 0.76, cowlY + 0.06, hoopZ], 0.032, 0.032, cageMat);
 
-  // 2. Sculpted beveled roof cap matching exact roofFZ..roofRZ and roofFW..roofRW
+  // 2. Sculpted beveled roof cap (or continuous Panoramic All-Glass Roof for Model 3 Highland)
   const roofCapPts = [
     [roofFZ + 0.02, roofFY - 0.03],
     [roofFZ - 0.01, roofFY + 0.015],
@@ -1365,14 +1392,37 @@ function addVertexLockedGreenhouse(THREE, parent, cfg, mats) {
     [roofRZ + 0.02, roofRY + 0.012],
     [roofRZ - 0.02, roofRY - 0.03],
   ];
-  const roofGeo = extrudeSideProfile(THREE, roofCapPts, Math.min(roofFW, roofRW) * 1.92, {
-    thickness: 0.04,
-    size: 0.022,
-    segments: 2,
-  });
-  const roofMesh = new THREE.Mesh(roofGeo, bodyMat);
-  roofMesh.castShadow = true;
-  parent.add(roofMesh);
+  if (panoramicGlassRoof) {
+    const panGlassGeo = extrudeSideProfile(THREE, roofCapPts, Math.min(roofFW, roofRW) * 1.72, {
+      thickness: 0.03,
+      size: 0.018,
+      segments: 2,
+    });
+    parent.add(new THREE.Mesh(panGlassGeo, glassMat));
+    // Slim body-colored outer roof cant rails flanking the all-glass panoramic roof
+    for (const side of [-1, 1]) {
+      addExactStrut(THREE, parent, [side * roofFW, roofFY, roofFZ], [side * roofRW, roofRY, roofRZ], 0.075, 0.055, bodyMat);
+    }
+  } else {
+    const roofGeo = extrudeSideProfile(THREE, roofCapPts, Math.min(roofFW, roofRW) * 1.92, {
+      thickness: 0.04,
+      size: 0.022,
+      segments: 2,
+    });
+    const roofMesh = new THREE.Mesh(roofGeo, bodyMat);
+    roofMesh.castShadow = true;
+    parent.add(roofMesh);
+  }
+  if (evScreen) {
+    // Minimalist floating 15.4" center landscape display subtly glowing inside Highland cabin
+    const screen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.16, 0.02),
+      new THREE.MeshBasicMaterial({ color: 0x6ec8ff })
+    );
+    screen.position.set(0, cowlY + 0.11, cowlZ + 0.32);
+    screen.rotation.x = -0.15;
+    parent.add(screen);
+  }
 
   // 3. Vertex-locked Front Windshield (normal verified +Y, -Z)
   const wsGeo = makeQuadGeo(
@@ -1556,6 +1606,21 @@ function createProHeroWheel(THREE, style, radius, width, isRight, sharedMats) {
       sp.rotation.x = a;
       wg.add(sp);
     }
+  } else if (style === 'photon') {
+    // 2026 Model 3 Highland 18" Photon / Nova sculpted 7-blade aero gunmetal wheels
+    const bladeGeo = new THREE.BoxGeometry(width * 0.15, radius * 0.64, radius * 0.145);
+    const finGeo = new THREE.BoxGeometry(width * 0.12, radius * 0.56, radius * 0.048);
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2;
+      const blade = new THREE.Mesh(bladeGeo, sharedMats.spokeMat);
+      blade.position.set(faceX, Math.cos(a) * radius * 0.34, Math.sin(a) * radius * 0.34);
+      blade.rotation.x = a + 0.14;
+      wg.add(blade);
+      const fin = new THREE.Mesh(finGeo, sharedMats.alloyLipMat);
+      fin.position.set(faceX + side * 0.012, Math.cos(a + 0.22) * radius * 0.33, Math.sin(a + 0.22) * radius * 0.33);
+      fin.rotation.x = a + 0.32;
+      wg.add(fin);
+    }
   } else {
     // GT-R R34: Forged 6-spoke gunmetal GT-R star wheels
     const spokeGeo = new THREE.BoxGeometry(width * 0.16, radius * 0.65, radius * 0.125);
@@ -1582,6 +1647,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
   const isBlackbird = carId === 'blackbird';
   const isDevilZ = carId === 'devilz';
   const isR34 = carId === 'r34';
+  const isModel3 = carId === 'model3';
 
   // Ground contact shadow plane
   group.add(createContactShadow(THREE, textures, 2.62, 5.14, 0.78));
@@ -1596,7 +1662,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
         roughness: 0.16,
         clearcoat: 1.0,
         clearcoatRoughness: 0.05,
-        envMapIntensity: 0.28,
+        envMapIntensity: 0.36,
       })
     : isDevilZ
       ? new THREE.MeshPhysicalMaterial({
@@ -1607,14 +1673,23 @@ function buildWanganHeroCar(THREE, textures, carId) {
           clearcoatRoughness: 0.06,
           envMapIntensity: 0.42,
         })
-      : new THREE.MeshPhysicalMaterial({
-          color: 0xcfd7e0, // Skyline GT-R V·spec II Metallic Silver
-          metalness: 0.46,
-          roughness: 0.22,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.07,
-          envMapIntensity: 0.58,
-        });
+      : isModel3
+        ? new THREE.MeshPhysicalMaterial({
+            color: 0x3b4048, // 2026 Tesla Model 3 Matte Deep Grey (Stealth Matte)
+            metalness: 0.22,
+            roughness: 0.54,
+            clearcoat: 0.12,
+            clearcoatRoughness: 0.44,
+            envMapIntensity: 0.34,
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color: 0xcfd7e0, // Skyline GT-R V·spec II Metallic Silver
+            metalness: 0.46,
+            roughness: 0.22,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.07,
+            envMapIntensity: 0.58,
+          });
   paintMat.userData = { ...lock };
 
   const carbonMat = new THREE.MeshPhysicalMaterial({
@@ -1999,7 +2074,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
 
     // Twin side-by-side angled polished stainless JDM exhaust pipes on left-rear
     exhaustTipSpecs.push({ x: -0.54, y: 0.23, z: 2.19 }, { x: -0.37, y: 0.23, z: 2.19 });
-  } else {
+  } else if (isR34) {
     // =========================================================================
     // 3. GT-R R34 — Nissan Skyline GT-R V·spec II (BNR34 · Metallic Silver)
     // =========================================================================
@@ -2138,6 +2213,137 @@ function buildWanganHeroCar(THREE, textures, carId) {
 
     // Single large-bore angled titanium JDM cannon exhaust on rear-left
     exhaustTipSpecs.push({ x: -0.64, y: 0.23, z: 2.24, wide: 1.25, titanium: true });
+  } else {
+    // =========================================================================
+    // 4. MODEL 3 — 2026 Tesla Model 3 Highland (Matte Deep Grey)
+    // =========================================================================
+    wheelBaseFrontZ = -1.36;
+    wheelBaseRearZ = 1.32;
+    trackFrontX = 0.89;
+    trackRearX = 0.91;
+    frontRadius = 0.335;
+    rearRadius = 0.34;
+    plateSpec = { code: 'EV 2026', top: 'MODEL 3', y: 0.44, z: 2.185 };
+
+    // Sleek 2026 Highland aerodynamic fastback sedan profile (clean grille-less nose, high sculpted tail)
+    const m3BodyProfile = [
+      [2.13, 0.25],   // rear diffuser underside
+      [2.16, 0.45],   // lower rear bumper crest
+      [2.12, 0.81],   // sharp Highland tail fascia
+      [1.98, 0.88],   // integrated trunk trailing lip
+      [1.50, 0.87],   // base of panoramic rear glass
+      [-0.84, 0.80],  // aerodynamic windshield cowl
+      [-1.66, 0.66],  // smooth sloping grille-less hood
+      [-2.13, 0.50],  // razor Highland nose crest
+      [-2.20, 0.33],  // sculpted lower bumper
+      [-2.11, 0.21],  // aero front splitter chin
+      [-1.88, 0.20],
+    ];
+    bodyGroup.add(new THREE.Mesh(extrudeSideProfile(THREE, m3BodyProfile, 1.72, { thickness: 0.08, size: 0.055, segments: 4 }), paintMat));
+
+    // Smooth sculpted Highland fender shoulders & clean rocker side skirts
+    const m3RearShoulder = [
+      [2.08, 0.28],
+      [2.06, 0.81],
+      [0.82, 0.82],
+      [0.36, 0.74],
+      [0.36, 0.28],
+    ];
+    const m3FrontShoulder = [
+      [-0.64, 0.28],
+      [-0.64, 0.76],
+      [-1.78, 0.65],
+      [-2.08, 0.48],
+      [-2.08, 0.28],
+    ];
+    const m3FGeo = extrudeSideProfile(THREE, m3FrontShoulder, 0.20, { thickness: 0.055, size: 0.04, segments: 3 });
+    const m3RGeo = extrudeSideProfile(THREE, m3RearShoulder, 0.22, { thickness: 0.06, size: 0.04, segments: 3 });
+
+    for (const s of [-1, 1]) {
+      addMesh(m3FGeo, paintMat, s * 0.85, 0, 0);
+      addMesh(m3RGeo, paintMat, s * 0.86, 0, 0);
+      // Matte-black lower aero rocker blade
+      addMesh(new THREE.BoxGeometry(0.10, 0.05, 1.98), satinBlackMat, s * 0.92, 0.20, -0.02);
+      // Sleek matte-grey aero wing mirrors on black stalks
+      addMesh(new THREE.BoxGeometry(0.14, 0.032, 0.048), satinBlackMat, s * 0.86, 0.85, -0.60);
+      addMesh(new THREE.BoxGeometry(0.19, 0.095, 0.13), paintMat, s * 0.96, 0.88, -0.58);
+      // Iconic flush matte-black Model 3 front & rear door handles
+      addMesh(new THREE.BoxGeometry(0.024, 0.028, 0.16), satinBlackMat, s * 0.945, 0.69, -0.02);
+      addMesh(new THREE.BoxGeometry(0.024, 0.028, 0.16), satinBlackMat, s * 0.945, 0.71, 0.78);
+      // Sleek squinting Highland LED headlights (narrow smoked housing + crisp white daytime LED blade)
+      addMesh(new THREE.BoxGeometry(0.50, 0.085, 0.14), satinBlackMat, s * 0.64, 0.54, -2.14, 0.08, s * -0.22, 0);
+      addMesh(new THREE.BoxGeometry(0.46, 0.036, 0.05), headLensMat, s * 0.65, 0.53, -2.195, 0.08, s * -0.22, 0);
+      addMesh(new THREE.BoxGeometry(0.16, 0.042, 0.05), headLensMat, s * 0.74, 0.56, -2.18, 0.08, s * -0.22, 0);
+      // Subtle vertical outer front aero air-curtain slots
+      addMesh(new THREE.BoxGeometry(0.06, 0.13, 0.05), satinBlackMat, s * 0.78, 0.32, -2.20);
+    }
+    headlightCoords = [[-0.66, 0.54, -2.22], [0.66, 0.54, -2.22]];
+
+    // Grille-less smooth Highland front nose + slim lower black aero intake & matte splitter
+    addMesh(new THREE.BoxGeometry(1.18, 0.11, 0.06), satinBlackMat, 0, 0.26, -2.21);
+    addMesh(new THREE.BoxGeometry(1.86, 0.038, 0.20), satinBlackMat, 0, 0.19, -2.14);
+
+    // Vertex-locked Model 3 sweeping fastback greenhouse with Continuous Panoramic All-Glass Roof + 15.4" screen
+    addVertexLockedGreenhouse(THREE, bodyGroup, {
+      cowlZ: -0.84, cowlY: 0.80, cowlW: 0.77,
+      roofFZ: -0.26, roofFY: 1.25, roofFW: 0.62,
+      roofRZ: 0.58, roofRY: 1.25, roofRW: 0.60,
+      deckZ: 1.52, deckY: 0.87, deckW: 0.76,
+      cPillarWidth: 0.085,
+      rearGlassInset: 0.02,
+      chromeWindowTrim: false,
+      fastbackRear: true,
+      panoramicGlassRoof: true,
+      evScreen: true,
+    }, ghMats);
+
+    // Subtle matte-carbon Highland Performance trunk lip spoiler
+    const lipProfile = [
+      [1.90, 0.875],
+      [2.13, 0.925],
+      [2.15, 0.895],
+      [2.09, 0.855],
+    ];
+    bodyGroup.add(new THREE.Mesh(extrudeSideProfile(THREE, lipProfile, 1.52, { thickness: 0.025, size: 0.015, segments: 2 }), carbonMat));
+
+    // Signature Highland C-Shaped ("Crab-Claw") Glowing Crimson LED Taillights
+    for (const s of [-1, 1]) {
+      // Smoked dark inner housing pocket
+      addMesh(new THREE.BoxGeometry(0.46, 0.175, 0.04), satinBlackMat, s * 0.67, 0.70, 2.15);
+      // Upper C-arm LED bar
+      addMesh(new THREE.BoxGeometry(0.44, 0.034, 0.045), brakeLightMat, s * 0.67, 0.77, 2.168);
+      // Lower C-arm LED bar
+      addMesh(new THREE.BoxGeometry(0.40, 0.034, 0.045), brakeLightMat, s * 0.69, 0.63, 2.168);
+      // Outer vertical connecting C-spine
+      addMesh(new THREE.BoxGeometry(0.042, 0.17, 0.048), brakeLightMat, s * 0.88, 0.70, 2.168);
+      // Inner crisp white reverse LED accent bar
+      addMesh(new THREE.BoxGeometry(0.16, 0.026, 0.045), reverseLightMat, s * 0.54, 0.665, 2.168);
+      // Lower bumper slim red reflector strips
+      addMesh(new THREE.BoxGeometry(0.28, 0.026, 0.03), brakeLightMat, s * 0.66, 0.37, 2.165);
+      brakeFlarePositions.push([s * 0.72, 0.70, 2.24]);
+    }
+
+    // Spaced matte-silver "T E S L A" Highland rear trunk wordmark cleanly centered between C-taillights
+    const wordMat = new THREE.MeshBasicMaterial({
+      map: getTeslaWordmarkTexture(THREE),
+      transparent: true,
+      depthWrite: false,
+    });
+    const wordPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.078), wordMat);
+    wordPlane.position.set(0, 0.72, 2.172);
+    bodyGroup.add(wordPlane);
+
+    // Dark recessed rear license plate pocket
+    addMesh(new THREE.BoxGeometry(0.58, 0.23, 0.04), satinBlackMat, 0, 0.44, 2.155);
+
+    // Sculpted Matte-Black Highland Rear Aero Diffuser with 4 crisp vertical fins (ZERO exhaust pipes — pure EV!)
+    addMesh(new THREE.BoxGeometry(1.74, 0.14, 0.30), satinBlackMat, 0, 0.23, 2.06);
+    for (const dx of [-0.58, -0.22, 0.22, 0.58]) {
+      addMesh(new THREE.BoxGeometry(0.038, 0.14, 0.32), satinBlackMat, dx, 0.22, 2.08);
+    }
+
+    // Hidden flush EV aero plasma boost vents inside diffuser (no metal tailpipes; cyan-white glow only on Turbo Boost)
+    exhaustTipSpecs.push({ x: -0.40, y: 0.22, z: 2.18, evVent: true }, { x: 0.40, y: 0.22, z: 2.18, evVent: true });
   }
 
   // --- 2. Crisp Illuminated Japanese License Plate (Mounted Proud of Rear Bumper — Zero Clipping!) ---
@@ -2157,8 +2363,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
   plateMesh.position.set(0, plateSpec.y, plateSpec.z);
   bodyGroup.add(plateMesh);
 
-  // --- 3. Bespoke Deep-Dish Wheels (BBS / Watanabe / R34 6-Spoke + Drilled Rotors & Painted Calipers) ---
-  const wheelStyle = isBlackbird ? 'bbs' : isDevilZ ? 'watanabe' : 'r34';
+  // --- 3. Bespoke Deep-Dish Wheels (BBS / Watanabe / Photon / R34 6-Spoke + Drilled Rotors & Painted Calipers) ---
+  const wheelStyle = isBlackbird ? 'bbs' : isDevilZ ? 'watanabe' : isModel3 ? 'photon' : 'r34';
   const wheelMats = {
     tireMat: rubberMat,
     alloyLipMat: new THREE.MeshStandardMaterial({
@@ -2244,21 +2450,23 @@ function buildWanganHeroCar(THREE, textures, carId) {
   for (let i = 0; i < exhaustTipSpecs.length; i++) {
     const sp = exhaustTipSpecs[i];
     const pipeR = sp.wide ? 0.080 : 0.056;
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(pipeR, pipeR * 0.94, 0.26, 16), exhaustSteelMat);
-    pipe.rotation.x = Math.PI * 0.5;
-    pipe.position.set(sp.x, sp.y, sp.z - 0.07);
-    bodyGroup.add(pipe);
+    if (!sp.evVent) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(pipeR, pipeR * 0.94, 0.26, 16), exhaustSteelMat);
+      pipe.rotation.x = Math.PI * 0.5;
+      pipe.position.set(sp.x, sp.y, sp.z - 0.07);
+      bodyGroup.add(pipe);
 
-    if (sp.titanium) {
-      const tipRing = new THREE.Mesh(new THREE.TorusGeometry(pipeR * 0.96, 0.012, 8, 18), burntTipMat);
-      tipRing.position.set(sp.x, sp.y, sp.z + 0.055);
-      bodyGroup.add(tipRing);
+      if (sp.titanium) {
+        const tipRing = new THREE.Mesh(new THREE.TorusGeometry(pipeR * 0.96, 0.012, 8, 18), burntTipMat);
+        tipRing.position.set(sp.x, sp.y, sp.z + 0.055);
+        bodyGroup.add(tipRing);
+      }
+
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(pipeR * 0.74, pipeR * 0.74, 0.05, 14), sootMat);
+      bore.rotation.x = Math.PI * 0.5;
+      bore.position.set(sp.x, sp.y, sp.z + 0.045);
+      bodyGroup.add(bore);
     }
-
-    const bore = new THREE.Mesh(new THREE.CylinderGeometry(pipeR * 0.74, pipeR * 0.74, 0.05, 14), sootMat);
-    bore.rotation.x = Math.PI * 0.5;
-    bore.position.set(sp.x, sp.y, sp.z + 0.045);
-    bodyGroup.add(bore);
 
     const anchor = new THREE.Object3D();
     anchor.name = `exhaustSocket_${i}`;
@@ -2447,7 +2655,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
 
 export function createHeroCar(THREE, textures, carId = 'f40') {
   const key = String(carId || 'f40').toLowerCase();
-  if (key === 'blackbird' || key === 'devilz' || key === 'r34') {
+  if (key === 'blackbird' || key === 'devilz' || key === 'r34' || key === 'model3') {
     return buildWanganHeroCar(THREE, textures, key);
   }
   return createPlayerCar(THREE, textures);
@@ -4385,49 +4593,73 @@ export function getBiomePropTemplates(THREE, textures) {
     })(),
 
     factoryTankCluster: (() => {
-      // Metallic storage tanks + industrial shed + white marine loading arms on solid concrete pier deck (-14 pilings)
+      // Oil tanks + detailed illuminated refinery pump-house + overhead pipe rack & marine loading arms on concrete pier (-14 pilings)
       const pierParts = [
-        (() => { const deck = new THREE.BoxGeometry(22.0, 1.4, 24.0); deck.translate(0, -0.7, 0); return deck; })(),
-        // Deep -14 buried concrete pilings anchored into canal floor
-        (() => { const p1 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p1.translate(-9.0, -7.5, -10.0); return p1; })(),
-        (() => { const p2 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p2.translate(9.0, -7.5, -10.0); return p2; })(),
-        (() => { const p3 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p3.translate(-9.0, -7.5, 10.0); return p3; })(),
-        (() => { const p4 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p4.translate(9.0, -7.5, 10.0); return p4; })(),
-        (() => { const s = new THREE.BoxGeometry(22.0, 12.6, 24.0); s.translate(0, -7.7, 0); return s; })(),
+        (() => { const deck = new THREE.BoxGeometry(24.0, 1.4, 24.0); deck.translate(0, -0.7, 0); return deck; })(),
+        (() => { const p1 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p1.translate(-10.0, -7.5, -10.0); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p2.translate(10.0, -7.5, -10.0); return p2; })(),
+        (() => { const p3 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p3.translate(-10.0, -7.5, 10.0); return p3; })(),
+        (() => { const p4 = new THREE.BoxGeometry(1.8, 13.0, 1.8); p4.translate(10.0, -7.5, 10.0); return p4; })(),
+        (() => { const s = new THREE.BoxGeometry(24.0, 12.6, 24.0); s.translate(0, -7.7, 0); return s; })(),
       ];
       const pierGeo = mergeGeometries(THREE, pierParts);
       pierParts.forEach((g) => g.dispose());
 
       const tankParts = [
-        (() => { const t1 = new THREE.CylinderGeometry(4.4, 4.4, 10.5, 14); t1.translate(-4.6, 5.25, -4.5); return t1; })(),
-        (() => { const t2 = new THREE.CylinderGeometry(3.6, 3.6, 8.8, 14); t2.translate(4.8, 4.4, -5.2); return t2; })(),
-        (() => { const sp = new THREE.SphereGeometry(3.4, 12, 10); sp.translate(-4.2, 4.2, 5.6); return sp; })(),
+        (() => { const t1 = new THREE.CylinderGeometry(4.5, 4.5, 11.2, 16); t1.translate(-5.2, 5.6, -4.6); return t1; })(),
+        (() => { const t2 = new THREE.CylinderGeometry(3.8, 3.8, 9.2, 16); t2.translate(4.8, 4.6, -5.2); return t2; })(),
+        (() => { const sp = new THREE.SphereGeometry(3.6, 14, 12); sp.translate(-5.0, 4.4, 5.8); return sp; })(),
+        // Elevated horizontal silver manifold pipes linking tanks to pump-house & pier edge
+        (() => { const mp1 = new THREE.CylinderGeometry(0.38, 0.38, 14.0, 8); mp1.rotateZ(Math.PI / 2); mp1.translate(1.2, 7.6, -0.4); return mp1; })(),
+        (() => { const mp2 = new THREE.CylinderGeometry(0.32, 0.32, 11.0, 8); mp2.rotateX(Math.PI / 2); mp2.translate(4.8, 7.2, 0.5); return mp2; })(),
       ];
       const tankGeo = mergeGeometries(THREE, tankParts);
       tankParts.forEach((g) => g.dispose());
 
-      const shedGeo = markShared(new THREE.BoxGeometry(8.5, 6.4, 10.0));
-      shedGeo.translate(4.8, 3.2, 5.4);
+      // Detailed corrugated industrial pump-house with pitched roof, rooftop vents & external steel gantry frame
+      const houseParts = [
+        (() => { const b = new THREE.BoxGeometry(8.2, 5.8, 9.6); b.translate(4.8, 2.9, 5.2); return b; })(),
+        (() => { const rf = new THREE.CylinderGeometry(0.6, 5.8, 2.0, 4); rf.rotateY(Math.PI / 4); rf.scale(1.05, 1.0, 1.22); rf.translate(4.8, 6.8, 5.2); return rf; })(),
+        (() => { const v1 = new THREE.CylinderGeometry(0.45, 0.45, 2.2, 8); v1.translate(3.6, 8.2, 3.6); return v1; })(),
+        (() => { const v2 = new THREE.CylinderGeometry(0.45, 0.45, 2.2, 8); v2.translate(6.0, 8.2, 6.8); return v2; })(),
+        (() => { const walk = new THREE.BoxGeometry(9.2, 0.3, 10.6); walk.translate(4.8, 5.6, 5.2); return walk; })(),
+      ];
+      const houseGeo = mergeGeometries(THREE, houseParts);
+      houseParts.forEach((g) => g.dispose());
+
+      // Illuminated industrial window bands & bay floodlight strips on the pump-house (eliminates black box look!)
+      const winParts = [
+        (() => { const w1 = new THREE.BoxGeometry(8.45, 1.15, 7.4); w1.translate(4.8, 4.1, 5.2); return w1; })(),
+        (() => { const w2 = new THREE.BoxGeometry(8.45, 0.65, 3.2); w2.translate(4.8, 1.6, 5.2); return w2; })(),
+      ];
+      const winGeo = mergeGeometries(THREE, winParts);
+      winParts.forEach((g) => g.dispose());
 
       const armParts = [
-        (() => { const a1 = new THREE.BoxGeometry(0.65, 6.8, 0.65); a1.translate(9.2, 3.4, -1.0); return a1; })(),
-        (() => { const a2 = new THREE.BoxGeometry(4.6, 0.55, 0.55); a2.rotateZ(-0.25); a2.translate(11.3, 6.4, -1.0); return a2; })(),
-        (() => { const a3 = new THREE.BoxGeometry(0.55, 4.2, 0.55); a3.translate(13.2, 4.2, -1.0); return a3; })(),
+        (() => { const a1 = new THREE.BoxGeometry(0.65, 7.4, 0.65); a1.translate(10.2, 3.7, -1.2); return a1; })(),
+        (() => { const a2 = new THREE.BoxGeometry(4.8, 0.55, 0.55); a2.rotateZ(-0.25); a2.translate(12.4, 7.0, -1.2); return a2; })(),
+        (() => { const a3 = new THREE.BoxGeometry(0.55, 4.4, 0.55); a3.translate(14.4, 4.6, -1.2); return a3; })(),
       ];
       const armGeo = mergeGeometries(THREE, armParts);
       armParts.forEach((g) => g.dispose());
 
-      const amberStrip = markShared(new THREE.CylinderGeometry(4.5, 4.5, 0.55, 14));
-      amberStrip.translate(-4.6, 9.2, -4.5);
-      const emeraldStrip = markShared(new THREE.CylinderGeometry(3.7, 3.7, 0.55, 14));
-      emeraldStrip.translate(4.8, 7.6, -5.2);
+      const amberParts = [
+        (() => { const s1 = new THREE.CylinderGeometry(4.6, 4.6, 0.55, 16); s1.translate(-5.2, 9.6, -4.6); return s1; })(),
+        (() => { const s2 = new THREE.BoxGeometry(8.6, 0.25, 10.0); s2.translate(4.8, 5.85, 5.2); return s2; })(),
+      ];
+      const amberStrip = mergeGeometries(THREE, amberParts);
+      amberParts.forEach((g) => g.dispose());
+
+      const emeraldStrip = markShared(new THREE.CylinderGeometry(3.9, 3.9, 0.55, 16));
+      emeraldStrip.translate(4.8, 7.8, -5.2);
 
       return [
-        { geometry: pierGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2a313c, roughness: 0.92 })) },
-        { geometry: tankGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xaab4c2, metalness: 0.58, roughness: 0.36 })) },
-        { geometry: shedGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x323b47, roughness: 0.82 })) },
-        { geometry: armGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.3 })) },
-        { geometry: amberStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffa838 })) },
+        { geometry: pierGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2c3440, roughness: 0.90 })) },
+        { geometry: tankGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xbac4d2, metalness: 0.54, roughness: 0.34 })) },
+        { geometry: houseGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x455060, roughness: 0.68, metalness: 0.35 })) },
+        { geometry: winGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x9ef0ff })) },
+        { geometry: armGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.32 })) },
+        { geometry: amberStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffb244 })) },
         { geometry: emeraldStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0x26f5a0 })) },
       ];
     })(),
@@ -4999,7 +5231,7 @@ export function createChevronSign(THREE, dir = 1) {
 export function createOverheadGantry(THREE, textures, type, title, subtitle, spanWidth = 22) {
   const g = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: 0x8d9cb0, metalness: 0.74, roughness: 0.30 });
-  const height = 9.4;
+  const height = 9.8;
 
   for (const sx of [-spanWidth / 2, spanWidth / 2]) {
     const col = new THREE.Mesh(new THREE.BoxGeometry(0.85, height, 0.85), steel);
@@ -5011,19 +5243,30 @@ export function createOverheadGantry(THREE, textures, type, title, subtitle, spa
     g.add(foot);
   }
 
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 1.4, 0.62, 0.75), steel);
-  beam.position.set(0, height - 0.3, 0);
+  // Steel support beam stays cleanly BEHIND the banner (front face at z = +0.34)
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 1.4, 0.62, 0.68), steel);
+  beam.position.set(0, height - 0.32, 0);
   beam.castShadow = true;
   g.add(beam);
 
   const bannerTex = textures.makeGantryBanner(type, title, subtitle);
   const signW = Math.min(spanWidth - 1.2, 18.5);
   const signH = signW * 0.23;
-  const boardBack = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.3, signH + 0.3, 0.35), steel);
-  boardBack.position.set(0, height - signH * 0.35, 0.1);
+  const signY = height - signH * 0.44;
+
+  // Short steel brackets bolting the banner frame in front of the crossbar
+  for (const bx of [-signW * 0.32, signW * 0.32]) {
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.56, 0.32), steel);
+    bracket.position.set(bx, height - 0.32, 0.42);
+    g.add(bracket);
+  }
+
+  // Banner backing (z = 0.40..0.76) and front graphic (z = 0.78) sit 100% proud of the beam
+  const boardBack = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.3, signH + 0.3, 0.36), steel);
+  boardBack.position.set(0, signY, 0.58);
   g.add(boardBack);
   const boardFront = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), new THREE.MeshBasicMaterial({ map: bannerTex }));
-  boardFront.position.set(0, height - signH * 0.35, 0.30);
+  boardFront.position.set(0, signY, 0.78);
   g.add(boardFront);
   return g;
 }
@@ -6344,24 +6587,24 @@ export function createCargoFreighter(THREE, textures) {
 }
 
 /**
- * High-clearance elevated Shutoko highway flyover crossing cleanly OVER the main road.
- * Local X runs along the flyover deck (across the road); deck soffit sits >= 13.4u high.
- * Piers sit strictly at x = ±38 and ±68 (zero piers anywhere between -34 and +34).
+ * Continuous elevated Shutoko expressway flyover crossing cleanly OVER the main road (y = 14.5)
+ * with smooth descending concrete approach viaduct ramps connecting solidly down to the ground/horizon
+ * (ZERO chopped-off floating bridge ends!). Piers stay strictly outside [-34, +34].
  */
-export function createShutokoFlyover(THREE, textures, spanLength = 150, deckY = 14.5) {
+export function createShutokoFlyover(THREE, textures, spanLength = 460, deckY = 14.5) {
   const g = new THREE.Group();
   const concreteMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0x626b78,
+    color: 0x646e7c,
     roughness: 0.86,
     metalness: 0.14,
   }));
   const girderMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0x454e5c,
+    color: 0x434c5a,
     roughness: 0.82,
     metalness: 0.18,
   }));
   const asphaltMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0x1e222b,
+    color: 0x1d212a,
     roughness: 0.92,
     metalness: 0.05,
   }));
@@ -6371,82 +6614,489 @@ export function createShutokoFlyover(THREE, textures, spanLength = 150, deckY = 
     roughness: 0.36,
   }));
   const bulbMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffb84d }));
-
-  const deckW = 14.8;
-  const girderH = 2.0;
-  const soffitY = deckY - girderH * 0.5;
-
-  // Main elevated box-girder expressway deck + dark road surface
-  const girder = new THREE.Mesh(new THREE.BoxGeometry(spanLength, girderH, deckW), girderMat);
-  girder.position.set(0, deckY, 0);
-  girder.castShadow = true;
-  girder.receiveShadow = true;
-  g.add(girder);
-
-  const deckTop = new THREE.Mesh(new THREE.BoxGeometry(spanLength, 0.14, deckW - 1.2), asphaltMat);
-  deckTop.position.set(0, deckY + girderH * 0.5 + 0.06, 0);
-  g.add(deckTop);
-
-  // Side concrete parapet walls along both edges of the flyover
-  for (const sz of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(spanLength, 1.35, 0.55), concreteMat);
-    wall.position.set(0, deckY + girderH * 0.5 + 0.68, sz * (deckW * 0.5 - 0.28));
-    g.add(wall);
-  }
-
-  // Strict off-road T-piers ONLY at ±38 and ±68 (zero obstruction across the road or inner parking lanes!)
-  const pierBottomY = -14.0;
-  const pierH = soffitY - pierBottomY;
-  const pierCenterY = pierBottomY + pierH * 0.5;
-  for (const px of [-68, -38, 38, 68]) {
-    if (Math.abs(px) > spanLength * 0.48) continue;
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, deckW - 1.0), concreteMat);
-    cap.position.set(px, soffitY - 0.8, 0);
-    g.add(cap);
-
-    const col = new THREE.Mesh(new THREE.BoxGeometry(2.6, pierH, 3.2), concreteMat);
-    col.position.set(px, pierCenterY, 0);
-    col.castShadow = true;
-    g.add(col);
-  }
-
-  // Expressway sodium lamp poles along the upper flyover deck
-  const lampYBase = deckY + girderH * 0.5 + 1.2;
   const haloMat = textures?.glow
     ? markShared(new THREE.MeshBasicMaterial({
         color: 0xff9a2e,
         map: textures.glow,
         transparent: true,
-        opacity: 0.58,
+        opacity: 0.56,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
       }))
     : null;
 
-  for (let lx = -spanLength * 0.42; lx <= spanLength * 0.42; lx += 22) {
+  const deckW = 14.8;
+  const girderH = 2.0;
+  const centerLen = Math.min(210, spanLength * 0.46);
+  const halfCenter = centerLen * 0.5;
+  const rampRun = Math.max(125, (spanLength - centerLen) * 0.5);
+  const rampDrop = deckY + 4.0; // descends cleanly below ground/water level (-4.0)
+  const rampLen = Math.hypot(rampRun, rampDrop) + 2.0;
+  const slopeAngle = Math.atan2(rampDrop, rampRun);
+
+  const buildDeckSegment = (parent, segLen, offsetX = 0, yPos = 0, addLamps = true) => {
+    const girder = new THREE.Mesh(new THREE.BoxGeometry(segLen, girderH, deckW), girderMat);
+    girder.position.set(offsetX, yPos, 0);
+    girder.castShadow = true;
+    girder.receiveShadow = true;
+    parent.add(girder);
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.14, deckW - 1.2), asphaltMat);
+    top.position.set(offsetX, yPos + girderH * 0.5 + 0.06, 0);
+    parent.add(top);
+
     for (const sz of [-1, 1]) {
-      const zEdge = sz * (deckW * 0.5 - 0.35);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 6.2, 6), poleMat);
-      pole.position.set(lx, lampYBase + 3.1, zEdge);
-      g.add(pole);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(segLen, 1.35, 0.55), concreteMat);
+      wall.position.set(offsetX, yPos + girderH * 0.5 + 0.68, sz * (deckW * 0.5 - 0.28));
+      parent.add(wall);
+    }
 
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 2.2), poleMat);
-      arm.position.set(lx, lampYBase + 6.1, zEdge - sz * 1.0);
-      g.add(arm);
+    if (addLamps) {
+      const lampYBase = yPos + girderH * 0.5 + 1.2;
+      const halfSeg = segLen * 0.45;
+      for (let lx = -halfSeg; lx <= halfSeg; lx += 24) {
+        const px = offsetX + lx;
+        for (const sz of [-1, 1]) {
+          const zEdge = sz * (deckW * 0.5 - 0.35);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 6.0, 6), poleMat);
+          pole.position.set(px, lampYBase + 3.0, zEdge);
+          parent.add(pole);
 
-      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.78), bulbMat);
-      bulb.position.set(lx, lampYBase + 5.98, zEdge - sz * 1.9);
-      g.add(bulb);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 2.2), poleMat);
+          arm.position.set(px, lampYBase + 5.9, zEdge - sz * 1.0);
+          parent.add(arm);
 
-      if (haloMat) {
-        const h = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), haloMat);
-        h.position.set(lx, lampYBase + 5.9, zEdge - sz * 1.9);
-        g.add(h);
+          const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.78), bulbMat);
+          bulb.position.set(px, lampYBase + 5.78, zEdge - sz * 1.9);
+          parent.add(bulb);
+
+          if (haloMat) {
+            const h = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), haloMat);
+            h.position.set(px, lampYBase + 5.7, zEdge - sz * 1.9);
+            parent.add(h);
+          }
+        }
       }
+    }
+  };
+
+  // 1. Flat high-clearance central crossing deck (x = -halfCenter..+halfCenter)
+  buildDeckSegment(g, centerLen + 1.2, 0, deckY, true);
+
+  // 2. Left & right descending approach viaduct ramps tying seamlessly into ground/horizon
+  for (const side of [-1, 1]) {
+    const rampGrp = new THREE.Group();
+    rampGrp.position.set(side * halfCenter, deckY, 0);
+    rampGrp.rotation.z = -side * slopeAngle;
+    buildDeckSegment(rampGrp, rampLen, side * (rampLen * 0.5 - 1.0), 0, true);
+    g.add(rampGrp);
+  }
+
+  // 3. Reinforced-concrete T-piers placed strictly outside [-34, +34], matched to exact local deck/ramp height
+  const pierBottomY = -14.0;
+  const pierXs = [-198, -156, -114, -74, -38, 38, 74, 114, 156, 198];
+  for (let i = 0; i < pierXs.length; i++) {
+    const px = pierXs[i];
+    const absX = Math.abs(px);
+    if (absX > halfCenter + rampRun - 10) continue;
+    const localDeckY = absX <= halfCenter
+      ? deckY
+      : deckY - (absX - halfCenter) * (rampDrop / rampRun);
+    const soffitY = localDeckY - girderH * 0.5;
+    if (soffitY <= pierBottomY + 2.0) continue;
+
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, deckW - 1.0), concreteMat);
+    cap.position.set(px, soffitY - 0.8, 0);
+    g.add(cap);
+
+    const pierH = soffitY - pierBottomY;
+    const col = new THREE.Mesh(new THREE.BoxGeometry(2.6, pierH, 3.2), concreteMat);
+    col.position.set(px, pierBottomY + pierH * 0.5, 0);
+    col.castShadow = true;
+    g.add(col);
+  }
+
+  return g;
+}
+
+/**
+ * Yokohama Marine Tower (~96u tall, -14 buried base podium):
+ * Iconic 10-sided tapering white-silver lighthouse tower, illuminated dual-tier observation deck,
+ * vertical emerald/gold accent ribs, and rotating top beacon (`userData.beamGroup` rotates around Y).
+ */
+export function createYokohamaMarineTower(THREE, textures) {
+  const g = new THREE.Group();
+  const whiteMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xe6ecf4,
+    roughness: 0.42,
+    metalness: 0.35,
+  }));
+  const darkBaseMat = markShared(new THREE.MeshStandardMaterial({ color: 0x263040, roughness: 0.82 }));
+  const glassGlowMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x7ef0ff,
+    emissive: 0x3ad8ff,
+    emissiveIntensity: 1.35,
+    roughness: 0.22,
+  }));
+  const warmGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffd584 }));
+  const greenGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0x2effa4 }));
+
+  // -14 buried waterfront podium + 3-story museum base hall
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(26, 16, 26), darkBaseMat);
+  plinth.position.y = -6.0;
+  g.add(plinth);
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(22, 9.5, 22), whiteMat);
+  podium.position.y = 6.5;
+  g.add(podium);
+  const podWin = new THREE.Mesh(new THREE.BoxGeometry(22.4, 3.2, 22.4), warmGlowMat);
+  podWin.position.y = 6.2;
+  g.add(podWin);
+
+  // Tapering 10-sided main shaft (y = 11..75)
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 6.2, 64, 10), whiteMat);
+  shaft.position.y = 43.0;
+  g.add(shaft);
+
+  // Illuminated vertical architectural light ribs around the tower
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 62, 0.42), i % 2 === 0 ? warmGlowMat : greenGlowMat);
+    rib.position.set(Math.sin(a) * 4.85, 43.0, Math.cos(a) * 4.85);
+    g.add(rib);
+  }
+
+  // Iconic dual-tier flared panoramic observation deck (y = 74..85)
+  const lowerDeck = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 5.2, 3.6, 10), whiteMat);
+  lowerDeck.position.y = 75.2;
+  g.add(lowerDeck);
+  const obsGlass = new THREE.Mesh(new THREE.CylinderGeometry(7.9, 7.6, 5.4, 10), glassGlowMat);
+  obsGlass.position.y = 79.6;
+  g.add(obsGlass);
+  const deckCap = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 8.1, 2.2, 10), whiteMat);
+  deckCap.position.y = 83.4;
+  g.add(deckCap);
+
+  // Upper lighthouse lantern & spire (y = 85..98)
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 5.5, 10), warmGlowMat);
+  lantern.position.y = 87.2;
+  g.add(lantern);
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 1.2, 9.0, 8), whiteMat);
+  spire.position.y = 94.2;
+  g.add(spire);
+
+  // Rotating green/red lighthouse beam (rotates cleanly around Y via stage animated[])
+  const beamGroup = new THREE.Group();
+  beamGroup.position.y = 87.5;
+  const beamGeo = new THREE.ConeGeometry(4.2, 34, 10, 1, true);
+  beamGeo.rotateZ(Math.PI / 2);
+  beamGeo.translate(17, 0, 0);
+  const beamGreen = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
+    color: 0x36ffaa, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  const beamRed = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
+    color: 0xff4638, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  beamRed.rotation.y = Math.PI;
+  beamGroup.add(beamGreen, beamRed);
+  g.add(beamGroup);
+  g.userData.beamGroup = beamGroup;
+
+  if (textures?.glow) {
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x6effc8, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo.position.y = 87.5;
+    halo.scale.set(22, 22, 1);
+    g.add(halo);
+  }
+  return g;
+}
+
+/**
+ * Yokohama Red Brick Warehouse (Akarenga Soko, -14 buried quay plinth):
+ * Historic 3-story Meiji terracotta-red brick building (46u long along local Z, facing -X toward road)
+ * with cream stone cornices, pitched dark-slate roof with gables, and 3 rows of warm illuminated windows.
+ */
+export function createRedBrickWarehouse(THREE, textures) {
+  const g = new THREE.Group();
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8cfc2, roughness: 0.78 }));
+  const plinthMat = markShared(new THREE.MeshStandardMaterial({ color: 0x323944, roughness: 0.92 }));
+  const brickMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xa63a2c,
+    emissive: 0x3d120c,
+    emissiveIntensity: 0.45,
+    roughness: 0.80,
+  }));
+  const roofMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2a3340, roughness: 0.65, metalness: 0.22 }));
+  const winGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffd788 }));
+
+  // -14 buried waterfront stone foundation
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(20, 15, 50), plinthMat);
+  plinth.position.y = -6.5;
+  g.add(plinth);
+
+  // Main 3-story red brick hall
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(16, 13.5, 46), brickMat);
+  hall.position.y = 7.75;
+  g.add(hall);
+
+  // Iconic horizontal cream granite cornice belts & corner quoins
+  for (const cy of [1.5, 6.2, 10.6, 14.3]) {
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.55, 46.6), stoneMat);
+    belt.position.y = cy;
+    g.add(belt);
+  }
+  for (const sx of [-7.9, 7.9]) {
+    for (const sz of [-22.9, 22.9]) {
+      const quoin = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.8, 0.95), stoneMat);
+      quoin.position.set(sx, 7.8, sz);
+      g.add(quoin);
     }
   }
 
+  // Pitched dark-slate hip roof + central triangular gable dormer facing the road (-X)
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.72, 4.6, 4), roofMat);
+  roof.rotation.y = Math.PI / 4;
+  roof.scale.set(17.4, 1.0, 48.0);
+  roof.position.y = 16.8;
+  g.add(roof);
+
+  const gable = new THREE.Mesh(new THREE.BoxGeometry(17.2, 4.2, 9.5), brickMat);
+  gable.position.y = 15.2;
+  g.add(gable);
+  const gableCap = new THREE.Mesh(new THREE.BoxGeometry(17.8, 0.7, 10.2), stoneMat);
+  gableCap.position.y = 17.5;
+  g.add(gableCap);
+
+  // 3 neat stories of warm golden illuminated arched/rectangular warehouse windows along both long sides
+  const winGeo = markShared(new THREE.BoxGeometry(16.36, 1.95, 1.65));
+  for (const wy of [3.8, 8.4, 12.5]) {
+    for (let wz = -19.5; wz <= 19.5; wz += 3.9) {
+      const w = new THREE.Mesh(winGeo, winGlowMat);
+      w.position.set(0, wy, wz);
+      g.add(w);
+    }
+  }
+
+  if (textures?.glow) {
+    for (const wz of [-14, 0, 14]) {
+      const uplight = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: textures.glow, color: 0xffa644, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      uplight.position.set(-9.2, 6.5, wz);
+      uplight.scale.set(18, 16, 1);
+      g.add(uplight);
+    }
+  }
+  return g;
+}
+
+/**
+ * Iconic Yokohama Cosmo Clock 21 Giant Ferris Wheel (~82u tall, -14 buried A-frame legs):
+ * Glowing multi-ring neon wheel in local XY plane, 24 radial LED spokes, 24 lit passenger gondolas,
+ * and glowing central digital clock hub.
+ */
+export function createYokohamaFerrisWheel(THREE, textures) {
+  const g = new THREE.Group();
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.42, metalness: 0.45 }));
+  const plinthMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262f3d, roughness: 0.90 }));
+
+  const hubY = 44.0;
+  const R = 35.0;
+
+  // -14 buried waterfront base deck
+  const base = new THREE.Mesh(new THREE.BoxGeometry(46, 16, 22), plinthMat);
+  base.position.y = -6.0;
+  g.add(base);
+
+  // Heavy white A-frame support legs anchoring hub to plinth
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const sz of [-5.2, 5.2]) {
+    for (const sx of [-19.0, 19.0]) {
+      const p0 = new THREE.Vector3(sx, 0.5, sz);
+      const p1 = new THREE.Vector3(0, hubY, sz * 0.42);
+      const diff = new THREE.Vector3().subVectors(p1, p0);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.45, diff.length(), 8), steelMat);
+      leg.position.copy(p0).add(p1).multiplyScalar(0.5);
+      leg.quaternion.setFromUnitVectors(up, diff.normalize());
+      g.add(leg);
+    }
+  }
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 11.0, 12), steelMat);
+  axle.rotation.x = Math.PI / 2;
+  axle.position.y = hubY;
+  g.add(axle);
+
+  // Vibrant glowing outer/inner concentric neon wheel rims (classic Minato Mirai cyan/emerald/magenta look!)
+  const wheelGrp = new THREE.Group();
+  wheelGrp.position.y = hubY;
+  const cyanNeon = markShared(new THREE.MeshBasicMaterial({ color: 0x2ef4ff }));
+  const emeraldNeon = markShared(new THREE.MeshBasicMaterial({ color: 0x38ffaa }));
+  const pinkNeon = markShared(new THREE.MeshBasicMaterial({ color: 0xff4ec8 }));
+  const goldNeon = markShared(new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+
+  for (const rz of [-1.8, 1.8]) {
+    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.72, 8, 48), cyanNeon);
+    outerRim.position.z = rz;
+    wheelGrp.add(outerRim);
+    const midRim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.72, 0.46, 8, 36), emeraldNeon);
+    midRim.position.z = rz * 0.8;
+    wheelGrp.add(midRim);
+    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.42, 0.40, 8, 28), pinkNeon);
+    innerRim.position.z = rz * 0.6;
+    wheelGrp.add(innerRim);
+  }
+
+  // 24 illuminated radial spokes + 24 glowing passenger gondolas
+  const spokeGeo = markShared(new THREE.BoxGeometry(0.32, R * 2.0, 0.32));
+  const podGeo = markShared(new THREE.BoxGeometry(2.6, 2.4, 3.2));
+  for (let i = 0; i < 12; i++) {
+    const ang = (i / 12) * Math.PI;
+    const sp = new THREE.Mesh(spokeGeo, i % 2 === 0 ? cyanNeon : emeraldNeon);
+    sp.rotation.z = ang;
+    wheelGrp.add(sp);
+  }
+  const podMats = [goldNeon, cyanNeon, pinkNeon, emeraldNeon];
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2;
+    const pod = new THREE.Mesh(podGeo, podMats[i % podMats.length]);
+    pod.position.set(Math.cos(ang) * (R + 1.4), Math.sin(ang) * (R + 1.4), 0);
+    wheelGrp.add(pod);
+  }
+
+  // Glowing central digital clock hub ("00:42" Cosmo Clock 21 face)
+  const clkCv = document.createElement('canvas');
+  clkCv.width = 256;
+  clkCv.height = 256;
+  const cctx = clkCv.getContext('2d');
+  cctx.fillStyle = '#0a1424';
+  cctx.beginPath();
+  cctx.arc(128, 128, 124, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.strokeStyle = '#36f4ff';
+  cctx.lineWidth = 10;
+  cctx.stroke();
+  cctx.fillStyle = '#4affb4';
+  cctx.font = '900 72px monospace';
+  cctx.textAlign = 'center';
+  cctx.textBaseline = 'middle';
+  cctx.fillText('00:42', 128, 128);
+  const clkTex = new THREE.CanvasTexture(clkCv);
+  if (THREE.SRGBColorSpace) clkTex.colorSpace = THREE.SRGBColorSpace;
+  const clkMat = new THREE.MeshBasicMaterial({ map: clkTex });
+  for (const cz of [-2.4, 2.4]) {
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(7.2, 24), clkMat);
+    dial.position.z = cz;
+    if (cz < 0) dial.rotation.y = Math.PI;
+    wheelGrp.add(dial);
+  }
+
+  g.add(wheelGrp);
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x32f0ff, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.y = hubY;
+    glow.scale.set(96, 96, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * Huge docked Oil Tanker Ship (~164m long along local Z, 26m beam):
+ * Deep oxide-red waterline hull (-12..+2.5), dark steel freeboard, flat oxide-red tanker deck lined
+ * with silver crude-oil cargo pipelines, midship hose manifold cranes, and lit white aft bridge tower.
+ */
+export function createOilTankerShip(THREE, textures) {
+  const g = new THREE.Group();
+  const hullDarkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x181f2c, roughness: 0.56, metalness: 0.36 }));
+  const hullRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0x8e241b, roughness: 0.64, metalness: 0.18 }));
+  const deckRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0x6e241e, roughness: 0.78 }));
+  const pipeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4dde8, roughness: 0.32, metalness: 0.65 }));
+  const craneYellowMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf0b828, roughness: 0.45, metalness: 0.32 }));
+  const whiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xedf2f8, roughness: 0.44 }));
+  const funnelMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd13224, roughness: 0.48 }));
+  const winGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe49e }));
+
+  // Oxide-red lower waterline hull (-12..+2.5) + dark steel freeboard (+2.5..+9.5)
+  const lowerHull = new THREE.Mesh(new THREE.BoxGeometry(25.0, 14.5, 146.0), hullRedMat);
+  lowerHull.position.set(0, -4.75, 0);
+  g.add(lowerHull);
+  const upperHull = new THREE.Mesh(new THREE.BoxGeometry(26.0, 7.2, 150.0), hullDarkMat);
+  upperHull.position.set(0, 6.0, 0);
+  g.add(upperHull);
+
+  // Flared bow prow at -Z
+  const bow = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 13.4, 22.0, 4), hullDarkMat);
+  bow.rotation.x = -Math.PI / 2;
+  bow.rotation.z = Math.PI / 4;
+  bow.scale.set(1.0, 1.0, 0.55);
+  bow.position.set(0, 5.8, -82.0);
+  g.add(bow);
+
+  // Flat oxide-red main oil tanker deck
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.6, 144.0), deckRedMat);
+  deck.position.set(0, 9.8, 0);
+  g.add(deck);
+
+  // Long parallel silver crude-oil pipelines & center catwalk running down the tanker deck
+  for (const px of [-5.2, -3.4, -1.6, 1.6, 3.4, 5.2]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 108.0, 8), pipeMat);
+    pipe.rotation.x = Math.PI / 2;
+    pipe.position.set(px, 10.6, -10.0);
+    g.add(pipe);
+  }
+  const catwalk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.4, 106.0), whiteMat);
+  catwalk.position.set(0, 11.4, -10.0);
+  g.add(catwalk);
+
+  // Cylindrical cargo tank hatch domes & midship yellow manifold hose-handling cranes
+  for (let hz = -54; hz <= 26; hz += 16) {
+    for (const hx of [-8.8, 8.8]) {
+      const hatch = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 1.8, 10), whiteMat);
+      hatch.position.set(hx, 10.8, hz);
+      g.add(hatch);
+    }
+  }
+  for (const cz of [-18, 6]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.85, 12.0, 8), craneYellowMat);
+    mast.position.set(-8.5, 15.8, cz);
+    g.add(mast);
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(13.0, 0.75, 0.85), craneYellowMat);
+    boom.rotation.z = -0.22;
+    boom.position.set(-14.2, 20.5, cz);
+    g.add(boom);
+  }
+
+  // Tall white aft bridge superstructure + glowing cabin windows + red funnel (z = +56)
+  const bridgeBase = new THREE.Mesh(new THREE.BoxGeometry(22.0, 16.5, 16.0), whiteMat);
+  bridgeBase.position.set(0, 18.2, 56.0);
+  g.add(bridgeBase);
+  const bridgeWing = new THREE.Mesh(new THREE.BoxGeometry(29.0, 3.2, 5.6), whiteMat);
+  bridgeWing.position.set(0, 27.6, 54.0);
+  g.add(bridgeWing);
+  for (const wy of [14.0, 18.5, 23.0, 27.6]) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(wy > 26 ? 27.4 : 22.4, 1.1, wy > 26 ? 6.0 : 16.4), winGlowMat);
+    win.position.set(0, wy, wy > 26 ? 54.0 : 56.0);
+    g.add(win);
+  }
+  const funnel = new THREE.Mesh(new THREE.BoxGeometry(5.2, 9.5, 6.8), funnelMat);
+  funnel.position.set(0, 31.2, 62.5);
+  g.add(funnel);
+
+  // Subtle warm deck floodlights along the catwalk
+  if (textures?.glow) {
+    for (const lz of [-44, -12, 20]) {
+      const fl = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: textures.glow, color: 0xffd27a, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      fl.position.set(0, 13.5, lz);
+      fl.scale.set(14, 14, 1);
+      g.add(fl);
+    }
+  }
   return g;
 }
 
