@@ -2992,7 +2992,13 @@ class Outrun3DGame {
   }
 
   isFullscreen() {
-    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      window.navigator.standalone === true ||
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.matchMedia?.('(display-mode: fullscreen)').matches
+    );
   }
 
   syncFullscreenUi() {
@@ -3003,12 +3009,36 @@ class Outrun3DGame {
     this.handleResize();
   }
 
+  showIosFullscreenHint() {
+    const toast = document.getElementById('ios-fs-toast');
+    if (toast) {
+      toast.classList.remove('hidden');
+      const closeBtn = document.getElementById('ios-fs-toast-close');
+      if (closeBtn && !closeBtn.dataset.bound) {
+        closeBtn.dataset.bound = '1';
+        closeBtn.addEventListener('click', () => toast.classList.add('hidden'));
+      }
+      clearTimeout(this._iosFsToastTimer);
+      this._iosFsToastTimer = setTimeout(() => toast.classList.add('hidden'), 6000);
+    }
+    this.showCallout('iOS: SHARE → ADD TO HOME SCREEN', 'normal', 2.4);
+  }
+
   async toggleFullscreen() {
     this.audio.unlock();
     this.audio.playSfx('ui_click');
     const docEl = document.documentElement;
+    const isPwaStandalone = Boolean(
+      window.navigator.standalone === true ||
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.matchMedia?.('(display-mode: fullscreen)').matches
+    );
+    if (isPwaStandalone && !document.fullscreenElement && !document.webkitFullscreenElement) {
+      this.syncFullscreenUi();
+      return;
+    }
     try {
-      if (this.isFullscreen()) {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
         if (document.exitFullscreen) await document.exitFullscreen();
         else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
       } else {
@@ -3019,14 +3049,12 @@ class Outrun3DGame {
             screen.orientation.lock('landscape').catch(() => {});
           }
         } else {
-          // Graceful iOS Safari fallback: nudge scroll to minimize URL bar & hint PWA fullscreen
-          window.scrollTo(0, 1);
-          this.showCallout('iOS: SHARE → ADD TO HOME SCREEN', 'normal', 2.4);
+          // iPhone Safari/Chrome do not support Fullscreen API on non-video elements
+          this.showIosFullscreenHint();
         }
       }
     } catch {
-      window.scrollTo(0, 1);
-      this.showCallout('iOS: SHARE → ADD TO HOME SCREEN', 'normal', 2.4);
+      this.showIosFullscreenHint();
     }
     this.syncFullscreenUi();
   }
