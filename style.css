@@ -2426,7 +2426,8 @@ body.touch-mode.steer-buttons .touch-steer-slider {
     border-radius: 8px;
   }
   #route-svg,
-  #route-svg-wangan {
+  #route-svg-wangan,
+  #route-svg-hk {
     width: 96px;
     height: 28px;
   }

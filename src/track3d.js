@@ -49,6 +49,23 @@ import {
   createSeibuSkybridgeCorridor,
   createShibuyaScrambleIntersection,
   createShibuyaScrambleSquareSkyscraper,
+  createHkHighwayGantry,
+  createHkNeonStreetArch,
+  createLanghamPlace,
+  createTstClockTower,
+  createHkPeninsulaHotel,
+  createHkCulturalCentreAndSpaceMuseum,
+  createVictoriaHarbourSkyline,
+  createHkColiseum,
+  createChtTollPlaza,
+  createChtExitBay,
+  createSogoCausewayBay,
+  createYeeWoCircularBridge,
+  createHkDingDingTram,
+  createQuarryBayMonsterBuilding,
+  createOneIslandEast,
+  createCityplazaMall,
+  createFireboatGrantham,
 } from './models.js';
 
 export const STEP = 4.0;               // meters per spline node
@@ -581,6 +598,198 @@ export const BIOMES = {
     hemiSky: 0x7c86c4,
     hemiGround: 0x1e2838,
     ambient: 0.32,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: null,
+  },
+  // ==================== HONG KONG EXPRESS (6-STAGE LINEAR ROUTE) ====================
+  hk_mongkok: {
+    id: 'hk_mongkok',
+    name: 'Mong Kok',
+    shortName: 'MONG KOK',
+    timeBonus: 44,
+    coastal: false,
+    isHk: true,
+    isHkCity: true,
+    sky: {
+      top: 0x07102c,
+      mid: 0x162452,
+      horizon: 0x3b2c66,
+      sunColor: 0xff6e9c,
+      sunElev: -0.08,
+      sunAzim: 0.14,
+      stars: 0.55,
+    },
+    fogColor: 0x1b1f42,
+    fogNear: 115,
+    fogFar: 465,
+    groundColor: 0x1b1f2c,
+    shoulderColor: 0x626b7a,
+    hillAmp: 0.0,
+    sunIntensity: 1.15,
+    hemiSky: 0x7a88d8,
+    hemiGround: 0x262236,
+    ambient: 0.40,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_tst',
+  },
+  hk_tst: {
+    id: 'hk_tst',
+    name: 'Tsim Sha Tsui',
+    shortName: 'TST',
+    timeBonus: 44,
+    coastal: true,
+    isHk: true,
+    isHkTst: true,
+    seaDrop: 4.0,
+    sky: {
+      top: 0x051234,
+      mid: 0x102860,
+      horizon: 0x2c4b86,
+      sunColor: 0x9cd6ff,
+      sunElev: -0.08,
+      sunAzim: 0.16,
+      stars: 0.72,
+    },
+    fogColor: 0x14264e,
+    fogNear: 120,
+    fogFar: 490,
+    groundColor: 0x1c2230,
+    shoulderColor: 0x687282,
+    hillAmp: 0.0,
+    sunIntensity: 1.16,
+    hemiSky: 0x6c96e6,
+    hemiGround: 0x202638,
+    ambient: 0.40,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_cht',
+  },
+  hk_cht: {
+    id: 'hk_cht',
+    name: 'Cross-Harbour Tunnel',
+    shortName: 'HUNG HOM CHT',
+    timeBonus: 44,
+    coastal: false,
+    isHk: true,
+    isTunnel: true,
+    isHkCht: true,
+    sky: {
+      top: 0x060a18,
+      mid: 0x12182c,
+      horizon: 0x24263c,
+      sunColor: 0xffc670,
+      sunElev: -0.14,
+      sunAzim: 0.0,
+      stars: 0.30,
+    },
+    fogColor: 0x161822,
+    fogNear: 85,
+    fogFar: 350,
+    groundColor: 0x1b1e28,
+    shoulderColor: 0x666e7c,
+    hillAmp: 0.0,
+    sunIntensity: 0.75,
+    hemiSky: 0xdce6f5,
+    hemiGround: 0x262a34,
+    ambient: 0.46,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_cwb',
+  },
+  hk_cwb: {
+    id: 'hk_cwb',
+    name: 'Causeway Bay',
+    shortName: 'CAUSEWAY BAY',
+    timeBonus: 44,
+    coastal: false,
+    isHk: true,
+    isHkCity: true,
+    isHkCwb: true,
+    sky: {
+      top: 0x07163e,
+      mid: 0x142e72,
+      horizon: 0x354a92,
+      sunColor: 0xff82d0,
+      sunElev: -0.07,
+      sunAzim: 0.14,
+      stars: 0.42,
+    },
+    fogColor: 0x182654,
+    fogNear: 115,
+    fogFar: 470,
+    groundColor: 0x1c2130,
+    shoulderColor: 0x6a7484,
+    hillAmp: 0.0,
+    sunIntensity: 1.22,
+    hemiSky: 0x769ae8,
+    hemiGround: 0x26243a,
+    ambient: 0.42,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_iec',
+  },
+  hk_iec: {
+    id: 'hk_iec',
+    name: 'Island Eastern Corridor',
+    shortName: 'EAST CORRIDOR',
+    timeBonus: 42,
+    coastal: true,
+    isHk: true,
+    isHkIec: true,
+    seaDrop: 7.5,
+    sky: {
+      top: 0x0d163c,
+      mid: 0x352c68,
+      horizon: 0xa8527a,
+      sunColor: 0xffb868,
+      sunElev: -0.02,
+      sunAzim: 0.22,
+      stars: 0.45,
+    },
+    fogColor: 0x322b58,
+    fogNear: 125,
+    fogFar: 500,
+    groundColor: 0x202634,
+    shoulderColor: 0x6c7584,
+    hillAmp: 0.0,
+    sunIntensity: 1.42,
+    hemiSky: 0x8d88cc,
+    hemiGround: 0x242838,
+    ambient: 0.38,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_taikoo',
+  },
+  hk_taikoo: {
+    id: 'hk_taikoo',
+    name: 'Taikoo Shing',
+    shortName: 'TAIKOO SHING',
+    timeBonus: 40,
+    coastal: true,
+    isHk: true,
+    isHkTaikoo: true,
+    seaDrop: 4.5,
+    sky: {
+      top: 0x1c2c62,
+      mid: 0x7c4a72,
+      horizon: 0xffa652,
+      sunColor: 0xffe48c,
+      sunElev: 0.08,
+      sunAzim: 0.14,
+      stars: 0.10,
+    },
+    fogColor: 0xd4845a,
+    fogNear: 128,
+    fogFar: 530,
+    groundColor: 0x262c38,
+    shoulderColor: 0x747c8a,
+    hillAmp: 0.0,
+    sunIntensity: 2.15,
+    hemiSky: 0xffbe80,
+    hemiGround: 0x2c3040,
+    ambient: 0.36,
     nextLeft: null,
     nextRight: null,
     nextStage: null,
@@ -1475,7 +1684,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     roughness: 0.78,
     metalness: 0.08,
   });
-  const curbMat = biome.isShibuya
+  const curbMat = (biome.isShibuya || biome.isHkCity || biome.isHkTst)
     ? new THREE.MeshStandardMaterial({
         color: 0x3b4352,
         roughness: 0.78,
@@ -1728,6 +1937,33 @@ export function buildStageGroup(THREE, stageData, textures) {
   // Sculpted watertight rounded-ridge terrain ribbons (plus viaduct box-girder & coastal cliff plunge!)
   const innerSide = stageData.entryFromSide === 'left' ? 1 : stageData.entryFromSide === 'right' ? -1 : 0;
   const addTerrain = (nodes, side, isBranchOuter = false) => {
+    // Hung Hom Cross-Harbour Tunnel: concrete approach/exit aprons outside the submerged bore (0..16.5% & 85..100%)
+    if (biome.isHkCht) {
+      const entryNodes = nodes.filter((nd) => nd.localS <= STAGE_LEN * 0.165);
+      const exitNodes = nodes.filter((nd) => nd.localS >= STAGE_LEN * 0.85);
+      for (const slice of [entryNodes, exitNodes]) {
+        if (slice.length < 2) continue;
+        const apronGeo = buildRibbonGeo(
+          THREE,
+          slice,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return side < 0 ? [-(hw + 82.0), -(hw + 4.45)] : [hw + 4.45, hw + 82.0];
+          },
+          -0.01,
+          () => [0, 1],
+          20.0,
+          () => 0,
+          null,
+          true
+        );
+        const m = new THREE.Mesh(apronGeo, viaductDeckMat);
+        m.receiveShadow = true;
+        group.add(m);
+      }
+      return;
+    }
+
     // Harbor Tunnel: enclosed by arched tunnel rings (skip open outdoor terrain ribbons)
     if (biome.isTunnel) return;
 
@@ -1756,8 +1992,8 @@ export function buildStageGroup(THREE, stageData, textures) {
       return;
     }
 
-    // Shibuya Crossing: wide flat urban sidewalks & commercial building blocks on BOTH sides
-    if (biome.isShibuya) {
+    // Shibuya Crossing, Mong Kok & Causeway Bay: wide flat urban sidewalks on BOTH sides
+    if (biome.isShibuya || biome.isHkCity) {
       const walkGeo = buildRibbonGeo(
         THREE,
         nodes,
@@ -1775,6 +2011,137 @@ export function buildStageGroup(THREE, stageData, textures) {
       const walkMesh = new THREE.Mesh(walkGeo, viaductDeckMat);
       walkMesh.receiveShadow = true;
       group.add(walkMesh);
+      return;
+    }
+
+    // Tsim Sha Tsui: Left = wide Salisbury Road urban sidewalk; Right = 28m granite harbourfront promenade + -12m seawall into Victoria Harbour!
+    if (biome.isHkTst) {
+      const rightEdge = 28.0;
+      const stripGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + 86.0), -(hw + 4.45)] : [hw + 4.45, hw + rightEdge];
+        },
+        -0.01,
+        () => [0, 1],
+        22.0,
+        () => 0,
+        null,
+        true
+      );
+      const stripMesh = new THREE.Mesh(stripGeo, viaductDeckMat);
+      stripMesh.receiveShadow = true;
+      group.add(stripMesh);
+      if (side > 0) {
+        const wallGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [hw + rightEdge - 0.2, hw + rightEdge + 1.0];
+          },
+          -0.01,
+          () => [0, 1],
+          22.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + rightEdge + 0.2 ? -12.0 : 0;
+          },
+          null,
+          true
+        );
+        group.add(new THREE.Mesh(wallGeo, viaductDeckMat));
+      }
+      return;
+    }
+
+    // Island Eastern Corridor (IEC): Left = elevated marine viaduct box-girder floating over Victoria Harbour; Right = North Point / Quarry Bay urban hillside apron!
+    if (biome.isHkIec) {
+      if (side < 0) {
+        const girderGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [-(hw + 5.4), -(hw + 4.45)];
+          },
+          0.02,
+          () => [0, 1],
+          12.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + 4.9 ? -2.4 : 0;
+          },
+          null,
+          true
+        );
+        const girderMesh = new THREE.Mesh(girderGeo, viaductDeckMat);
+        girderMesh.receiveShadow = true;
+        group.add(girderMesh);
+      } else {
+        const landGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [hw + 4.45, hw + 88.0];
+          },
+          -0.02,
+          () => [0, 1],
+          22.0,
+          () => 0,
+          null,
+          true
+        );
+        const landMesh = new THREE.Mesh(landGeo, viaductDeckMat);
+        landMesh.receiveShadow = true;
+        group.add(landMesh);
+      }
+      return;
+    }
+
+    // Taikoo Shing: Left = 24m Quarry Bay Park waterfront promenade + -12m seawall into Golden Sunrise Harbour; Right = Taikoo Place & Cityplaza urban plaza!
+    if (biome.isHkTaikoo) {
+      const leftEdge = 24.0;
+      const stripGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + leftEdge), -(hw + 4.45)] : [hw + 4.45, hw + 88.0];
+        },
+        -0.01,
+        () => [0, 1],
+        22.0,
+        () => 0,
+        null,
+        true
+      );
+      const stripMesh = new THREE.Mesh(stripGeo, viaductDeckMat);
+      stripMesh.receiveShadow = true;
+      group.add(stripMesh);
+      if (side < 0) {
+        const wallGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [-(hw + leftEdge + 1.0), -(hw + leftEdge - 0.2)];
+          },
+          -0.01,
+          () => [0, 1],
+          22.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + leftEdge + 0.2 ? -12.0 : 0;
+          },
+          null,
+          true
+        );
+        group.add(new THREE.Mesh(wallGeo, viaductDeckMat));
+      }
       return;
     }
 
@@ -2104,7 +2471,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     targetGroup.add(inst);
   };
 
-  if (!biome.isTunnel && !biome.isTokyoC1 && !biome.isTokyoTower && !biome.isShibuya) {
+  if (!biome.isTunnel && !biome.isTokyoC1 && !biome.isTokyoTower && !biome.isShibuya && !biome.isHkCity && !biome.isHkTst) {
     addGuardrail(mainNodes, -1, false);
     addGuardrail(mainNodes, 1, false);
   }
@@ -2240,6 +2607,12 @@ export function buildStageGroup(THREE, stageData, textures) {
     airportPerimeterFence: [],
     airportRunwayLightBlue: [],
     airportRunwayLightBar: [],
+    hkStreetBlockA: [],
+    hkStreetBlockB: [],
+    hkHighRise: [],
+    hkChtRing: [],
+    hkNoiseBarrier: [],
+    hkHarbourBoat: [],
   };
 
   const pushProp = (key, nd, sideOffset, opts = {}) => {
@@ -2247,6 +2620,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     const rx = Math.cos(nd.yaw);
     const rz = Math.sin(nd.yaw);
     const sc = opts.scale ?? 1;
+    if (!buckets[key]) buckets[key] = [];
     buckets[key].push({
       x: nd.x + rx * sideOffset,
       y: nd.y + (opts.y || 0),
@@ -2321,7 +2695,7 @@ export function buildStageGroup(THREE, stageData, textures) {
     // Periodic crisp retro billboards (Mojave neon pole signs in Desert, dense neon boards on Strip, skip on Viaduct & Tokyo Wangan)
     const isTokyoBiome = Boolean(
       biome.isTokyoC1 || biome.isShibuya || biome.isTokyoTower ||
-      biome.isAirport || biome.isFactory || biome.isTunnel || biome.isDaikoku || biome.isPort
+      biome.isAirport || biome.isFactory || biome.isTunnel || biome.isDaikoku || biome.isPort || biome.isHk
     );
     if (biome.id === 'neon') {
       if (ls > 80 && ls < propEndS && i % 40 === 16) {
@@ -3034,7 +3408,7 @@ export function buildStageGroup(THREE, stageData, textures) {
       if (i === 180 || i === 520) {
         placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'B', '東京港  レインボーブリッジ', 'TOKYO PORT · BAYSIDE EXPRESS', 28));
       }
-    } else {
+    } else if (biome.id === 'neon') {
       // Sunset Strip (Stage 5 Midnight-Neon Finale): Glowing neon palms, highway lamps with pools & skyline!
       if (i % 6 === 0) {
         const lOff = 6.4 + rng() * 1.6;
@@ -3061,6 +3435,238 @@ export function buildStageGroup(THREE, stageData, textures) {
             color: towerTints[Math.floor(rng() * towerTints.length)],
           });
         }
+      }
+    } else if (biome.id === 'hk_mongkok') {
+      // STG 1: Mong Kok (Nathan Road / Argyle St) — dense Kowloon Tong Lau + warm streetlamps + neon canyons
+      if (i % 9 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 5.8));
+        pushProp('streetLampRightLit', nd, hw + 5.8);
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      if (i % 5 === 2 && ls > 24 && ls < propEndS - 28) {
+        const nearLangham = Math.abs(ls - STAGE_LEN * 0.175) < 44;
+        for (const side of [-1, 1]) {
+          if (side > 0 && nearLangham) continue;
+          const useB = (i + (side > 0 ? 1 : 0)) % 2 === 0;
+          pushProp(useB ? 'hkStreetBlockB' : 'hkStreetBlockA', nd, side * (hw + 16.5 + (i % 3) * 1.4), {
+            y: -0.4,
+            yawAdd: side > 0 ? 0 : Math.PI,
+            sx: 0.96 + rng() * 0.22,
+            sy: 0.85 + rng() * 0.45,
+            sz: 1.02 + rng() * 0.16,
+          });
+        }
+      }
+      // Tall Kowloon backdrop high-rises towering behind the Tong Lau wall
+      if (i % 18 === 6) {
+        const tints = [0xd4dce8, 0xe8dfd0, 0xc2d4e8, 0xd8d4dc];
+        for (const side of [-1, 1]) {
+          pushProp('hkHighRise', nd, side * (hw + 46 + rng() * 20), {
+            y: -0.8,
+            sx: 1.0 + rng() * 0.45,
+            sy: 0.85 + rng() * 0.65,
+            sz: 1.0 + rng() * 0.45,
+            color: tints[Math.floor(rng() * tints.length)],
+          });
+        }
+      }
+    } else if (biome.id === 'hk_tst') {
+      // STG 2: Tsim Sha Tsui (Salisbury Rd Waterfront) — Left = luxury hotel street, Right = Victoria Harbour Promenade!
+      if (i % 10 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 5.8));
+        pushProp('streetLampRightLit', nd, hw + 5.8);
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      if (i % 6 === 2 && ls > 24 && ls < propEndS - 28) {
+        const nearPeninsula = Math.abs(ls - STAGE_LEN * 0.165) < 56;
+        if (!nearPeninsula) {
+          pushProp(i % 12 === 2 ? 'hkStreetBlockB' : 'hkStreetBlockA', nd, -(hw + 18.5 + (i % 3) * 1.6), {
+            y: -0.4,
+            yawAdd: Math.PI,
+            sx: 1.0 + rng() * 0.2,
+            sy: 0.95 + rng() * 0.45,
+            sz: 1.08,
+          });
+        }
+      }
+      // Tall TST Kowloon commercial towers behind left roadside
+      if (i % 18 === 8) {
+        pushProp('hkHighRise', nd, -(hw + 50 + rng() * 18), {
+          y: -0.8,
+          sx: 1.05 + rng() * 0.4,
+          sy: 0.9 + rng() * 0.65,
+          sz: 1.05 + rng() * 0.4,
+          color: i % 36 === 8 ? 0xd2dff0 : 0xe4dcd0,
+        });
+      }
+      // Harbour promenade palms/trees + illuminated Victoria Harbour boats floating on right water
+      if (i % 14 === 5) {
+        const nearLandmark = Math.abs(ls - STAGE_LEN * 0.17) < 38 || Math.abs(ls - STAGE_LEN * 0.27) < 52;
+        if (!nearLandmark) {
+          pushProp('shibaParkTree', nd, hw + 13.5, { y: -0.2, scale: 1.15 });
+        }
+      }
+      if (i % 28 === 12) {
+        pushProp('hkHarbourBoat', nd, hw + 62 + rng() * 68, {
+          y: stageData.seaLevel - nd.y - 0.15,
+          yawAdd: (rng() - 0.5) * 0.8 + Math.PI * 0.5,
+          scale: 0.9 + rng() * 0.4,
+          color: i % 56 === 12 ? 0x166846 : 0xf2f6fa,
+        });
+      }
+    } else if (biome.id === 'hk_cht') {
+      // STG 3: Hung Hom Cross-Harbour Tunnel — Toll Plaza approach (0..14.5%), Cream-Tiled Bore (14.5..86%), HK Island Exit (86..100%)
+      const boreStart = STAGE_LEN * 0.145;
+      const boreEnd = STAGE_LEN * 0.86;
+      if (ls >= boreStart && ls <= boreEnd) {
+        if (i % 2 === 0 && i < mainNodes.length - 1) {
+          pushProp('hkChtRing', nd, 0);
+        }
+      } else {
+        // Open Hung Hom approach & HK Island exit streetlamps + flanking city towers
+        if (i % 9 === 0) {
+          pushProp('streetLampLeftLit', nd, -(hw + 6.0));
+          pushProp('streetLampRightLit', nd, hw + 6.0);
+          pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+          pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+        }
+        if (i % 10 === 4) {
+          const nearColiseum = ls < STAGE_LEN * 0.12;
+          if (!nearColiseum) {
+            pushProp('hkHighRise', nd, -(hw + 38 + rng() * 14), { y: -0.8, sx: 1.0, sy: 0.8 + rng() * 0.5, sz: 1.0, color: 0xd4dce6 });
+          }
+          pushProp('hkHighRise', nd, hw + 36 + rng() * 14, { y: -0.8, sx: 1.0, sy: 0.8 + rng() * 0.5, sz: 1.0, color: 0xe2dcd2 });
+        }
+      }
+    } else if (biome.id === 'hk_cwb') {
+      // STG 4: Causeway Bay — Blazing SOGO LED wall, Pink Yee Wo Circular Bridge, Ding Ding Trams & Neon Street Canyon
+      if (i % 9 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 5.8));
+        pushProp('streetLampRightLit', nd, hw + 5.8);
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      if (i % 5 === 2 && ls > 24 && ls < propEndS - 28) {
+        const nearSogo = Math.abs(ls - STAGE_LEN * 0.165) < 46;
+        const nearBridge = Math.abs(ls - STAGE_LEN * 0.30) < 34;
+        const nearTimes = Math.abs(ls - STAGE_LEN * 0.56) < 42;
+        for (const side of [-1, 1]) {
+          if (nearBridge) continue;
+          if (side > 0 && nearSogo) continue;
+          if (side < 0 && nearTimes) continue;
+          const useB = (i + (side > 0 ? 0 : 1)) % 2 === 0;
+          pushProp(useB ? 'hkStreetBlockB' : 'hkStreetBlockA', nd, side * (hw + 17.0 + (i % 3) * 1.4), {
+            y: -0.4,
+            yawAdd: side > 0 ? 0 : Math.PI,
+            sx: 0.98 + rng() * 0.22,
+            sy: 0.95 + rng() * 0.5,
+            sz: 1.04,
+          });
+        }
+      }
+      if (i % 16 === 6) {
+        for (const side of [-1, 1]) {
+          pushProp('hkHighRise', nd, side * (hw + 48 + rng() * 20), {
+            y: -0.8,
+            sx: 1.05 + rng() * 0.4,
+            sy: 0.95 + rng() * 0.65,
+            sz: 1.05 + rng() * 0.4,
+            color: side > 0 ? 0xc8daf0 : 0xe4dcd4,
+          });
+        }
+      }
+    } else if (biome.id === 'hk_iec') {
+      // STG 5: Island Eastern Corridor — Elevated Marine Viaduct over Victoria Harbour (Left) + North Point / Quarry Bay High-Rise Wall (Right)!
+      if (i % 10 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 4.8));
+        pushProp('streetLampRightLit', nd, hw + 4.8);
+        pushProp('lightPool', nd, -(hw - 1.0), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.0, { y: 0.068 });
+      }
+      // Marine concrete piers plunging into Victoria Harbour along the left viaduct edge!
+      if (i % 10 === 0) {
+        pushProp('viaductPier', nd, -(hw + 2.6), { y: -0.6 });
+      }
+      // Iconic IEC curved translucent acoustic noise-barriers on the right residential edge
+      if (i % 3 === 0 && ls > 24 && ls < propEndS - 36) {
+        const nearMonster = Math.abs(ls - STAGE_LEN * 0.415) < 44;
+        if (!nearMonster) {
+          pushProp('hkNoiseBarrier', nd, hw + 5.6, { y: -0.1 });
+        }
+      }
+      // Dense North Point / Quarry Bay 40-story HK pastel pencil towers rising on the right!
+      if (i % 7 === 2 && ls > 20 && ls < propEndS - 28) {
+        const nearMonster = Math.abs(ls - STAGE_LEN * 0.415) < 48;
+        if (!nearMonster) {
+          const hkPastels = [0xe8dfd0, 0xd4dce6, 0xdfc8b8, 0xcad8dc, 0xebe6dc];
+          pushProp('hkHighRise', nd, hw + 24.5 + (i % 3) * 5.0, {
+            y: -0.8,
+            sx: 0.92 + rng() * 0.35,
+            sy: 0.85 + rng() * 0.72,
+            sz: 0.95 + rng() * 0.35,
+            color: hkPastels[Math.floor(rng() * hkPastels.length)],
+          });
+          if (i % 14 === 2) {
+            pushProp('hkHighRise', nd, hw + 54 + rng() * 16, {
+              y: -0.8,
+              sx: 1.05 + rng() * 0.4,
+              sy: 1.0 + rng() * 0.75,
+              sz: 1.05 + rng() * 0.4,
+              color: hkPastels[Math.floor(rng() * hkPastels.length)],
+            });
+          }
+        }
+      }
+      // Causeway Bay Typhoon Shelter yachts & harbour boats gleaming on the left water
+      if (i % 24 === 8) {
+        pushProp('hkHarbourBoat', nd, -(hw + 38 + rng() * 82), {
+          y: stageData.seaLevel - nd.y - 0.15,
+          yawAdd: (rng() - 0.5) * 0.6,
+          scale: 0.85 + rng() * 0.45,
+          color: 0xf4f7fa,
+        });
+      }
+    } else if (biome.id === 'hk_taikoo') {
+      // STG 6: Taikoo Shing — Golden Victoria Harbour Dawn Finale!
+      // Left = Quarry Bay Park greenery + Fireboat Grantham + Dawn Harbour; Right = One Island East, Cityplaza & Taikoo Shing cruciform towers!
+      if (i % 10 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 5.2));
+        pushProp('streetLampRightLit', nd, hw + 5.2);
+        pushProp('lightPool', nd, -(hw - 1.0), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.0, { y: 0.068 });
+      }
+      // Quarry Bay Park lush harbourfront trees on left promenade
+      if (i % 8 === 3 && ls < propEndS - 40) {
+        const nearFireboat = Math.abs(ls - STAGE_LEN * 0.23) < 36;
+        if (!nearFireboat) {
+          pushProp('shibaParkTree', nd, -(hw + 12.5 + (i % 2) * 4.5), { y: -0.3, scale: 1.2 + rng() * 0.35 });
+        }
+      }
+      // Iconic white/warm-beige Taikoo Shing waterfront cruciform apartment clusters on right!
+      if (i % 8 === 2 && ls > 24 && ls < propEndS - 32) {
+        const nearOie = Math.abs(ls - STAGE_LEN * 0.225) < 42;
+        const nearCityplaza = Math.abs(ls - STAGE_LEN * 0.34) < 48;
+        const nearOie2 = Math.abs(ls - STAGE_LEN * 0.68) < 40;
+        if (!nearOie && !nearCityplaza && !nearOie2) {
+          const taikooCols = [0xf2ece2, 0xe8e4dc, 0xdfe4ea, 0xeee6d6];
+          pushProp('hkHighRise', nd, hw + 25.0 + (i % 3) * 4.5, {
+            y: -0.8,
+            sx: 1.02 + rng() * 0.25,
+            sy: 0.82 + rng() * 0.48,
+            sz: 1.02 + rng() * 0.25,
+            color: taikooCols[i % taikooCols.length],
+          });
+        }
+      }
+      if (i % 28 === 10) {
+        pushProp('hkHarbourBoat', nd, -(hw + 52 + rng() * 72), {
+          y: stageData.seaLevel - nd.y - 0.15,
+          yawAdd: (rng() - 0.5) * 0.5,
+          scale: 0.9 + rng() * 0.35,
+          color: 0xffffff,
+        });
       }
     }
   }
@@ -3110,6 +3716,17 @@ export function buildStageGroup(THREE, stageData, textures) {
       (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
       STAGE_LEN,
       tpl
+    );
+  }
+  if (biome.isHk) {
+    mountHongKongStageLandmarks(
+      THREE,
+      group,
+      textures,
+      biome.id,
+      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+      STAGE_LEN,
+      stageData.seaLevel
     );
   }
 
@@ -3201,11 +3818,114 @@ export function buildStageGroup(THREE, stageData, textures) {
   } else {
     const finNode = stageData.nodes[Math.round(FINISH_LOCAL_S / STEP)];
     if (finNode) {
-      placeOn(finNode, 0, createOverheadGantry(THREE, textures, 'finish', 'FINISH', 'STARLIGHT PIER', 22));
+      const finLabel = biome.id === 'hk_taikoo'
+        ? 'TAIKOO SHING · 太古城'
+        : biome.id === 'tokyo_port'
+          ? 'TOKYO BAY · 東京港'
+          : 'STARLIGHT PIER';
+      placeOn(finNode, 0, createOverheadGantry(THREE, textures, 'finish', 'FINISH', finLabel, 22));
     }
   }
 
   return { group, animated, stubs };
+}
+
+function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLocal, stageLen, seaLevel) {
+  const place = (obj, s, latOffset, yOff = 0, yawAdd = 0, useSeaY = false) => {
+    const p = sampleLocal(s);
+    if (!p) return;
+    const yaw = p.yaw ?? 0;
+    const rx = Math.cos(yaw);
+    const rz = Math.sin(yaw);
+    const baseY = useSeaY ? seaLevel : p.y;
+    obj.position.set(p.x + rx * latOffset, baseY + yOff, p.z + rz * latOffset);
+    obj.rotation.y = -yaw + yawAdd;
+    group.add(obj);
+  };
+
+  if (biomeId === 'hk_mongkok') {
+    // Blue HK Trunk-Road Gantry entering Nathan Road, Mong Kok
+    place(createHkHighwayGantry(THREE, textures, '旺角 · 彌敦道', 'MONG KOK · NATHAN ROAD', '1', false, '往 尖沙咀 / 海底隧道'), stageLen * 0.055, 0, 0, 0);
+    // Iconic Overhanging HK Cantonese Neon Sign Archways (with red/gold "當" Pawnshop Bat-Coin neon!)
+    place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.125, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 1), stageLen * 0.25, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.48, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 1), stageLen * 0.72, 0, 0, 0);
+    // Langham Place (朗豪坊) towering reflective blue glass skyscraper + glowing dome crown (plain to see right past 1st arch!)
+    place(createLanghamPlace(THREE, textures), stageLen * 0.175, 31, -0.4, 0);
+    // Approaching TST & Cross-Harbour Tunnel overhead sign
+    place(createHkHighwayGantry(THREE, textures, '尖沙咀 · 紅磡海隧', 'TSIM SHA TSUI · CROSS-HARBOUR TUNNEL', '1', false), stageLen * 0.66, 0, 0, 0);
+  } else if (biomeId === 'hk_tst') {
+    // Salisbury Road, Tsim Sha Tsui Waterfront gantry
+    place(createHkHighwayGantry(THREE, textures, '尖沙咀 · 梳士巴利道', 'TSIM SHA TSUI · SALISBURY ROAD', '1', false, '維多利亞港 VICTORIA HARBOUR'), stageLen * 0.055, 0, 0, 0);
+    // The Peninsula Hong Kong (半島酒店 — grand Edwardian neoclassical colonnade on left!)
+    place(createHkPeninsulaHotel(THREE, textures), stageLen * 0.165, -31, -0.4, 0);
+    // Tsim Sha Tsui Clock Tower (尖沙咀鐘樓 — red-brick & white granite bell tower plain to see right on waterfront promenade!)
+    place(createTstClockTower(THREE, textures), stageLen * 0.17, 22, -0.2, 0);
+    // Hong Kong Cultural Centre & Space Museum White Geodesic Dome (right waterfront!)
+    place(createHkCulturalCentreAndSpaceMuseum(THREE, textures), stageLen * 0.27, 25, -0.2, 0);
+    // Panoramic Victoria Harbour Hong Kong Island Skyline (Bank of China X-Truss, Two IFC, Central Plaza, HKCEC) gleaming across right water!
+    place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.21, 148, 0, 0, true);
+    place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.56, 155, 0, 0.08, true);
+    // Approaching Hung Hom Cross-Harbour Tunnel green expressway gantry
+    place(createHkHighwayGantry(THREE, textures, '紅磡海底隧道 (C)', 'CROSS-HARBOUR TUNNEL · HUNG HOM', '1', true), stageLen * 0.74, 0, 0, 0);
+  } else if (biomeId === 'hk_cht') {
+    // Hong Kong Coliseum (紅磡體育館 — giant inverted pyramid illuminated arena plain to see on left approach!)
+    place(createHkColiseum(THREE, textures), stageLen * 0.06, -42, -0.4, 0);
+    // Hung Hom Cross-Harbour Tunnel Toll Plaza & HKeToll Gantry spanning the expressway right ahead of Coliseum!
+    place(createChtTollPlaza(THREE, textures, 30), stageLen * 0.085, 0, 0, 0);
+    // Cross-Harbour Tunnel Entrance Portal (14.5%) & Exit Portal onto Hong Kong Island (86%)
+    place(createTunnelPortal(THREE, textures, 'entrance', 28), stageLen * 0.145, 0, 0, 0);
+    place(createTunnelPortal(THREE, textures, 'exit', 28), stageLen * 0.86, 0, 0, 0);
+    // Iconic green EMERGENCY EXIT wall bays & ceiling jet fans inside the submerged bore
+    for (const frac of [0.32, 0.50, 0.68]) {
+      place(createChtExitBay(THREE), stageLen * frac, 0, 0, 0);
+    }
+    // Emerging onto Hong Kong Island -> Causeway Bay green expressway gantry
+    place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 告士打道', 'CAUSEWAY BAY · GLOUCESTER RD', '4', true), stageLen * 0.92, 0, 0, 0);
+  } else if (biomeId === 'hk_cwb') {
+    // Causeway Bay Hennessy Road gantry
+    place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY · HENNESSY ROAD', '4', false, '崇光百貨 SOGO · 時代廣場'), stageLen * 0.055, 0, 0, 0);
+    // SOGO Causeway Bay (崇光百貨 — blazing giant corner LED mega-screen plain to see on right!)
+    place(createSogoCausewayBay(THREE, textures), stageLen * 0.165, 31, -0.4, 0);
+    // Yee Wo Street Circular Pedestrian Footbridge (怡和街圓形天橋 — iconic retro light-pink circular overhead ring!)
+    place(createYeeWoCircularBridge(THREE, textures), stageLen * 0.30, 0, 0, 0);
+    // Blazing Causeway Bay Cantonese Neon Archways
+    place(createHkNeonStreetArch(THREE, textures, 2), stageLen * 0.44, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.68, 0, 0, 0);
+    // Times Square / Hysan illuminated glass tower on left
+    place(createOneIslandEast(THREE, textures), stageLen * 0.56, -34, -0.6, Math.PI);
+    // Iconic Hong Kong "Ding Ding" Double-Decker Trams along the right roadside tramway lane (x = +12.6, clear of driving lanes!)
+    const tramCols = [0x0f5c3e, 0xb81d24, 0x164a96, 0x0f5c3e, 0xd48c1c];
+    [0.10, 0.155, 0.25, 0.38, 0.56, 0.74].forEach((frac, idx) => {
+      place(createHkDingDingTram(THREE, textures, tramCols[idx % tramCols.length]), stageLen * frac, 12.6, 0.04, 0);
+    });
+    // Approaching Island Eastern Corridor green expressway gantry
+    place(createHkHighwayGantry(THREE, textures, '東區走廊 · 北角 · 太古', 'ISLAND EASTERN CORRIDOR', '4', true), stageLen * 0.84, 0, 0, 0);
+  } else if (biomeId === 'hk_iec') {
+    // Authentic HK Green Expressway Gantries (Route 4 — Island Eastern Corridor)
+    place(createHkHighwayGantry(THREE, textures, '東區走廊 · 北角', 'ISLAND EASTERN CORRIDOR · NORTH POINT', '4', true, '維多利亞港 VICTORIA HARBOUR'), stageLen * 0.06, 0, 0, 0);
+    place(createHkHighwayGantry(THREE, textures, '東區走廊 · 鰂魚涌', 'ISLAND EASTERN CORRIDOR · QUARRY BAY', '4', true, '往 太古城 TAIKOO SHING'), stageLen * 0.395, 0, 0, 0);
+    place(createHkHighwayGantry(THREE, textures, '鰂魚涌 · 太古城', 'QUARRY BAY · TAIKOO SHING', '4', true), stageLen * 0.72, 0, 0, 0);
+    // Iconic Quarry Bay "Monster Building" (怪獸大廈 海山樓 / Yick Cheong Building) rising dramatically on the right!
+    place(createQuarryBayMonsterBuilding(THREE, textures), stageLen * 0.415, 32, -0.4, 0);
+    // Distant Kowloon / Victoria Harbour skyline gleaming across the left harbour water!
+    place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.26, -165, 0, Math.PI, true);
+    place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.62, -170, 0, Math.PI + 0.1, true);
+  } else if (biomeId === 'hk_taikoo') {
+    // Taikoo Shing / Island East golden Victoria Harbour dawn finale!
+    place(createHkHighwayGantry(THREE, textures, '太古城 · 港島東', 'TAIKOO SHING · ISLAND EAST', '4', true, '終點 FINISH · 太古城中心'), stageLen * 0.065, 0, 0, 0);
+    // One Island East (港島東中心 — soaring 70-story silver-blue glass skyscraper with staggered fins on right!)
+    place(createOneIslandEast(THREE, textures), stageLen * 0.225, 33, -0.6, 0);
+    // Fireboat Alexander Grantham Monument (葛量洪號滅火輪 — red-and-white exhibition ship in Quarry Bay Park on left!)
+    place(createFireboatGrantham(THREE), stageLen * 0.23, -18.5, 0.0, 0.14);
+    // Cityplaza (太古城中心 — iconic glowing glass atrium mall with crimson signage on right!)
+    place(createCityplazaMall(THREE, textures), stageLen * 0.34, 34, -0.4, 0);
+    // Second Taikoo Place skyscraper framing the golden sunrise finish straight
+    place(createOneIslandEast(THREE, textures), stageLen * 0.68, 35, -0.6, 0.05);
+    // Distant dawn Kowloon skyline gleaming across golden left harbour water
+    place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.36, -170, 0, Math.PI, true);
+  }
 }
 
 export function disposeObjectTree(THREE, obj) {

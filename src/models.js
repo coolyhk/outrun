@@ -4603,6 +4603,539 @@ function getShibuyaVisualTextures(THREE) {
   return cache;
 }
 
+const _hkVisualCache = new WeakMap();
+
+function makeHkNeonSignTex(THREE, lines, bgHex, borderHex, textHex, accentHex = null, w = 512, h = 192) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = borderHex;
+  ctx.lineWidth = Math.max(8, Math.round(h * 0.055));
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+  if (accentHex) {
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(18, 18, w - 36, h - 36);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const arr = Array.isArray(lines) ? lines : [lines];
+  if (arr.length === 1) {
+    ctx.fillStyle = textHex;
+    ctx.font = `900 ${Math.round(h * 0.50)}px "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    ctx.fillText(arr[0], w * 0.5, h * 0.52, w - 42);
+  } else {
+    ctx.fillStyle = accentHex || borderHex;
+    ctx.font = `800 ${Math.round(h * 0.24)}px "Noto Sans HK", "PingFang HK", system-ui, sans-serif`;
+    ctx.fillText(arr[0], w * 0.5, h * 0.30, w - 40);
+    ctx.fillStyle = textHex;
+    ctx.font = `900 ${Math.round(h * 0.34)}px "Noto Sans HK", "PingFang HK", "Arial Black", sans-serif`;
+    ctx.fillText(arr[1], w * 0.5, h * 0.68, w - 40);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return markShared(tex);
+}
+
+function makeHkHighwaySignTex(THREE, titleZh, titleEn, routeNum = '1', isGreen = true, extraSub = '') {
+  const cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = 256;
+  const ctx = cv.getContext('2d');
+  // Authentic HK Transport Department Expressway Green (#006b42) or Trunk Road Blue (#0a4a94)
+  ctx.fillStyle = isGreen ? '#006a42' : '#0b4a92';
+  ctx.fillRect(0, 0, 1024, 256);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(12, 12, 1000, 232);
+
+  // Authentic HK Route Shield badge (yellow shield with black number) on left
+  if (routeNum) {
+    ctx.fillStyle = '#f5c418';
+    ctx.beginPath();
+    ctx.moveTo(46, 56);
+    ctx.lineTo(156, 56);
+    ctx.lineTo(156, 154);
+    ctx.quadraticCurveTo(156, 196, 101, 212);
+    ctx.quadraticCurveTo(46, 196, 46, 154);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#11161f';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#11161f';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 84px "Arial Black", system-ui, sans-serif';
+    ctx.fillText(String(routeNum), 101, 134);
+  }
+
+  // Traditional Chinese + crisp English HK highway lettering
+  const textX = routeNum ? 560 : 512;
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 72px "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif';
+  ctx.fillText(titleZh, textX, extraSub ? 82 : 92, 760);
+  ctx.font = '800 42px "Barlow Semi Condensed", "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText(titleEn, textX, extraSub ? 154 : 168, 760);
+  if (extraSub) {
+    ctx.fillStyle = '#ffe15a';
+    ctx.font = '800 30px "Noto Sans HK", "Arial", sans-serif';
+    ctx.fillText(extraSub, textX, 208, 760);
+  }
+
+  // Upward lane arrows on far right
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 72px Arial, sans-serif';
+  ctx.fillText('↑', 956, 132);
+
+  const tex = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return markShared(tex);
+}
+
+function getHongKongVisualTextures(THREE) {
+  let cache = _hkVisualCache.get(THREE);
+  if (cache) return cache;
+
+  const makePair = (w, h, drawBoth) => {
+    const cvA = document.createElement('canvas'); cvA.width = w; cvA.height = h;
+    const cvE = document.createElement('canvas'); cvE.width = w; cvE.height = h;
+    const ctxA = cvA.getContext('2d');
+    const ctxE = cvE.getContext('2d');
+    ctxE.fillStyle = '#000000';
+    ctxE.fillRect(0, 0, w, h);
+    drawBoth(ctxA, ctxE, w, h);
+    const map = new THREE.CanvasTexture(cvA);
+    const emissiveMap = new THREE.CanvasTexture(cvE);
+    if (THREE.SRGBColorSpace) {
+      map.colorSpace = THREE.SRGBColorSpace;
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    }
+    map.needsUpdate = true;
+    emissiveMap.needsUpdate = true;
+    markShared(map);
+    markShared(emissiveMap);
+    return { map, emissiveMap };
+  };
+
+  // 1. Authentic Kowloon / HK Island Tong Lau & Commercial Street Wall (Warm stone/tile + golden retail arcade + neon fascia)
+  const buildTongLauPair = (wallBase, trimCol, shopBanner, accentBanner) => makePair(512, 1024, (cA, cE, w, h) => {
+    cA.fillStyle = wallBase;
+    cA.fillRect(0, 0, w, h);
+
+    // Subtle weathered HK mosaic tile grid & horizontal concrete floor slabs
+    cA.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let y = 24; y < h * 0.72; y += 54) {
+      cA.fillRect(0, y, w, 7);
+    }
+    cA.fillStyle = trimCol;
+    for (let x = 0; x < w; x += 64) {
+      cA.fillRect(x, 0, 5, h * 0.72);
+    }
+
+    // Lived-in HK apartment/office windows + AC boxes (only ~48% lit warm/cool so facades look realistic!)
+    const winPalette = ['#ffe4a6', '#ffd07a', '#d4ebff', '#fff4d6', '#a8dcff'];
+    let seed = shopBanner.length * 97 + 13;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let row = 0; row < 12; row++) {
+      const wy = 34 + row * 54;
+      for (let col = 0; col < 7; col++) {
+        const wx = 18 + col * 68;
+        cA.fillStyle = '#141c28';
+        cA.fillRect(wx, wy, 48, 32);
+        // Little AC condenser box on sill
+        if (rand() > 0.35) {
+          cA.fillStyle = '#6c7482';
+          cA.fillRect(wx + 32, wy + 22, 16, 12);
+        }
+        if (rand() > 0.48) {
+          const colHex = winPalette[Math.floor(rand() * winPalette.length)];
+          cA.fillStyle = colHex;
+          cE.fillStyle = colHex;
+          cA.fillRect(wx + 3, wy + 3, 42, 24);
+          cE.fillRect(wx + 3, wy + 3, 42, 24);
+          // Window frame mullions
+          cA.fillStyle = '#18202c';
+          cE.fillStyle = '#000000';
+          cA.fillRect(wx + 22, wy + 3, 3, 24);
+          cE.fillRect(wx + 22, wy + 3, 3, 24);
+        }
+      }
+    }
+
+    // Mid-level illuminated Cantonese commercial signboard band
+    cA.fillStyle = accentBanner.bg;
+    cE.fillStyle = accentBanner.bg;
+    cA.fillRect(24, h * 0.56, w - 48, 66);
+    cE.fillRect(24, h * 0.56, w - 48, 66);
+    cA.strokeStyle = accentBanner.border;
+    cE.strokeStyle = accentBanner.border;
+    cA.lineWidth = 6;
+    cE.lineWidth = 6;
+    cA.strokeRect(27, h * 0.56 + 3, w - 54, 60);
+    cE.strokeRect(27, h * 0.56 + 3, w - 54, 60);
+    cA.fillStyle = accentBanner.fg;
+    cE.fillStyle = accentBanner.fg;
+    cA.textAlign = 'center';
+    cE.textAlign = 'center';
+    cA.textBaseline = 'middle';
+    cE.textBaseline = 'middle';
+    cA.font = '900 36px "Noto Sans HK", "PingFang HK", sans-serif';
+    cE.font = '900 36px "Noto Sans HK", "PingFang HK", sans-serif';
+    cA.fillText(accentBanner.text, w * 0.5, h * 0.56 + 34, w - 70);
+    cE.fillText(accentBanner.text, w * 0.5, h * 0.56 + 34, w - 70);
+
+    // Street-level Hong Kong illuminated shopfront fascia + warm golden retail arcade (bottom 26%)
+    cA.fillStyle = '#0f131b';
+    cA.fillRect(0, h * 0.72, w, h * 0.28);
+    cA.fillStyle = shopBanner.bg;
+    cE.fillStyle = shopBanner.bg;
+    cA.fillRect(10, h * 0.73, w - 20, 56);
+    cE.fillRect(10, h * 0.73, w - 20, 56);
+    cA.fillStyle = shopBanner.fg;
+    cE.fillStyle = shopBanner.fg;
+    cA.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
+    cE.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
+    cA.fillText(shopBanner.text, w * 0.5, h * 0.73 + 29, w - 36);
+    cE.fillText(shopBanner.text, w * 0.5, h * 0.73 + 29, w - 36);
+
+    // Bright street-level glass shop windows (cha chaan teng, jewellery, drugstore glow)
+    const sg = cA.createLinearGradient(0, h * 0.80, 0, h * 0.99);
+    sg.addColorStop(0, '#fff0c2');
+    sg.addColorStop(0.55, '#ffc86a');
+    sg.addColorStop(1, '#d88c34');
+    cA.fillStyle = sg;
+    cE.fillStyle = sg;
+    cA.fillRect(14, h * 0.80, w - 28, h * 0.18);
+    cE.fillRect(14, h * 0.80, w - 28, h * 0.18);
+    // Dark metal storefront mullions
+    cA.fillStyle = '#151922';
+    cE.fillStyle = '#000000';
+    for (let x = 14; x < w - 14; x += 96) {
+      cA.fillRect(x, h * 0.80, 10, h * 0.18);
+      cE.fillRect(x, h * 0.80, 10, h * 0.18);
+    }
+  });
+
+  const tongLauA = buildTongLauPair(
+    '#4d4642', '#3a3432',
+    { bg: '#c91a24', fg: '#ffe97a', text: '周大福珠寶 · 旺角大藥房' },
+    { bg: '#0c2d5e', border: '#3cf2ff', fg: '#ffffff', text: '龍門海鮮酒家 · 24H' }
+  );
+  const tongLauB = buildTongLauPair(
+    '#454e59', '#323a44',
+    { bg: '#0e6b44', fg: '#ffffff', text: '翠華茶餐廳 · 鐘錶行' },
+    { bg: '#7a122e', border: '#ffba42', fg: '#fff4cf', text: '金龍麻雀娛樂 · 卡拉OK' }
+  );
+
+  // 2. Authentic Slender Hong Kong 40-Story Residential High-Rise (North Point / Quarry Bay / Taikoo Shing)
+  const hkHighRisePair = makePair(512, 1024, (cA, cE, w, h) => {
+    cA.fillStyle = '#cfd4dc';
+    cA.fillRect(0, 0, w, h);
+    // Crisp white/cream vertical structural concrete fins
+    cA.fillStyle = '#e5e8ee';
+    for (let x = 0; x < w; x += 64) cA.fillRect(x, 0, 12, h);
+    cA.fillStyle = '#9aa3b2';
+    for (let y = 0; y < h; y += 34) cA.fillRect(0, y, w, 4);
+
+    let seed = 8521;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const cols = ['#ffe7b3', '#ffd485', '#e4f2ff', '#fff6dc', '#bfe4ff'];
+    for (let row = 0; row < 29; row++) {
+      const y = 8 + row * 34;
+      for (let col = 0; col < 8; col++) {
+        const x = 14 + col * 64;
+        cA.fillStyle = '#1b2434';
+        cA.fillRect(x, y, 42, 22);
+        if (rand() > 0.46) {
+          const hex = cols[Math.floor(rand() * cols.length)];
+          cA.fillStyle = hex;
+          cE.fillStyle = hex;
+          cA.fillRect(x + 2, y + 2, 38, 18);
+          cE.fillRect(x + 2, y + 2, 38, 18);
+        }
+      }
+    }
+  });
+
+  // 3. Quarry Bay Monster Building (海山樓 / Yick Cheong Building — dense pastel stacked micro-flats)
+  const monsterPair = makePair(512, 512, (cA, cE, w, h) => {
+    const bandColors = ['#c9886b', '#6d9b94', '#d4b47c', '#98889e', '#c69878'];
+    let seed = 4422;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let row = 0; row < 16; row++) {
+      const y = row * 32;
+      cA.fillStyle = bandColors[row % bandColors.length];
+      cA.fillRect(0, y, w, 32);
+      cA.fillStyle = 'rgba(20,22,28,0.45)';
+      cA.fillRect(0, y + 28, w, 4);
+      for (let col = 0; col < 16; col++) {
+        const x = col * 32;
+        cA.fillStyle = '#1a202b';
+        cA.fillRect(x + 4, y + 5, 24, 20);
+        if (rand() > 0.40) {
+          const lit = rand() > 0.35 ? '#ffe39c' : '#cbeaff';
+          cA.fillStyle = lit;
+          cE.fillStyle = lit;
+          cA.fillRect(x + 6, y + 7, 20, 16);
+          cE.fillRect(x + 6, y + 7, 20, 16);
+        }
+      }
+    }
+  });
+
+  // 4. Causeway Bay SOGO Giant Corner LED Mega-Screen
+  const sogoLedPair = makePair(512, 512, (cA, cE, w, h) => {
+    const grad = cA.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#0a1c4a');
+    grad.addColorStop(0.42, '#1f52b8');
+    grad.addColorStop(0.75, '#c81d4e');
+    grad.addColorStop(1, '#ff9c38');
+    cA.fillStyle = grad;
+    cE.fillStyle = grad;
+    cA.fillRect(0, 0, w, h);
+    cE.fillRect(0, 0, w, h);
+
+    // Sleek glowing geometric graphic rings
+    cA.strokeStyle = 'rgba(255,255,255,0.42)';
+    cE.strokeStyle = 'rgba(255,255,255,0.42)';
+    cA.lineWidth = 10;
+    cE.lineWidth = 10;
+    cA.beginPath(); cA.arc(w * 0.72, h * 0.32, 110, 0, Math.PI * 2); cA.stroke();
+    cE.beginPath(); cE.arc(w * 0.72, h * 0.32, 110, 0, Math.PI * 2); cE.stroke();
+
+    // Bold SOGO Causeway Bay branding
+    cA.fillStyle = '#ffffff';
+    cE.fillStyle = '#ffffff';
+    cA.textAlign = 'center';
+    cE.textAlign = 'center';
+    cA.textBaseline = 'middle';
+    cE.textBaseline = 'middle';
+    cA.font = '900 108px "Arial Black", system-ui, sans-serif';
+    cE.font = '900 108px "Arial Black", system-ui, sans-serif';
+    cA.fillText('SOGO', w * 0.5, h * 0.38);
+    cE.fillText('SOGO', w * 0.5, h * 0.38);
+    cA.fillStyle = '#ffe56b';
+    cE.fillStyle = '#ffe56b';
+    cA.font = '900 58px "Noto Sans HK", "PingFang HK", sans-serif';
+    cE.font = '900 58px "Noto Sans HK", "PingFang HK", sans-serif';
+    cA.fillText('崇光百貨 · 銅鑼灣', w * 0.5, h * 0.62, w - 40);
+    cE.fillText('崇光百貨 · 銅鑼灣', w * 0.5, h * 0.62, w - 40);
+    cA.fillStyle = '#9cf2ff';
+    cE.fillStyle = '#9cf2ff';
+    cA.font = '800 32px "Barlow Semi Condensed", sans-serif';
+    cE.font = '800 32px "Barlow Semi Condensed", sans-serif';
+    cA.fillText('CAUSEWAY BAY · HONG KONG', w * 0.5, h * 0.80);
+    cE.fillText('CAUSEWAY BAY · HONG KONG', w * 0.5, h * 0.80);
+  });
+
+  // 5. Iconic Hong Kong Pawnshop Bat-Coin Neon Sign ("當" — red/gold)
+  const pawnSign = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#18090c';
+    ctx.fillRect(0, 0, 256, 256);
+    // Gold glowing outer circle + bat wings motif
+    ctx.strokeStyle = '#ffcf38';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(128, 146, 86, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ff2a32';
+    ctx.beginPath();
+    ctx.moveTo(128, 22);
+    ctx.lineTo(222, 66);
+    ctx.lineTo(186, 94);
+    ctx.lineTo(128, 64);
+    ctx.lineTo(70, 94);
+    ctx.lineTo(34, 66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff3238';
+    ctx.font = '900 112px "Noto Sans HK", "PingFang HK", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('當', 128, 152);
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  })();
+
+  // 6. Tsim Sha Tsui Clock Tower Illuminated Clock Face
+  const clockFace = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff9e6';
+    ctx.beginPath();
+    ctx.arc(128, 128, 120, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#1a1e26';
+    ctx.lineWidth = 12;
+    ctx.stroke();
+    // 12 hour ticks
+    ctx.strokeStyle = '#1a1e26';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.lineWidth = i % 3 === 0 ? 9 : 5;
+      ctx.beginPath();
+      ctx.moveTo(128 + Math.cos(a) * 86, 128 + Math.sin(a) * 86);
+      ctx.lineTo(128 + Math.cos(a) * 108, 128 + Math.sin(a) * 108);
+      ctx.stroke();
+    }
+    // Clock hands (8:00 Symphony of Lights!)
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(76, 158); ctx.stroke();
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(128, 42); ctx.stroke();
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  })();
+
+  // 7. Crisp Vertical Cantilevered Hong Kong Cantonese Neon Signboards (replaces flat solid rectangles!)
+  const makeVertSign = (chars, bgHex, borderHex, fgHex) => {
+    const cv = document.createElement('canvas');
+    cv.width = 160;
+    cv.height = 512;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 160, 512);
+    ctx.strokeStyle = borderHex;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 144, 496);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(18, 18, 124, 476);
+    ctx.fillStyle = fgHex;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const step = 440 / chars.length;
+    ctx.font = `900 ${Math.min(82, Math.round(step * 0.78))}px "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    for (let i = 0; i < chars.length; i++) {
+      ctx.fillText(chars[i], 80, 46 + step * (i + 0.5), 116);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  };
+  const vertSignA = makeVertSign(['大', '押', '珠', '寶'], '#26080e', '#ff3b52', '#ffe878');
+  const vertSignB = makeVertSign(['海', '鮮', '酒', '家'], '#081c3a', '#3ef2ff', '#ffffff');
+  const vertSignC = makeVertSign(['金', '行', '鐘', '錶'], '#2b0e08', '#ffc436', '#fff6d4');
+  const vertSignD = makeVertSign(['大', '藥', '房', '堂'], '#08291c', '#38ffa6', '#ffffff');
+
+  // 8. The Peninsula Hong Kong Edwardian Neoclassical Cream-Stone Facade (albedo + emissive arched windows!)
+  const peninsulaPair = makePair(512, 512, (cA, cE, w, h) => {
+    cA.fillStyle = '#ddd2bc';
+    cA.fillRect(0, 0, w, h);
+    // Classical rusticated stone courses & horizontal string-course moldings
+    cA.fillStyle = '#c9bda6';
+    for (let y = 0; y < h; y += 64) {
+      cA.fillRect(0, y, w, 6);
+    }
+    cA.fillStyle = '#efe7d6';
+    for (let x = 0; x < w; x += 64) {
+      cA.fillRect(x, 0, 12, h); // Fluted Edwardian pilasters
+    }
+    // Warm golden arched neoclassical hotel window bays
+    for (let row = 0; row < 7; row++) {
+      const wy = 16 + row * 68;
+      for (let col = 0; col < 8; col++) {
+        const wx = 18 + col * 64;
+        const lit = (row + col) % 3 !== 0;
+        cA.fillStyle = lit ? '#ffdf9a' : '#2a2c34';
+        if (lit) cE.fillStyle = '#ffd078';
+        // Arched window top + rectangular body
+        cA.beginPath();
+        cA.arc(wx + 18, wy + 14, 15, Math.PI, 0);
+        cA.lineTo(wx + 33, wy + 44);
+        cA.lineTo(wx + 3, wy + 44);
+        cA.closePath();
+        cA.fill();
+        if (lit) {
+          cE.beginPath();
+          cE.arc(wx + 18, wy + 14, 15, Math.PI, 0);
+          cE.lineTo(wx + 33, wy + 44);
+          cE.lineTo(wx + 3, wy + 44);
+          cE.closePath();
+          cE.fill();
+        }
+        // Dark classical window cross-mullions
+        cA.fillStyle = '#4a4339';
+        cE.fillStyle = '#000000';
+        cA.fillRect(wx + 17, wy + 4, 2, 40);
+        cE.fillRect(wx + 3, wy + 22, 30, 2);
+        cA.fillRect(wx + 3, wy + 22, 30, 2);
+      }
+    }
+  });
+
+  // 9. Hong Kong Coliseum Ribbed Concrete & Architectural Accent Facade
+  const coliseumPair = makePair(512, 256, (cA, cE, w, h) => {
+    cA.fillStyle = '#bdb3a6';
+    cA.fillRect(0, 0, w, h);
+    // Bold vertical precast concrete ribs of the inverted pyramid
+    for (let x = 0; x < w; x += 24) {
+      cA.fillStyle = '#9e9487';
+      cA.fillRect(x, 0, 6, h);
+      cA.fillStyle = '#d4cbc0';
+      cA.fillRect(x + 6, 0, 4, h);
+    }
+    // Horizontal structural bands + Symphony of Lights LED strips
+    cA.fillStyle = '#756e66';
+    cA.fillRect(0, 28, w, 10);
+    cA.fillRect(0, 124, w, 12);
+    cA.fillRect(0, 214, w, 14);
+    cA.fillStyle = '#58f0ff';
+    cE.fillStyle = '#58f0ff';
+    cA.fillRect(0, 14, w, 8);
+    cE.fillRect(0, 14, w, 8);
+    cA.fillStyle = '#ff6ad8';
+    cE.fillStyle = '#ff6ad8';
+    cA.fillRect(0, 114, w, 6);
+    cE.fillRect(0, 114, w, 6);
+  });
+
+  cache = {
+    tongLauAMap: tongLauA.map,
+    tongLauAEmissive: tongLauA.emissiveMap,
+    tongLauBMap: tongLauB.map,
+    tongLauBEmissive: tongLauB.emissiveMap,
+    hkHighRiseMap: hkHighRisePair.map,
+    hkHighRiseEmissive: hkHighRisePair.emissiveMap,
+    monsterMap: monsterPair.map,
+    monsterEmissive: monsterPair.emissiveMap,
+    sogoLedMap: sogoLedPair.map,
+    sogoLedEmissive: sogoLedPair.emissiveMap,
+    pawnSign,
+    clockFace,
+    vertSignA,
+    vertSignB,
+    vertSignC,
+    vertSignD,
+    peninsulaMap: peninsulaPair.map,
+    peninsulaEmissive: peninsulaPair.emissiveMap,
+    coliseumMap: coliseumPair.map,
+    coliseumEmissive: coliseumPair.emissiveMap,
+  };
+  _hkVisualCache.set(THREE, cache);
+  return cache;
+}
+
 export function getBiomePropTemplates(THREE, textures) {
   const cache = getCache(THREE);
   if (cache.props) return cache.props;
@@ -6569,6 +7102,218 @@ export function getBiomePropTemplates(THREE, textures) {
             blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
           })),
         },
+      ];
+    })(),
+
+    // ==================== HONG KONG INSTANCED STREET & HARBOUR PROPS ====================
+    hkStreetBlockA: (() => {
+      const hkTex = getHongKongVisualTextures(THREE);
+      const bodyGeo = markShared(new THREE.BoxGeometry(13.6, 44.0, 14.4));
+      bodyGeo.translate(0, 8.0, 0); // -14..+30
+      const trimParts = [
+        (() => { const a = new THREE.BoxGeometry(14.6, 0.7, 15.2); a.translate(0, 5.4, 0); return a; })(),
+        (() => { const r = new THREE.BoxGeometry(12.2, 2.6, 12.8); r.translate(0, 31.3, 0); return r; })(),
+        // Protruding HK steel signboard trusses
+        (() => { const b1 = new THREE.BoxGeometry(3.2, 0.24, 0.24); b1.translate(8.4, 14.2, 3.0); return b1; })(),
+        (() => { const b2 = new THREE.BoxGeometry(3.2, 0.24, 0.24); b2.translate(-8.4, 12.6, -2.8); return b2; })(),
+      ];
+      const trimGeo = mergeGeometries(THREE, trimParts);
+      trimParts.forEach((g) => g.dispose());
+      const neonA = markShared(new THREE.BoxGeometry(2.6, 6.2, 0.36));
+      neonA.translate(8.8, 12.4, 3.0);
+      const neonB = markShared(new THREE.BoxGeometry(2.4, 5.4, 0.36));
+      neonB.translate(-8.7, 11.2, -2.8);
+      return [
+        {
+          geometry: bodyGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: hkTex.tongLauAMap,
+            emissive: 0xffffff,
+            emissiveMap: hkTex.tongLauAEmissive,
+            emissiveIntensity: 0.96,
+            roughness: 0.68,
+            metalness: 0.12,
+          })),
+        },
+        { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.72, metalness: 0.35 })) },
+        { geometry: neonA, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignA })) },
+        { geometry: neonB, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignB })) },
+      ];
+    })(),
+
+    hkStreetBlockB: (() => {
+      const hkTex = getHongKongVisualTextures(THREE);
+      const bodyGeo = markShared(new THREE.BoxGeometry(13.2, 50.0, 14.0));
+      bodyGeo.translate(0, 11.0, 0); // -14..+36
+      const trimParts = [
+        (() => { const a = new THREE.BoxGeometry(14.2, 0.75, 14.8); a.translate(0, 5.2, 0); return a; })(),
+        (() => { const p = new THREE.BoxGeometry(9.6, 4.0, 9.6); p.translate(0, 38.0, 0); return p; })(),
+        (() => { const b1 = new THREE.BoxGeometry(3.4, 0.24, 0.24); b1.translate(8.2, 16.0, -3.2); return b1; })(),
+        (() => { const b2 = new THREE.BoxGeometry(3.4, 0.24, 0.24); b2.translate(-8.2, 15.0, 3.4); return b2; })(),
+      ];
+      const trimGeo = mergeGeometries(THREE, trimParts);
+      trimParts.forEach((g) => g.dispose());
+      const neonGold = markShared(new THREE.BoxGeometry(2.3, 6.2, 0.34));
+      neonGold.translate(8.4, 14.0, -3.2);
+      const neonEmerald = markShared(new THREE.BoxGeometry(2.3, 6.4, 0.34));
+      neonEmerald.translate(-8.4, 13.4, 3.4);
+      return [
+        {
+          geometry: bodyGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: hkTex.tongLauBMap,
+            emissive: 0xffffff,
+            emissiveMap: hkTex.tongLauBEmissive,
+            emissiveIntensity: 0.96,
+            roughness: 0.64,
+            metalness: 0.16,
+          })),
+        },
+        { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.68, metalness: 0.36 })) },
+        { geometry: neonGold, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignC })) },
+        { geometry: neonEmerald, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignD })) },
+      ];
+    })(),
+
+    hkHighRise: (() => {
+      // Iconic Hong Kong slender cruciform 45-story residential tower (-14..+68)
+      const hkTex = getHongKongVisualTextures(THREE);
+      const coreParts = [
+        (() => { const a = new THREE.BoxGeometry(15.5, 82.0, 10.5); a.translate(0, 27.0, 0); return a; })(),
+        (() => { const b = new THREE.BoxGeometry(10.5, 82.0, 15.5); b.translate(0, 27.0, 0); return b; })(),
+      ];
+      const bodyGeo = mergeGeometries(THREE, coreParts);
+      coreParts.forEach((g) => g.dispose());
+      const capGeo = markShared(new THREE.BoxGeometry(12.0, 3.0, 12.0));
+      capGeo.translate(0, 69.5, 0);
+      const beaconGeo = markShared(new THREE.SphereGeometry(0.65, 6, 5));
+      beaconGeo.translate(0, 72.0, 0);
+      return [
+        {
+          geometry: bodyGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: hkTex.hkHighRiseMap,
+            emissive: 0xfff0d4,
+            emissiveMap: hkTex.hkHighRiseEmissive,
+            emissiveIntensity: 0.88,
+            roughness: 0.56,
+            metalness: 0.16,
+          })),
+          useInstanceColor: true,
+        },
+        { geometry: capGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4454, roughness: 0.62 })) },
+        { geometry: beaconGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff2e28 })) },
+      ];
+    })(),
+
+    hkChtRing: (() => {
+      // Authentic Hung Hom Cross-Harbour Tunnel concrete arch with iconic cream ceramic wall tiles & twin bright fluorescent light tubes
+      const innerHalfW = 14.0;
+      const outerHalfW = 16.2;
+      const wallH = 6.2;
+      const crownY = 10.8;
+      const outerCrownY = 13.0;
+      const depth = 10.6;
+
+      const shape = new THREE.Shape();
+      shape.moveTo(-outerHalfW, -12.0);
+      shape.lineTo(-outerHalfW, wallH + 2.2);
+      shape.quadraticCurveTo(-outerHalfW, outerCrownY, -6.5, outerCrownY);
+      shape.lineTo(6.5, outerCrownY);
+      shape.quadraticCurveTo(outerHalfW, outerCrownY, outerHalfW, wallH + 2.2);
+      shape.lineTo(outerHalfW, -12.0);
+      shape.lineTo(innerHalfW, -12.0);
+      shape.lineTo(innerHalfW, wallH);
+      shape.quadraticCurveTo(innerHalfW, crownY, 7.2, crownY);
+      shape.lineTo(-7.2, crownY);
+      shape.quadraticCurveTo(-innerHalfW, crownY, -innerHalfW, wallH);
+      shape.lineTo(-innerHalfW, -12.0);
+      shape.closePath();
+
+      const shellGeo = markShared(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 8 }));
+      shellGeo.translate(0, 0, -depth / 2);
+
+      // Iconic HK Cross-Harbour Tunnel glossy cream/off-white ceramic wall tile dado
+      const tileParts = [
+        (() => { const tL = new THREE.BoxGeometry(0.24, 5.4, depth); tL.translate(-innerHalfW + 0.10, 3.1, 0); return tL; })(),
+        (() => { const tR = new THREE.BoxGeometry(0.24, 5.4, depth); tR.translate(innerHalfW - 0.10, 3.1, 0); return tR; })(),
+      ];
+      const tileGeo = mergeGeometries(THREE, tileParts);
+      tileParts.forEach((g) => g.dispose());
+
+      // Concrete curbs, handrails & transverse dark acoustic ceiling ribs
+      const ribParts = [
+        (() => { const topRib = new THREE.BoxGeometry(19.5, 0.55, 0.55); topRib.translate(0, crownY - 0.25, 0); return topRib; })(),
+        (() => { const cL = new THREE.BoxGeometry(1.50, 0.72, depth); cL.translate(-innerHalfW + 0.75, 0.36, 0); return cL; })(),
+        (() => { const cR = new THREE.BoxGeometry(1.50, 0.72, depth); cR.translate(innerHalfW - 0.75, 0.36, 0); return cR; })(),
+        (() => { const gL = new THREE.BoxGeometry(0.16, 0.36, depth); gL.translate(-innerHalfW + 1.44, 0.88, 0); return gL; })(),
+        (() => { const gR = new THREE.BoxGeometry(0.16, 0.36, depth); gR.translate(innerHalfW - 1.44, 0.88, 0); return gR; })(),
+      ];
+      const ribGeo = mergeGeometries(THREE, ribParts);
+      ribParts.forEach((g) => g.dispose());
+
+      // Continuous twin bright-white Cross-Harbour Tunnel fluorescent ceiling light strips!
+      const fluoParts = [
+        (() => { const fL = new THREE.BoxGeometry(0.58, 0.18, depth * 0.94); fL.translate(-6.8, crownY - 0.72, 0); return fL; })(),
+        (() => { const fR = new THREE.BoxGeometry(0.58, 0.18, depth * 0.94); fR.translate(6.8, crownY - 0.72, 0); return fR; })(),
+      ];
+      const fluoGeo = mergeGeometries(THREE, fluoParts);
+      fluoParts.forEach((g) => g.dispose());
+
+      // Amber roadside cat-eye curb reflectors
+      const catParts = [
+        (() => { const dL = new THREE.BoxGeometry(0.16, 0.22, 1.2); dL.translate(-innerHalfW + 1.54, 0.90, 0); return dL; })(),
+        (() => { const dR = new THREE.BoxGeometry(0.16, 0.22, 1.2); dR.translate(innerHalfW - 1.54, 0.90, 0); return dR; })(),
+      ];
+      const catGeo = mergeGeometries(THREE, catParts);
+      catParts.forEach((g) => g.dispose());
+
+      return [
+        { geometry: shellGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262a32, roughness: 0.86 })) },
+        { geometry: tileGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xeee6d5, roughness: 0.26, metalness: 0.08 })) },
+        { geometry: ribGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.72 })) },
+        { geometry: fluoGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xf4fbff })) },
+        { geometry: catGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffb830 })) },
+      ];
+    })(),
+
+    hkNoiseBarrier: (() => {
+      // Iconic Island Eastern Corridor curved acoustic noise-barrier panel along residential side
+      const postParts = [
+        (() => { const p1 = new THREE.BoxGeometry(0.28, 6.6, 0.34); p1.translate(0, 3.0, -4.8); return p1; })(),
+        (() => { const p2 = new THREE.BoxGeometry(0.28, 6.6, 0.34); p2.translate(0, 3.0, 4.8); return p2; })(),
+        (() => { const base = new THREE.BoxGeometry(0.45, 1.4, 10.2); base.translate(0, 0.7, 0); return base; })(),
+        (() => { const top = new THREE.BoxGeometry(1.4, 0.24, 10.2); top.rotateZ(0.28); top.translate(-0.55, 6.2, 0); return top; })(),
+      ];
+      const frameGeo = mergeGeometries(THREE, postParts);
+      postParts.forEach((g) => g.dispose());
+      const panelGeo = markShared(new THREE.BoxGeometry(0.12, 4.6, 9.6));
+      panelGeo.translate(0, 3.7, 0);
+      return [
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c6878, metalness: 0.55, roughness: 0.42 })) },
+        { geometry: panelGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x7cb4cc, transparent: true, opacity: 0.42, roughness: 0.18, metalness: 0.35 })) },
+      ];
+    })(),
+
+    hkHarbourBoat: (() => {
+      // Illuminated Victoria Harbour yacht / Star Ferry / Typhoon Shelter boat
+      const hullParts = [
+        (() => { const h = new THREE.BoxGeometry(4.2, 1.6, 13.5); h.translate(0, 0.6, 0); return h; })(),
+        (() => { const cab = new THREE.BoxGeometry(3.4, 1.8, 7.6); cab.translate(0, 2.2, 0.5); return cab; })(),
+      ];
+      const hullGeo = mergeGeometries(THREE, hullParts);
+      hullParts.forEach((g) => g.dispose());
+      const glowWin = markShared(new THREE.BoxGeometry(3.52, 0.85, 6.8));
+      glowWin.translate(0, 2.2, 0.5);
+      const mastLight = markShared(new THREE.SphereGeometry(0.32, 6, 5));
+      mastLight.translate(0, 4.0, -2.5);
+      return [
+        { geometry: hullGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xedf2f7, roughness: 0.42 })), useInstanceColor: true },
+        { geometry: glowWin, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c })) },
+        { geometry: mastLight, material: markShared(new THREE.MeshBasicMaterial({ color: 0x4effc8 })) },
       ];
     })(),
   };
@@ -9894,6 +10639,948 @@ export function createShibuyaScrambleSquareSkyscraper(THREE, textures) {
     g.add(b);
   }
   void textures;
+  return g;
+}
+
+// ============================================================================
+// HONG KONG HERO LANDMARKS (MONG KOK -> TST -> CHT -> CWB -> IEC -> TAIKOO)
+// ============================================================================
+
+/**
+ * 1. Authentic Hong Kong Transport Department Overhead Highway Gantry
+ * (Expressway Green #006a42 or Trunk Road Blue #0b4a92 with yellow HK Route Shield).
+ */
+export function createHkHighwayGantry(THREE, textures, titleZh, titleEn, routeNum = '1', isGreen = true, extraSub = '', spanWidth = 29) {
+  const g = new THREE.Group();
+  const halfW = spanWidth * 0.5;
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c8694, metalness: 0.72, roughness: 0.34 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262e3a, metalness: 0.58, roughness: 0.45 }));
+
+  // Twin truss columns outside road clearance (|x| >= 14.5)
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 22.0, 8), steelMat);
+    leg.position.set(sx * halfW, -1.0, 0);
+    g.add(leg);
+  }
+  // Overhead horizontal steel truss beam at y = 8.4..9.4
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 1.0, 0.45, 0.55), steelMat);
+  topBar.position.set(0, 9.6, 0);
+  const botBar = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 1.0, 0.45, 0.55), steelMat);
+  botBar.position.set(0, 7.6, 0);
+  g.add(topBar, botBar);
+
+  // Main illuminated HK sign board facing approaching driver (+Z & -Z)
+  const signTex = makeHkHighwaySignTex(THREE, titleZh, titleEn, routeNum, isGreen, extraSub);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(15.6, 3.9, 0.35), [
+    darkMat, darkMat, darkMat, darkMat, signMat, signMat,
+  ]);
+  board.position.set(0, 9.4, 0.38);
+  g.add(board);
+
+  // Overhead sign floodlights
+  const lampMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff6dd }));
+  for (const lx of [-5.2, 0, 5.2]) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.35), lampMat);
+    lamp.position.set(lx, 11.65, 0.85);
+    g.add(lamp);
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 2. Mong Kok / Causeway Bay Iconic Overhanging Neon Sign Archway
+ * Features protruding Cantonese neon signs on steel brackets + iconic red/gold "當" Pawnshop Bat-Coin sign!
+ */
+export function createHkNeonStreetArch(THREE, textures, variant = 0) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const trussMat = markShared(new THREE.MeshStandardMaterial({ color: 0x222834, metalness: 0.65, roughness: 0.45 }));
+  const sideMat = markShared(new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.7 }));
+
+  // Vertical wall-edge steel support frames strictly off-road (|x| = 15.8)
+  for (const sx of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 28.0, 0.65), trussMat);
+    p.position.set(sx * 15.8, 2.0, 0);
+    g.add(p);
+  }
+
+  const presets = [
+    {
+      main: ['旺角 · 彌敦道', '大押 · 海鮮酒家'],
+      mainBg: '#160a1e', mainBorder: '#ff3660', mainFg: '#fff2b2',
+      left: ['龍門大酒樓', 'SEAFOOD'], lBg: '#0b2248', lBorder: '#3ef2ff', lFg: '#ffffff',
+      right: ['金龍麻雀館', 'MAHJONG'], rBg: '#1c1208', rBorder: '#ffbe2e', rFg: '#ffe98a',
+      pawnSide: -1,
+    },
+    {
+      main: ['亞皆老街 · 旺角', '珠寶金行 · 藥房'],
+      mainBg: '#0a1e2e', mainBorder: '#32ffc2', mainFg: '#ffffff',
+      left: ['新光戲院', 'THEATRE'], lBg: '#2b0a14', lBorder: '#ff4872', lFg: '#ffe4c4',
+      right: ['周大福珠寶', 'JEWELLERY'], rBg: '#2e080c', rBorder: '#ffcf38', rFg: '#fff8d4',
+      pawnSide: 1,
+    },
+    {
+      main: ['銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY'],
+      mainBg: '#180828', mainBorder: '#ff52d8', mainFg: '#ffffff',
+      left: ['鐘錶名店', 'WATCHES'], lBg: '#082038', lBorder: '#4cf4ff', lFg: '#ffffff',
+      right: ['翠華餐廳', 'TSUI WAH'], rBg: '#062c1c', rBorder: '#44ff9c', rFg: '#fff8cc',
+      pawnSide: -1,
+    },
+  ];
+  const cfg = presets[variant % presets.length];
+
+  // High overarching Cantonese neon signboard spanning across road (y = 10.6..14.0 — huge clearance!)
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(31.6, 0.36, 0.36), trussMat);
+  truss.position.set(0, 12.2, 0);
+  g.add(truss);
+
+  const mainTex = makeHkNeonSignTex(THREE, cfg.main, cfg.mainBg, cfg.mainBorder, cfg.mainFg, null, 768, 224);
+  const mainMat = new THREE.MeshBasicMaterial({ map: mainTex });
+  const mainBoard = new THREE.Mesh(new THREE.BoxGeometry(14.8, 3.6, 0.45), [
+    sideMat, sideMat, sideMat, sideMat, mainMat, mainMat,
+  ]);
+  mainBoard.position.set(0, 12.2, 0);
+  g.add(mainBoard);
+
+  // Protruding cantilevered side neon signs (lower tier, y = 7.6..10.4, clearly outside center lanes)
+  const leftTex = makeHkNeonSignTex(THREE, cfg.left, cfg.lBg, cfg.lBorder, cfg.lFg);
+  const leftMat = new THREE.MeshBasicMaterial({ map: leftTex });
+  const leftBoard = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.5, 0.36), [
+    sideMat, sideMat, sideMat, sideMat, leftMat, leftMat,
+  ]);
+  leftBoard.position.set(-11.4, 8.6, 2.2);
+  g.add(leftBoard);
+
+  const rightTex = makeHkNeonSignTex(THREE, cfg.right, cfg.rBg, cfg.rBorder, cfg.rFg);
+  const rightMat = new THREE.MeshBasicMaterial({ map: rightTex });
+  const rightBoard = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.5, 0.36), [
+    sideMat, sideMat, sideMat, sideMat, rightMat, rightMat,
+  ]);
+  rightBoard.position.set(11.4, 9.2, -2.0);
+  g.add(rightBoard);
+
+  // Iconic Hong Kong Red & Gold Bat-Coin "當" Pawnshop Neon Sign hanging prominently!
+  const pawnMat = new THREE.MeshBasicMaterial({ map: hkTex.pawnSign });
+  const pawnMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.4, 0.36), [
+    sideMat, sideMat, sideMat, sideMat, pawnMat, pawnMat,
+  ]);
+  pawnMesh.position.set(cfg.pawnSide * 10.6, 11.6, 3.8);
+  g.add(pawnMesh);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: cfg.mainBorder, transparent: true, opacity: 0.40,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(0, 12.2, 0.6);
+    glow.scale.set(24, 10, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * 3. Langham Place (朗豪坊 — Mong Kok Iconic 59-Story Reflective Blue Tower + Glowing Dome Crown & Mall Atrium).
+ */
+export function createLanghamPlace(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+  const blueGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x86c4ff,
+    map: sTex.glassTower,
+    emissive: 0x5ba8ff,
+    emissiveMap: sTex.glassTowerEmissive,
+    emissiveIntensity: 0.95,
+    roughness: 0.16,
+    metalness: 0.78,
+  }));
+  const greyBandMat = markShared(new THREE.MeshStandardMaterial({ color: 0x606b7c, roughness: 0.34, metalness: 0.62 }));
+  const domeMat = markShared(new THREE.MeshBasicMaterial({ color: 0x76e8ff }));
+  const podiumMat = markShared(new THREE.MeshStandardMaterial({ color: 0x222938, roughness: 0.45, metalness: 0.42 }));
+
+  // Vibrant glowing Langham Place Shopping Mall Podium (-14..+20)
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(24.0, 34.0, 28.0), podiumMat);
+  podium.position.set(0, 3.0, 0);
+  g.add(podium);
+
+  // Illuminated colorful mall atrium façade & bold "朗豪坊 LANGHAM PLACE" LED sign facing road (-X)
+  const signTex = makeHkNeonSignTex(THREE, ['LANGHAM PLACE', '朗豪坊 · 旺角'], '#0c1d3e', '#5cf0ff', '#ffffff', '#ff6ed6', 640, 256);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const facadeSign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.5, 22.0), [
+    signMat, signMat, podiumMat, podiumMat, signMat, signMat,
+  ]);
+  facadeSign.position.set(-12.2, 13.5, 0);
+  g.add(facadeSign);
+
+  // Warm golden retail glass base
+  const retailGlow = new THREE.Mesh(new THREE.BoxGeometry(24.4, 6.2, 26.5), markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c })));
+  retailGlow.position.set(0, 3.1, 0);
+  g.add(retailGlow);
+
+  // Soaring 59-story reflective light-blue office tower with 2 signature grey horizontal bands (+20..+88)
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(19.0, 74.0, 19.0), blueGlassMat);
+  tower.position.set(2.0, 52.0, 0);
+  g.add(tower);
+  for (const by of [44.0, 68.0]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(19.4, 2.8, 19.4), greyBandMat);
+    band.position.set(2.0, by, 0);
+    g.add(band);
+  }
+
+  // Signature Illuminated Langham Place Rooftop Dome!
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(8.8, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), domeMat);
+  dome.position.set(2.0, 88.5, 0);
+  g.add(dome);
+  const domeRing = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 1.4, 16), markShared(new THREE.MeshBasicMaterial({ color: 0xff70d8 })));
+  domeRing.position.set(2.0, 88.6, 0);
+  g.add(domeRing);
+
+  if (textures?.glow) {
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x62e2ff, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo.position.set(2.0, 94.0, 0);
+    halo.scale.set(34, 24, 1);
+    g.add(halo);
+  }
+  return g;
+}
+
+/**
+ * 4. Tsim Sha Tsui Clock Tower (尖沙咀鐘樓 — Iconic 44m Red-Brick & White Granite Edwardian Landmark).
+ */
+export function createTstClockTower(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const redBrickMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa83b2c, roughness: 0.78 }));
+  const graniteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xeae2d2, roughness: 0.56 }));
+  const domeCopperMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c7c72, metalness: 0.45, roughness: 0.42 }));
+  const warmGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff0c4 }));
+
+  // Granite waterfront pedestal (-14..+6)
+  const base = new THREE.Mesh(new THREE.BoxGeometry(10.8, 20.0, 10.8), graniteMat);
+  base.position.set(0, -4.0, 0);
+  g.add(base);
+
+  // Iconic red-brick square shaft (+6..+32) with crisp white granite corner pilasters & cornices
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(8.2, 26.0, 8.2), redBrickMat);
+  shaft.position.set(0, 19.0, 0);
+  g.add(shaft);
+  for (const cx of [-4.05, 4.05]) {
+    for (const cz of [-4.05, 4.05]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.85, 26.4, 0.85), graniteMat);
+      pil.position.set(cx, 19.0, cz);
+      g.add(pil);
+    }
+  }
+  for (const cy of [6.4, 21.5, 32.0]) {
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.1, 9.6), graniteMat);
+    cornice.position.set(0, cy, 0);
+    g.add(cornice);
+  }
+
+  // 4 Illuminated Round White Clock Faces (north, south, east, west at y = 27.2!)
+  const faceMat = new THREE.MeshBasicMaterial({ map: hkTex.clockFace });
+  const faceGeo = new THREE.CircleGeometry(2.35, 20);
+  const dirs = [
+    [0, 27.2, 4.18, 0],
+    [0, 27.2, -4.18, Math.PI],
+    [4.18, 27.2, 0, Math.PI / 2],
+    [-4.18, 27.2, 0, -Math.PI / 2],
+  ];
+  for (const [fx, fy, fz, ry] of dirs) {
+    const cf = new THREE.Mesh(faceGeo, faceMat);
+    cf.position.set(fx, fy, fz);
+    cf.rotation.y = ry;
+    g.add(cf);
+  }
+
+  // Upper white-columned octagonal belfry + red-brick cupola + 7m lightning spire (+32..+49)
+  const belfry = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 6.4, 8), graniteMat);
+  belfry.position.set(0, 35.4, 0);
+  const belfryCore = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 5.2, 8), warmGlowMat);
+  belfryCore.position.set(0, 35.4, 0);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(3.5, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), domeCopperMat);
+  dome.position.set(0, 38.6, 0);
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.24, 7.5, 6), graniteMat);
+  spire.position.set(0, 45.2, 0);
+  g.add(belfry, belfryCore, dome, spire);
+
+  if (textures?.glow) {
+    const spot = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xffd282, transparent: true, opacity: 0.52,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    spot.position.set(0, 28.0, 0);
+    spot.scale.set(22, 22, 1);
+    g.add(spot);
+  }
+  return g;
+}
+
+/**
+ * 5. The Peninsula Hong Kong (半島酒店 — Grand Edwardian Cream-Stone Neoclassical Facade & Hotel Tower).
+ */
+export function createHkPeninsulaHotel(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.58 }));
+  const penFacadeMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: hkTex.peninsulaMap,
+    emissive: 0xffe4b2,
+    emissiveMap: hkTex.peninsulaEmissive,
+    emissiveIntensity: 0.85,
+    roughness: 0.50,
+    metalness: 0.08,
+  }));
+  const penTowerMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xf4eee2,
+    map: hkTex.hkHighRiseMap,
+    emissive: 0xffe2a8,
+    emissiveMap: hkTex.hkHighRiseEmissive,
+    emissiveIntensity: 0.62,
+    roughness: 0.42,
+    metalness: 0.25,
+  }));
+  const greenAwningMat = markShared(new THREE.MeshStandardMaterial({ color: 0x13422d, roughness: 0.46, metalness: 0.15 }));
+  const goldTrimMat = markShared(new THREE.MeshBasicMaterial({ color: 0xf5d47a }));
+
+  // Classic U-shaped 7-story neoclassical heritage wing (-14..+24) with Edwardian arched stone facade
+  const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(20.0, 38.0, 44.0), penFacadeMat);
+  mainBlock.position.set(0, 5.0, 0);
+  g.add(mainBlock);
+
+  // Protruding classical wings + sculpted stone cornices + signature Peninsula green porte-cochère facing road (+X)
+  for (const wz of [-16.5, 16.5]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(9.5, 36.0, 11.5), penFacadeMat);
+    wing.position.set(11.6, 4.0, wz);
+    const wingCap = new THREE.Mesh(new THREE.BoxGeometry(10.4, 1.4, 12.4), stoneMat);
+    wingCap.position.set(11.6, 22.6, wz);
+    g.add(wing, wingCap);
+  }
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(22.2, 2.0, 46.2), stoneMat);
+  cornice.position.set(0, 24.6, 0);
+  const goldRoofLine = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.45, 46.4), goldTrimMat);
+  goldRoofLine.position.set(0, 25.8, 0);
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.4, 17.5), greenAwningMat);
+  awning.position.set(12.6, 4.8, 0);
+  const fountain = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.9, 16), stoneMat);
+  fountain.position.set(14.5, 0.45, 0);
+  g.add(cornice, goldRoofLine, awning, fountain);
+
+  // Modern 30-story Peninsula Extension Tower rising majestically behind the heritage wing
+  const extTower = new THREE.Mesh(new THREE.BoxGeometry(17.0, 78.0, 24.0), penTowerMat);
+  extTower.position.set(-12.5, 25.0, 0);
+  const towerCrown = new THREE.Mesh(new THREE.BoxGeometry(18.0, 2.0, 25.0), stoneMat);
+  towerCrown.position.set(-12.5, 64.5, 0);
+  g.add(extTower, towerCrown);
+
+  // Signature Peninsula emerald-and-gold signage visible BOTH roadside (+X) and head-on (+Z approach)
+  const signTex = makeHkNeonSignTex(THREE, ['THE PENINSULA', '香港半島酒店'], '#123826', '#f5d27a', '#fff8e2', null, 512, 144);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const signSide = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 15.0), signMat);
+  signSide.position.set(16.0, 8.0, 0);
+  const signFront = new THREE.Mesh(new THREE.BoxGeometry(11.4, 3.0, 0.5), signMat);
+  signFront.position.set(11.6, 12.0, 22.5);
+  g.add(signSide, signFront);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xffd27e, transparent: true, opacity: 0.48,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(12.0, 14.0, 6.0);
+    glow.scale.set(34, 20, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * 6. Hong Kong Cultural Centre & Space Museum Geodesic Dome (香港文化中心 + 太空館蛋形穹頂).
+ */
+export function createHkCulturalCentreAndSpaceMuseum(THREE, textures) {
+  const g = new THREE.Group();
+  const pinkTileMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8b2a2, roughness: 0.64 }));
+  const creamDomeMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xf4f0e8, emissive: 0xffe4b8, emissiveIntensity: 0.24, roughness: 0.44, flatShading: true,
+  }));
+  const plinthMat = markShared(new THREE.MeshStandardMaterial({ color: 0x626a78, roughness: 0.8 }));
+
+  // Harbourfront granite podium (-14..+1)
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(28.0, 15.0, 62.0), plinthMat);
+  podium.position.set(0, -6.5, 0);
+  g.add(podium);
+
+  // Iconic Hong Kong Cultural Centre sweeping concave-sloped triangular roof prism!
+  const ccShape = new THREE.Shape();
+  ccShape.moveTo(-12.0, 0);
+  ccShape.lineTo(12.0, 0);
+  ccShape.lineTo(12.0, 6.5);
+  ccShape.quadraticCurveTo(2.0, 9.5, -10.0, 22.0);
+  ccShape.lineTo(-12.0, 22.0);
+  ccShape.closePath();
+  const ccGeo = new THREE.ExtrudeGeometry(ccShape, { depth: 34.0, bevelEnabled: false });
+  ccGeo.translate(0, 0, -17.0);
+  const ccMesh = new THREE.Mesh(ccGeo, pinkTileMat);
+  ccMesh.position.set(0, 1.0, -10.0);
+  g.add(ccMesh);
+
+  // Iconic Hong Kong Space Museum White Geodesic Egg/Half-Sphere Dome!
+  const spaceBase = new THREE.Mesh(new THREE.BoxGeometry(20.0, 6.0, 20.0), pinkTileMat);
+  spaceBase.position.set(0, 4.0, 19.0);
+  const dome = new THREE.Mesh(new THREE.IcosahedronGeometry(10.4, 2), creamDomeMat);
+  dome.scale.set(1.0, 0.78, 1.05);
+  dome.position.set(0, 8.2, 19.0);
+  g.add(spaceBase, dome);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xffe2b2, transparent: true, opacity: 0.40,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(0, 12.0, 19.0);
+    glow.scale.set(30, 20, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * 7. Panoramic Victoria Harbour Hong Kong Island Skyline (Bank of China X-Truss, Two IFC, Central Plaza, HKCEC).
+ * Placed far across Victoria Harbour water so the player gets a postcard-perfect panoramic night skyline!
+ */
+export function createVictoriaHarbourSkyline(THREE, textures) {
+  const g = new THREE.Group();
+  const darkGlass = markShared(new THREE.MeshStandardMaterial({ color: 0x162844, metalness: 0.75, roughness: 0.22 }));
+  const silverGlass = markShared(new THREE.MeshStandardMaterial({ color: 0x5c82ad, metalness: 0.72, roughness: 0.25 }));
+  const neonWhite = markShared(new THREE.MeshBasicMaterial({ color: 0xf0faff }));
+  const neonCyan = markShared(new THREE.MeshBasicMaterial({ color: 0x56f0ff }));
+  const neonGold = markShared(new THREE.MeshBasicMaterial({ color: 0xffd25a }));
+  const neonMagenta = markShared(new THREE.MeshBasicMaterial({ color: 0xff5ac8 }));
+
+  // A. Bank of China Tower (中銀大廈 — stepped triangular crystal prisms + glowing white X-brace light lines + twin spires!)
+  const boc = new THREE.Group();
+  boc.position.set(0, 0, -55);
+  const bocH = [135, 108, 82, 58];
+  const bocOff = [[-7, -7], [7, -7], [-7, 7], [7, 7]];
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(14.0, bocH[i], 14.0), darkGlass);
+    m.position.set(bocOff[i][0], bocH[i] * 0.5 - 6, bocOff[i][1]);
+    boc.add(m);
+  }
+  // Signature glowing white diagonal X-truss bands across Bank of China's harbor-facing side!
+  for (let lv = 0; lv < 4; lv++) {
+    const y = 20 + lv * 26;
+    for (const ang of [0.78, -0.78]) {
+      const diag = new THREE.Mesh(new THREE.BoxGeometry(1.0, 28.0, 1.4), neonWhite);
+      diag.position.set(-14.3, y, 0);
+      diag.rotation.x = ang;
+      boc.add(diag);
+    }
+  }
+  for (const sz of [-6, 6]) {
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.65, 36.0, 6), neonWhite);
+    spire.position.set(-7, 146, sz);
+    boc.add(spire);
+  }
+  g.add(boc);
+
+  // B. Two IFC (國際金融中心二期 — soaring 165u tapered silver-blue skyscraper with glowing vertical ribs & crown fins!)
+  const ifc = new THREE.Group();
+  ifc.position.set(8, 0, 55);
+  const ifcCore = new THREE.Mesh(new THREE.BoxGeometry(24.0, 158.0, 24.0), silverGlass);
+  ifcCore.position.set(0, 73.0, 0);
+  const ifcTop = new THREE.Mesh(new THREE.BoxGeometry(20.0, 16.0, 20.0), silverGlass);
+  ifcTop.position.set(0, 158.0, 0);
+  ifc.add(ifcCore, ifcTop);
+  for (const rz of [-10, -4, 4, 10]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.8, 162.0, 0.9), neonCyan);
+    rib.position.set(-12.2, 78.0, rz);
+    ifc.add(rib);
+  }
+  for (const cz of [-8, 0, 8]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(2.5, 11.0, 1.4), neonWhite);
+    fin.position.set(0, 170.0, cz);
+    ifc.add(fin);
+  }
+  g.add(ifc);
+
+  // C. Central Plaza (中環廣場 — triangular chamfered tower with golden crown & lit needle spire)
+  const cp = new THREE.Group();
+  cp.position.set(16, 0, -135);
+  const cpShaft = new THREE.Mesh(new THREE.CylinderGeometry(13.0, 14.5, 134.0, 3), silverGlass);
+  cpShaft.position.set(0, 61.0, 0);
+  const cpCrown = new THREE.Mesh(new THREE.ConeGeometry(12.5, 24.0, 3), neonGold);
+  cpCrown.position.set(0, 139.0, 0);
+  const cpSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.5, 28.0, 6), neonMagenta);
+  cpSpire.position.set(0, 162.0, 0);
+  cp.add(cpShaft, cpCrown, cpSpire);
+  g.add(cp);
+
+  // D. HKCEC (香港會議展覽中心 — sweeping white bird-wing harbourfront roof!)
+  const hkcec = new THREE.Group();
+  hkcec.position.set(-22, 0, -120);
+  const cecBase = new THREE.Mesh(new THREE.BoxGeometry(28.0, 20.0, 56.0), darkGlass);
+  cecBase.position.set(0, 6.0, 0);
+  hkcec.add(cecBase);
+  for (let w = 0; w < 3; w++) {
+    const wing = new THREE.Mesh(new THREE.CylinderGeometry(16.0, 16.0, 16.0, 10, 1, false, 0, Math.PI), neonWhite);
+    wing.rotation.z = Math.PI / 2;
+    wing.scale.set(1.0, 1.0, 0.55);
+    wing.position.set(0, 16.0 + w * 2.2, -16 + w * 16);
+    hkcec.add(wing);
+  }
+  g.add(hkcec);
+
+  // Flanking filler skyline towers so the panorama feels wide and continuous
+  const fillerSpecs = [
+    [18, 86, -180, neonCyan], [22, 96, -92, neonGold], [14, 108, -8, neonMagenta],
+    [18, 92, 18, neonCyan], [20, 102, 108, neonGold], [24, 80, 152, neonWhite],
+  ];
+  for (const [fx, fh, fz, lMat] of fillerSpecs) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(16.0, fh, 16.0), darkGlass);
+    b.position.set(fx, fh * 0.5 - 6, fz);
+    const topStrip = new THREE.Mesh(new THREE.BoxGeometry(16.6, 2.2, 16.6), lMat);
+    topStrip.position.set(fx, fh - 5.5, fz);
+    g.add(b, topStrip);
+  }
+
+  void textures;
+  return g;
+}
+
+/**
+ * 8. Hong Kong Coliseum (紅磡體育館 — Iconic Giant Inverted Pyramid Indoor Arena at Hung Hom!).
+ */
+export function createHkColiseum(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xbeb5aa, roughness: 0.68 }));
+  const arenaMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: hkTex.coliseumMap,
+    emissive: 0xffffff,
+    emissiveMap: hkTex.coliseumEmissive,
+    emissiveIntensity: 0.78,
+    roughness: 0.52,
+    metalness: 0.14,
+  }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x1e3454, emissive: 0x2a6a9c, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.72,
+  }));
+  const accentLed = markShared(new THREE.MeshBasicMaterial({ color: 0x4ef0ff }));
+  const roofLed = markShared(new THREE.MeshBasicMaterial({ color: 0xff6ad8 }));
+
+  // Elevated concourse plinth (-14..+4)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(44.0, 18.0, 44.0), concMat);
+  plinth.position.set(0, -5.0, 0);
+  g.add(plinth);
+
+  // Iconic Inverted Pyramid Arena Shell (ribbed concrete cladding flaring wide to massive flat square roof!)
+  const invPyr = new THREE.Mesh(new THREE.CylinderGeometry(28.0, 14.5, 22.0, 4), arenaMat);
+  invPyr.rotation.y = Math.PI / 4;
+  invPyr.position.set(0, 15.0, 0);
+  g.add(invPyr);
+
+  // Recessed glass arena concourse band & glowing Symphony-of-Lights perimeter strips
+  const glassBand = new THREE.Mesh(new THREE.BoxGeometry(22.5, 4.8, 22.5), glassMat);
+  glassBand.position.set(0, 6.2, 0);
+  const roofRim = new THREE.Mesh(new THREE.BoxGeometry(40.2, 1.4, 40.2), accentLed);
+  roofRim.position.set(0, 26.2, 0);
+  const midRim = new THREE.Mesh(new THREE.BoxGeometry(31.2, 0.9, 31.2), roofLed);
+  midRim.position.set(0, 16.5, 0);
+  g.add(glassBand, roofRim, midRim);
+
+  // Bold illuminated Coliseum signage facing BOTH the road (+X) and approaching traffic (+Z)!
+  const signTex = makeHkNeonSignTex(THREE, ['HONG KONG COLISEUM', '紅磡香港體育館'], '#181028', '#ff6ad8', '#ffffff', '#4ef0ff', 512, 160);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const signSide = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.4, 18.0), signMat);
+  signSide.position.set(17.8, 19.6, 0);
+  const signFront = new THREE.Mesh(new THREE.BoxGeometry(19.0, 4.6, 0.6), signMat);
+  signFront.position.set(0, 21.0, 18.6);
+  g.add(signSide, signFront);
+
+  if (textures?.glow) {
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x58e2ff, transparent: true, opacity: 0.48,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo.position.set(0, 26.0, 4.0);
+    halo.scale.set(48, 24, 1);
+    g.add(halo);
+  }
+  return g;
+}
+
+/**
+ * 9. Hung Hom Cross-Harbour Tunnel Toll Plaza & HKeToll Gantry (紅磡海底隧道收費廣場).
+ */
+export function createChtTollPlaza(THREE, textures, spanWidth = 30) {
+  const g = new THREE.Group();
+  const halfW = spanWidth * 0.5;
+  const canopyMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8e0ea, roughness: 0.42, metalness: 0.32 }));
+  const greenTrimMat = markShared(new THREE.MeshStandardMaterial({ color: 0x006a42, roughness: 0.45 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525d6c, metalness: 0.68, roughness: 0.36 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a202c, roughness: 0.7 }));
+
+  // Outer piers strictly clear of all 4 lanes (|x| = 15.2)
+  for (const sx of [-1, 1]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 22.0, 4.2), steelMat);
+    pier.position.set(sx * halfW, -1.0, 0);
+    g.add(pier);
+  }
+
+  // Sleek HKeToll overhead toll canopy spanning full expressway width (y = 7.4..9.2)
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 3.0, 1.5, 5.2), canopyMat);
+  canopy.position.set(0, 8.2, 0);
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 3.2, 0.55, 5.4), greenTrimMat);
+  fascia.position.set(0, 9.1, 0);
+  g.add(canopy, fascia);
+
+  // Iconic HK Green Overhead Sign ("紅磡海底隧道 CROSS-HARBOUR TUNNEL · 港島 HONG KONG")
+  const signTex = makeHkHighwaySignTex(THREE, '紅磡海底隧道 (C)', 'CROSS-HARBOUR TUNNEL · HONG KONG ISLAND', '1', true, 'HKeToll 易通行 · 不停⾞繳費');
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(18.5, 4.4, 0.38), [
+    darkMat, darkMat, darkMat, darkMat, signMat, signMat,
+  ]);
+  signBoard.position.set(0, 11.4, 2.4);
+  g.add(signBoard);
+
+  // Glowing green lane arrows (↑) above all 4 highway lanes!
+  const greenMat = markShared(new THREE.MeshBasicMaterial({ color: 0x26ff82 }));
+  const arrowTex = makeHkNeonSignTex(THREE, ['↓'], '#081a10', '#26ff82', '#26ff82', null, 128, 128);
+  const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex });
+  for (const lx of [-6.4, -2.15, 2.15, 6.4]) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.32), [
+      darkMat, darkMat, darkMat, darkMat, arrowMat, arrowMat,
+    ]);
+    box.position.set(lx, 7.2, 2.65);
+    g.add(box);
+    const scanner = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.2, 0.4), greenMat);
+    scanner.position.set(lx, 7.35, -1.6);
+    g.add(scanner);
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 10. Cross-Harbour Tunnel Emergency Exit Bay & Ceiling Jet Fans (海底隧道緊急出口).
+ */
+export function createChtExitBay(THREE) {
+  const g = new THREE.Group();
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1d232d, metalness: 0.65, roughness: 0.42 }));
+  const exitTex = makeHkNeonSignTex(THREE, ['緊急出口', 'EMERGENCY EXIT'], '#064a28', '#42ff96', '#ffffff', null, 384, 144);
+  const exitMat = new THREE.MeshBasicMaterial({ map: exitTex });
+
+  // Twin ceiling jet ventilation fans
+  for (const fx of [-4.2, 4.2]) {
+    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 3.2, 10), darkMat);
+    fan.rotation.x = Math.PI / 2;
+    fan.position.set(fx, 9.4, 0);
+    g.add(fan);
+  }
+  // Glowing green HK tunnel EXIT sign mounted cleanly on right ceramic wall (x = 13.5)
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.45, 3.6), [
+    exitMat, exitMat, darkMat, darkMat, darkMat, darkMat,
+  ]);
+  sign.position.set(13.55, 4.2, 0);
+  g.add(sign);
+  return g;
+}
+
+/**
+ * 11. SOGO Causeway Bay (崇光百貨 — Iconic Corner Department Store with Giant Curved LED Mega-Screen!).
+ */
+export function createSogoCausewayBay(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const wallMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262e3d, roughness: 0.45, metalness: 0.35 }));
+  const redFasciaMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe61e2a }));
+  const ledMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: hkTex.sogoLedMap,
+    emissive: 0xffffff,
+    emissiveMap: hkTex.sogoLedEmissive,
+    emissiveIntensity: 1.15,
+    roughness: 0.25,
+  }));
+  const warmShopMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe8a8 }));
+
+  // Monumental SOGO corner retail block (-14..+38)
+  const body = new THREE.Mesh(new THREE.BoxGeometry(24.0, 52.0, 32.0), wallMat);
+  body.position.set(0, 12.0, 0);
+  g.add(body);
+
+  // Giant Blazing SOGO Corner LED Video Wall facing approaching road (-X & +Z)!
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 22.0, 24.0), ledMat);
+  screen.position.set(-12.3, 21.0, 0);
+  g.add(screen);
+  const frontScreen = new THREE.Mesh(new THREE.BoxGeometry(18.0, 22.0, 0.8), ledMat);
+  frontScreen.position.set(-2.5, 21.0, 16.3);
+  g.add(frontScreen);
+
+  // Bold Crimson SOGO Crown & Glowing Ground-Floor Luxury Storefront Arcade
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(24.6, 3.2, 32.6), redFasciaMat);
+  crown.position.set(0, 36.2, 0);
+  const arcade = new THREE.Mesh(new THREE.BoxGeometry(24.5, 6.4, 30.8), warmShopMat);
+  arcade.position.set(0, 3.2, 0);
+  g.add(crown, arcade);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x5cc4ff, transparent: true, opacity: 0.52,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(-13.5, 22.0, 8.0);
+    glow.scale.set(34, 24, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * 12. Yee Wo Street Circular Pedestrian Footbridge (銅鑼灣怡和街圓形天橋 — Hong Kong's Iconic Light-Pink Circular Bridge!).
+ * Full 360° circular pastel-pink concrete overhead walkway ring spanning completely over Causeway Bay!
+ */
+export function createYeeWoCircularBridge(THREE, textures) {
+  const g = new THREE.Group();
+  // Conspicuous retro pastel light-pink/coral concrete hues (iconic Yee Wo St landmark!)
+  const pinkConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0xeeb0b8, roughness: 0.62 }));
+  const roofMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8d0cc, roughness: 0.55 }));
+  const warmLightMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe4a2 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b4452, metalness: 0.55, roughness: 0.45 }));
+
+  const ringR = 20.5;
+  const deckY = 7.4;
+
+  // Circular pedestrian walkway deck ring (high clearance y = 7.4..10.6 — cars fly right underneath!)
+  const deckGeo = new THREE.CylinderGeometry(ringR + 2.2, ringR + 2.2, 1.0, 36, 1, true);
+  const deckInner = new THREE.CylinderGeometry(ringR - 2.2, ringR - 2.2, 1.0, 36, 1, true);
+  const deckFloor = new THREE.TorusGeometry(ringR, 2.2, 8, 36);
+  deckFloor.rotateX(Math.PI / 2);
+  deckFloor.scale(1, 0.24, 1);
+  const floorMesh = new THREE.Mesh(deckFloor, pinkConcMat);
+  floorMesh.position.y = deckY;
+  g.add(floorMesh);
+
+  // Iconic curved light-pink exterior parapet & overhanging circular canopy roof
+  const parapetOuter = new THREE.Mesh(deckGeo, pinkConcMat);
+  parapetOuter.scale.set(1, 1.6, 1);
+  parapetOuter.position.y = deckY + 1.0;
+  const parapetInner = new THREE.Mesh(deckInner, pinkConcMat);
+  parapetInner.scale.set(1, 1.6, 1);
+  parapetInner.position.y = deckY + 1.0;
+  g.add(parapetOuter, parapetInner);
+
+  const roofRing = new THREE.TorusGeometry(ringR, 2.5, 8, 36);
+  roofRing.rotateX(Math.PI / 2);
+  roofRing.scale(1, 0.18, 1);
+  const roofMesh = new THREE.Mesh(roofRing, roofMat);
+  roofMesh.position.y = deckY + 3.4;
+  g.add(roofMesh);
+
+  // Warm illuminated interior ring strip glowing underneath the circular canopy
+  const glowRing = new THREE.TorusGeometry(ringR, 0.26, 6, 36);
+  glowRing.rotateX(Math.PI / 2);
+  const glowMesh = new THREE.Mesh(glowRing, warmLightMat);
+  glowMesh.position.y = deckY + 2.9;
+  g.add(glowMesh);
+
+  // Support piers & canopy mullions positioned strictly outside the 4-lane roadway (|x| >= 16.0)
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const px = Math.cos(a) * ringR;
+    const pz = Math.sin(a) * ringR;
+    const mul = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.6, 6), steelMat);
+    mul.position.set(px, deckY + 2.0, pz);
+    g.add(mul);
+    if (Math.abs(px) >= 15.8) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 18.0, 8), pinkConcMat);
+      col.position.set(px, deckY - 9.0, pz);
+      g.add(col);
+    }
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 13. Hong Kong Tramways "Ding Ding" Double-Decker Vintage Tram (香港電車 — 叮叮).
+ */
+export function createHkDingDingTram(THREE, textures, bodyHex = 0x0f5c3e) {
+  const g = new THREE.Group();
+  const bodyMat = markShared(new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.36, metalness: 0.22 }));
+  const creamMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.45 }));
+  const winGlow = markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a1e26, roughness: 0.75 }));
+  const headMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff8d8 }));
+
+  // Slender tall classic HK double-decker tram proportions (2.1w x 4.5h x 9.6l)
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 9.6), bodyMat);
+  lower.position.set(0, 1.35, 0);
+  const upper = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.85, 9.4), bodyMat);
+  upper.position.set(0, 3.25, 0);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.42, 9.65), creamMat);
+  band.position.set(0, 2.30, 0);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.28, 9.2), creamMat);
+  roof.position.set(0, 4.30, 0);
+  const bogie = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 6.2), darkMat);
+  bogie.position.set(0, 0.32, 0);
+  g.add(lower, upper, band, roof, bogie);
+
+  // Warm illuminated double-deck window rows
+  for (const wy of [1.65, 3.45]) {
+    const winSide = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.85, 8.2), winGlow);
+    winSide.position.set(0, wy, 0);
+    g.add(winSide);
+  }
+  // Glowing front destination board ("銅鑼灣 · 北角") + classic round tram headlamp
+  const destTex = makeHkNeonSignTex(THREE, ['北角 · 銅鑼灣'], '#121820', '#ffe15a', '#ffe15a', null, 256, 80);
+  const dest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.46, 0.14), new THREE.MeshBasicMaterial({ map: destTex }));
+  dest.position.set(0, 3.92, 4.74);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 10), headMat);
+  lamp.rotation.x = Math.PI / 2;
+  lamp.position.set(0, 1.25, 4.82);
+  // Roof pantograph / trolley pole
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 6), darkMat);
+  pole.position.set(0, 5.1, 0);
+  g.add(dest, lamp, pole);
+  void textures;
+  return g;
+}
+
+/**
+ * 14. Quarry Bay "Monster Building" (怪獸大廈 / 海山樓 Yick Cheong Building — U-Shaped Pastel Courtyard Megablock).
+ */
+export function createQuarryBayMonsterBuilding(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const wallMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: hkTex.monsterMap,
+    emissive: 0xffe4b8,
+    emissiveMap: hkTex.monsterEmissive,
+    emissiveIntensity: 0.85,
+    roughness: 0.72,
+  }));
+  const podiumMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.8 }));
+
+  // U-shaped ultra-dense 18-story residential courtyard facing the highway (-X)!
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(12.0, 58.0, 54.0), wallMat);
+  backWall.position.set(12.0, 15.0, 0);
+  const wingN = new THREE.Mesh(new THREE.BoxGeometry(22.0, 56.0, 12.0), wallMat);
+  wingN.position.set(0, 14.0, -21.0);
+  const wingS = new THREE.Mesh(new THREE.BoxGeometry(22.0, 56.0, 12.0), wallMat);
+  wingS.position.set(0, 14.0, 21.0);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(26.0, 16.0, 56.0), podiumMat);
+  base.position.set(2.0, -6.0, 0);
+  g.add(backWall, wingN, wingS, base);
+  void textures;
+  return g;
+}
+
+/**
+ * 15. One Island East (港島東中心 — Taikoo Place's Iconic 70-Story Silver-Blue Glass Tower with Staggered Vertical Fins).
+ */
+export function createOneIslandEast(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+  const glassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xc2dfff,
+    map: sTex.glassTower,
+    emissive: 0xaad6ff,
+    emissiveMap: sTex.glassTowerEmissive,
+    emissiveIntensity: 0.92,
+    roughness: 0.16,
+    metalness: 0.80,
+  }));
+  const finMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdfe8f2, metalness: 0.72, roughness: 0.28 }));
+  const crownLed = markShared(new THREE.MeshBasicMaterial({ color: 0xd8f4ff }));
+
+  // Soaring 70-story sleek tapered glass shaft (-14..+112)
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(24.0, 126.0, 24.0), glassMat);
+  shaft.position.set(0, 49.0, 0);
+  g.add(shaft);
+
+  // Signature staggered vertical architectural fins along the facade
+  for (const fz of [-9.0, -3.0, 3.0, 9.0]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.9, 118.0, 0.7), finMat);
+    fin.position.set(-12.3, 52.0, fz);
+    g.add(fin);
+  }
+  // Illuminated architectural crown rim + top beacons
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(24.6, 2.8, 24.6), crownLed);
+  crown.position.set(0, 112.5, 0);
+  g.add(crown);
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xbce6ff, transparent: true, opacity: 0.45,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(0, 114.0, 0);
+    glow.scale.set(36, 18, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * 16. Cityplaza (太古城中心) Glowing Atrium Mall & Quarry Bay Fireboat Alexander Grantham Monument (葛量洪號).
+ */
+export function createCityplazaMall(THREE, textures) {
+  const g = new THREE.Group();
+  const facadeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6e8ee, roughness: 0.42, metalness: 0.18 }));
+  const glassAtriumMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff0c4 }));
+  const redMat = markShared(new THREE.MeshBasicMaterial({ color: 0xd91f2a }));
+
+  // Wide glowing Cityplaza retail podium (-14..+24)
+  const main = new THREE.Mesh(new THREE.BoxGeometry(26.0, 38.0, 48.0), facadeMat);
+  main.position.set(0, 5.0, 0);
+  const atrium = new THREE.Mesh(new THREE.CylinderGeometry(11.0, 11.0, 22.0, 14, 1, false, 0, Math.PI), glassAtriumMat);
+  atrium.rotation.y = -Math.PI / 2;
+  atrium.position.set(-12.2, 11.5, 0);
+  const redRibbon = new THREE.Mesh(new THREE.BoxGeometry(26.6, 1.8, 48.6), redMat);
+  redRibbon.position.set(0, 23.8, 0);
+  g.add(main, atrium, redRibbon);
+
+  // Iconic "Cityplaza 太古城中心" illuminated rooftop & facade billboard
+  const signTex = makeHkNeonSignTex(THREE, ['Cityplaza · LIVE HAPPY', '太古城中心'], '#c81822', '#ffffff', '#ffffff', '#ffe47a', 640, 224);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.2, 22.0), new THREE.MeshBasicMaterial({ map: signTex }));
+  sign.position.set(-13.4, 27.6, 0);
+  g.add(sign);
+  void textures;
+  return g;
+}
+
+export function createFireboatGrantham(THREE) {
+  const g = new THREE.Group();
+  const redHull = markShared(new THREE.MeshStandardMaterial({ color: 0xc82226, roughness: 0.45 }));
+  const whiteDeck = markShared(new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.42 }));
+  const brassMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4a438, metalness: 0.72, roughness: 0.30 }));
+  const winGlow = markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+
+  // Iconic red-and-white historic Hong Kong fireboat resting on Quarry Bay Park waterfront plaza
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.2, 24.0), redHull);
+  hull.position.set(0, 1.8, 0);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(4.2, 6.5, 4), redHull);
+  bow.rotation.x = -Math.PI / 2;
+  bow.rotation.z = Math.PI / 4;
+  bow.position.set(0, 2.0, -14.5);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.2, 11.0), whiteDeck);
+  bridge.position.set(0, 5.2, -1.5);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.2, 8.8), winGlow);
+  win.position.set(0, 5.8, -1.8);
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 4.2, 10), redHull);
+  funnel.position.set(0, 8.6, 1.8);
+  const monitor = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 3.6, 8), brassMat);
+  monitor.position.set(0, 8.8, -4.5);
+  g.add(hull, bow, bridge, win, funnel, monitor);
   return g;
 }
 

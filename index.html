@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225a" />
+  <link rel="stylesheet" href="style.css?v=20261225b" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -81,6 +81,20 @@
             <circle id="map-daikoku" cx="128" cy="50" r="4.3" class="map-node"/>
             <circle id="map-tokyo_port" cx="166" cy="34" r="5" class="map-node"/>
             <circle id="map-player-wangan" cx="14" cy="34" r="2.8" fill="#ffe15a"/>
+          </svg>
+          <svg viewBox="0 0 180 68" width="164" height="58" id="route-svg-hk" class="hidden" aria-label="Hong Kong 6-stage course map">
+            <line id="edge-hk_mongkok-hk_tst" x1="14" y1="34" x2="44" y2="34" class="map-edge"/>
+            <line id="edge-hk_tst-hk_cht" x1="44" y1="34" x2="74" y2="34" class="map-edge"/>
+            <line id="edge-hk_cht-hk_cwb" x1="74" y1="34" x2="104" y2="34" class="map-edge"/>
+            <line id="edge-hk_cwb-hk_iec" x1="104" y1="34" x2="135" y2="34" class="map-edge"/>
+            <line id="edge-hk_iec-hk_taikoo" x1="135" y1="34" x2="166" y2="34" class="map-edge"/>
+            <circle id="map-hk_mongkok" cx="14" cy="34" r="4.8" class="map-node active"/>
+            <circle id="map-hk_tst" cx="44" cy="34" r="4.2" class="map-node"/>
+            <circle id="map-hk_cht" cx="74" cy="34" r="4.2" class="map-node"/>
+            <circle id="map-hk_cwb" cx="104" cy="34" r="4.2" class="map-node"/>
+            <circle id="map-hk_iec" cx="135" cy="34" r="4.2" class="map-node"/>
+            <circle id="map-hk_taikoo" cx="166" cy="34" r="4.8" class="map-node"/>
+            <circle id="map-player-hk" cx="14" cy="34" r="2.8" fill="#ffe15a"/>
           </svg>
           <div class="route-caption" id="map-caption">COCONUT BEACH</div>
         </div>
@@ -400,6 +414,7 @@
               <div id="course-buttons" class="course-buttons">
                 <button type="button" class="course-btn selected" data-course="coastal" aria-pressed="true">COASTAL GP</button>
                 <button type="button" class="course-btn" data-course="wangan" aria-pressed="false">TOKYO WANGAN</button>
+                <button type="button" class="course-btn" data-course="hongkong" aria-pressed="false">HONG KONG</button>
               </div>
             </div>
             <div class="mode-picker" role="group" aria-label="Game Mode">
@@ -625,6 +640,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261225a"></script>
+  <script type="module" src="src/game3d.js?v=20261225b"></script>
 </body>
 </html>

@@ -29,6 +29,12 @@ export const CHECKPOINT_TIME_BONUSES = {
   harbor_tunnel: 44,
   daikoku: 44,
   tokyo_port: 40,
+  hk_mongkok: 44,
+  hk_tst: 44,
+  hk_cht: 44,
+  hk_cwb: 44,
+  hk_iec: 42,
+  hk_taikoo: 40,
 };
 
 // Near-miss tightening (1x per car, 0.35s cooldown, ~17% tighter lateral window)
