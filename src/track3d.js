@@ -1270,16 +1270,16 @@ function mountShibuyaOverhaul(THREE, group, textures, sampleLocal, stageLen, tpl
   }
 
   // Right foreground of Scramble: QFRONT / Tsutaya / Starbucks dark glass curtain-wall tower + giant LED screen (~14.2%)
-  place(createShibuyaTsutayaHero(THREE, textures), stageLen * 0.142, 29, -0.4, 0);
+  place(createShibuyaTsutayaHero(THREE, textures), stageLen * 0.142, 32, -0.4, 0);
 
   // Left corner of Scramble: L'Occitane / Yakult curved corner building with twin white rooftop mega-billboards (~14.8%)
-  place(createShibuyaQFrontHero(THREE, textures), stageLen * 0.148, -30, -0.4, 0);
+  place(createShibuyaQFrontHero(THREE, textures), stageLen * 0.148, -33, -0.4, 0);
 
   // Right side just past Scramble: Hachiko Memorial Statue Plaza & JR Shibuya Station Awning (~17.2%)
-  place(createHachikoPlaza(THREE, textures), stageLen * 0.172, 27, -0.4, 0);
+  place(createHachikoPlaza(THREE, textures), stageLen * 0.172, 30, -0.4, 0);
 
-  // Iconic Cylindrical SHIBUYA 109 Tower rising straight ahead past the Scramble (~20.6%, facing oncoming player!)
-  place(createShibuya109Cylinder(THREE, textures), stageLen * 0.206, 25, -0.4, 0);
+  // Iconic Cylindrical SHIBUYA 109 Tower rising straight ahead past the Scramble (~20.6%, well clear of sidewalk guardrail!)
+  place(createShibuya109Cylinder(THREE, textures), stageLen * 0.206, 34, -0.4, 0);
 
   // Shibuya Center-Gai Neon Gateway Arch (~24.2%, left roadside)
   place(createShibuyaCenterGaiArch(THREE, textures), stageLen * 0.242, -26, -0.4, Math.PI);
@@ -2712,7 +2712,9 @@ export function buildStageGroup(THREE, stageData, textures) {
       }
       if (i % 10 === 0) {
         pushProp('shibuyaStreetTree', nd, -(hw + 7.2), { scale: 0.92 + rng() * 0.28 });
-        pushProp('shibuyaStreetTree', nd, hw + 7.2, { scale: 0.92 + rng() * 0.28 });
+        if (Math.abs(ls - STAGE_LEN * 0.206) > 22) {
+          pushProp('shibuyaStreetTree', nd, hw + 7.2, { scale: 0.92 + rng() * 0.28 });
+        }
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
