@@ -52,6 +52,9 @@ import {
   createHkHighwayGantry,
   createHkNeonStreetArch,
   createLanghamPlace,
+  createHkWaiFungPlaza,
+  createHkHsbcMongKok,
+  createHkSinoCentre,
   createTstClockTower,
   createHkPeninsulaHotel,
   createHkCulturalCentreAndSpaceMuseum,
@@ -66,7 +69,7 @@ import {
   createOneIslandEast,
   createCityplazaMall,
   createFireboatGrantham,
-} from './models.js';
+} from './models.js?v=20261225c';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -2609,6 +2612,11 @@ export function buildStageGroup(THREE, stageData, textures) {
     airportRunwayLightBar: [],
     hkStreetBlockA: [],
     hkStreetBlockB: [],
+    hkStreetBlockC: [],
+    hkStreetBlockD: [],
+    hkStreetBlockE: [],
+    hkStreetBlockF: [],
+    hkRedMinibus: [],
     hkHighRise: [],
     hkChtRing: [],
     hkNoiseBarrier: [],
@@ -3437,35 +3445,58 @@ export function buildStageGroup(THREE, stageData, textures) {
         }
       }
     } else if (biome.id === 'hk_mongkok') {
-      // STG 1: Mong Kok (Nathan Road / Argyle St) — dense Kowloon Tong Lau + warm streetlamps + neon canyons
+      // STG 1: Mong Kok (Nathan Road / Argyle St / Sai Yeung Choi St South) — hyper-varied 6-style Tong Lau + dense protruding neon + Red Minibuses!
+      const mkBlocks = ['hkStreetBlockA', 'hkStreetBlockB', 'hkStreetBlockC', 'hkStreetBlockD', 'hkStreetBlockE', 'hkStreetBlockF'];
       if (i % 9 === 0) {
         pushProp('streetLampLeftLit', nd, -(hw + 5.8));
         pushProp('streetLampRightLit', nd, hw + 5.8);
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
-      if (i % 5 === 2 && ls > 24 && ls < propEndS - 28) {
-        const nearLangham = Math.abs(ls - STAGE_LEN * 0.175) < 44;
+      if (i % 4 === 2 && ls > 20 && ls < propEndS - 28) {
+        const nearLangham = ls > STAGE_LEN * 0.155 - 64 && ls < STAGE_LEN * 0.155 + 42;
+        const nearHsbc = ls > STAGE_LEN * 0.245 - 68 && ls < STAGE_LEN * 0.245 + 44;
+        const nearWaiFung = ls > STAGE_LEN * 0.255 - 68 && ls < STAGE_LEN * 0.255 + 42;
+        const nearSino = ls > STAGE_LEN * 0.62 - 68 && ls < STAGE_LEN * 0.62 + 42;
         for (const side of [-1, 1]) {
-          if (side > 0 && nearLangham) continue;
-          const useB = (i + (side > 0 ? 1 : 0)) % 2 === 0;
-          pushProp(useB ? 'hkStreetBlockB' : 'hkStreetBlockA', nd, side * (hw + 16.5 + (i % 3) * 1.4), {
+          if (side > 0 && (nearLangham || nearWaiFung)) continue;
+          if (side < 0 && (nearHsbc || nearSino)) continue;
+          // Non-repeating shuffled index across 6 totally distinct Mong Kok block designs & sign clusters!
+          const slot = Math.floor(i / 4);
+          const pickIdx = (slot * 5 + (side > 0 ? 0 : 3) + Math.floor(slot / 6)) % mkBlocks.length;
+          const bKey = mkBlocks[pickIdx];
+          pushProp(bKey, nd, side * (hw + 16.0 + ((slot + (side > 0 ? 1 : 0)) % 3) * 1.15), {
             y: -0.4,
             yawAdd: side > 0 ? 0 : Math.PI,
-            sx: 0.96 + rng() * 0.22,
-            sy: 0.85 + rng() * 0.45,
-            sz: 1.02 + rng() * 0.16,
+            sx: 0.94 + rng() * 0.20,
+            sy: 0.78 + rng() * 0.56,
+            sz: 0.98 + rng() * 0.18,
+          });
+        }
+      }
+      // Iconic Mong Kok Red Minibuses (紅Van, photo-4!) parked in neat roadside stands outside the driving lanes!
+      if (i % 6 === 0 && ls > STAGE_LEN * 0.07 && ls < STAGE_LEN * 0.78) {
+        const inBusPocket =
+          (ls > STAGE_LEN * 0.10 && ls < STAGE_LEN * 0.14) ||
+          (ls > STAGE_LEN * 0.30 && ls < STAGE_LEN * 0.36) ||
+          (ls > STAGE_LEN * 0.46 && ls < STAGE_LEN * 0.52) ||
+          (ls > STAGE_LEN * 0.68 && ls < STAGE_LEN * 0.74);
+        if (inBusPocket) {
+          const busSide = ls > STAGE_LEN * 0.40 && ls < STAGE_LEN * 0.60 ? -1 : 1;
+          pushProp('hkRedMinibus', nd, busSide * (hw + 5.6), {
+            y: 0.02,
+            yawAdd: busSide > 0 ? Math.PI : 0,
           });
         }
       }
       // Tall Kowloon backdrop high-rises towering behind the Tong Lau wall
-      if (i % 18 === 6) {
-        const tints = [0xd4dce8, 0xe8dfd0, 0xc2d4e8, 0xd8d4dc];
+      if (i % 16 === 6) {
+        const tints = [0xd4dce8, 0xe8dfd0, 0xc2d4e8, 0xd8d4dc, 0xe0d2c8];
         for (const side of [-1, 1]) {
-          pushProp('hkHighRise', nd, side * (hw + 46 + rng() * 20), {
+          pushProp('hkHighRise', nd, side * (hw + 44 + rng() * 20), {
             y: -0.8,
             sx: 1.0 + rng() * 0.45,
-            sy: 0.85 + rng() * 0.65,
+            sy: 0.85 + rng() * 0.70,
             sz: 1.0 + rng() * 0.45,
             color: tints[Math.floor(rng() * tints.length)],
           });
@@ -3473,6 +3504,7 @@ export function buildStageGroup(THREE, stageData, textures) {
       }
     } else if (biome.id === 'hk_tst') {
       // STG 2: Tsim Sha Tsui (Salisbury Rd Waterfront) — Left = luxury hotel street, Right = Victoria Harbour Promenade!
+      const tstBlocks = ['hkStreetBlockD', 'hkStreetBlockB', 'hkStreetBlockF', 'hkStreetBlockA', 'hkStreetBlockC'];
       if (i % 10 === 0) {
         pushProp('streetLampLeftLit', nd, -(hw + 5.8));
         pushProp('streetLampRightLit', nd, hw + 5.8);
@@ -3482,7 +3514,8 @@ export function buildStageGroup(THREE, stageData, textures) {
       if (i % 6 === 2 && ls > 24 && ls < propEndS - 28) {
         const nearPeninsula = Math.abs(ls - STAGE_LEN * 0.165) < 56;
         if (!nearPeninsula) {
-          pushProp(i % 12 === 2 ? 'hkStreetBlockB' : 'hkStreetBlockA', nd, -(hw + 18.5 + (i % 3) * 1.6), {
+          const bKey = tstBlocks[Math.floor(i / 6) % tstBlocks.length];
+          pushProp(bKey, nd, -(hw + 18.5 + (i % 3) * 1.6), {
             y: -0.4,
             yawAdd: Math.PI,
             sx: 1.0 + rng() * 0.2,
@@ -3542,6 +3575,7 @@ export function buildStageGroup(THREE, stageData, textures) {
       }
     } else if (biome.id === 'hk_cwb') {
       // STG 4: Causeway Bay — Blazing SOGO LED wall, Pink Yee Wo Circular Bridge, Ding Ding Trams & Neon Street Canyon
+      const cwbBlocks = ['hkStreetBlockD', 'hkStreetBlockA', 'hkStreetBlockF', 'hkStreetBlockB', 'hkStreetBlockC', 'hkStreetBlockE'];
       if (i % 9 === 0) {
         pushProp('streetLampLeftLit', nd, -(hw + 5.8));
         pushProp('streetLampRightLit', nd, hw + 5.8);
@@ -3556,8 +3590,9 @@ export function buildStageGroup(THREE, stageData, textures) {
           if (nearBridge) continue;
           if (side > 0 && nearSogo) continue;
           if (side < 0 && nearTimes) continue;
-          const useB = (i + (side > 0 ? 0 : 1)) % 2 === 0;
-          pushProp(useB ? 'hkStreetBlockB' : 'hkStreetBlockA', nd, side * (hw + 17.0 + (i % 3) * 1.4), {
+          const slot = Math.floor(i / 5);
+          const bKey = cwbBlocks[(slot * 5 + (side > 0 ? 0 : 3)) % cwbBlocks.length];
+          pushProp(bKey, nd, side * (hw + 17.0 + (i % 3) * 1.4), {
             y: -0.4,
             yawAdd: side > 0 ? 0 : Math.PI,
             sx: 0.98 + rng() * 0.22,
@@ -3844,17 +3879,25 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
   };
 
   if (biomeId === 'hk_mongkok') {
-    // Blue HK Trunk-Road Gantry entering Nathan Road, Mong Kok
-    place(createHkHighwayGantry(THREE, textures, '旺角 · 彌敦道', 'MONG KOK · NATHAN ROAD', '1', false, '往 尖沙咀 / 海底隧道'), stageLen * 0.055, 0, 0, 0);
-    // Iconic Overhanging HK Cantonese Neon Sign Archways (with red/gold "當" Pawnshop Bat-Coin neon!)
-    place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.125, 0, 0, 0);
-    place(createHkNeonStreetArch(THREE, textures, 1), stageLen * 0.25, 0, 0, 0);
-    place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.48, 0, 0, 0);
-    place(createHkNeonStreetArch(THREE, textures, 1), stageLen * 0.72, 0, 0, 0);
-    // Langham Place (朗豪坊) towering reflective blue glass skyscraper + glowing dome crown (plain to see right past 1st arch!)
-    place(createLanghamPlace(THREE, textures), stageLen * 0.175, 31, -0.4, 0);
-    // Approaching TST & Cross-Harbour Tunnel overhead sign
-    place(createHkHighwayGantry(THREE, textures, '尖沙咀 · 紅磡海隧', 'TSIM SHA TSUI · CROSS-HARBOUR TUNNEL', '1', false), stageLen * 0.66, 0, 0, 0);
+    // 1. Blue HK Trunk-Road Gantry entering Nathan Road, Mong Kok
+    place(createHkHighwayGantry(THREE, textures, '旺角 · 彌敦道', 'MONG KOK · NATHAN ROAD', '1', false, '朗豪坊 · 惠豐中心 · 西洋菜南街'), stageLen * 0.045, 0, 0, 0);
+    // 2. Classic Nathan Road Mega-Neon Canopy (Photo 6: 周生生珠寶金行, 北京酒樓, 艷桃花, 永亨銀行, 中信押)
+    place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.095, 0, 0, 0);
+    // 3. Langham Place (朗豪坊) towering reflective blue glass skyscraper + glowing dome crown & blazing atrium on right!
+    place(createLanghamPlace(THREE, textures), stageLen * 0.155, 26.5, -0.4, 0);
+    // 4. HSBC Mong Kok Building (滙豐銀行旺角總行 · 673 Nathan Rd) crisp white tower & iconic red hexagon crown on left!
+    place(createHkHsbcMongKok(THREE, textures), stageLen * 0.245, -25.5, -0.4, 0);
+    // 5. Wai Fung Plaza (惠豐中心 · 664 Nathan Rd) giant wrap-around corner LED mega-screen directly across from HSBC on right!
+    place(createHkWaiFungPlaza(THREE, textures), stageLen * 0.255, 25.5, -0.4, 0);
+    // 6. Sai Yeung Choi Street South (西洋菜南街) Triple Dense Multi-Tier Photo-Faithful Neon Canopy Corridor (Photos 2, 3, 4, 5!)
+    place(createHkNeonStreetArch(THREE, textures, 1), stageLen * 0.36, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 2), stageLen * 0.44, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 3), stageLen * 0.52, 0, 0, 0);
+    // 7. Sino Centre (信和中心 · 582 Nathan Rd) iconic Mong Kok anime/gaming/vinyl shopping arcade tower on left!
+    place(createHkSinoCentre(THREE, textures), stageLen * 0.62, -25.5, -0.4, 0);
+    // 8. Approaching Tsim Sha Tsui & Cross-Harbour Tunnel overhead sign + classic Nathan Road neon farewell
+    place(createHkHighwayGantry(THREE, textures, '尖沙咀 · 紅磡海隧', 'TSIM SHA TSUI · CROSS-HARBOUR TUNNEL', '1', false), stageLen * 0.73, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.81, 0, 0, 0);
   } else if (biomeId === 'hk_tst') {
     // Salisbury Road, Tsim Sha Tsui Waterfront gantry
     place(createHkHighwayGantry(THREE, textures, '尖沙咀 · 梳士巴利道', 'TSIM SHA TSUI · SALISBURY ROAD', '1', false, '維多利亞港 VICTORIA HARBOUR'), stageLen * 0.055, 0, 0, 0);
@@ -3891,7 +3934,7 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     // Yee Wo Street Circular Pedestrian Footbridge (怡和街圓形天橋 — iconic retro light-pink circular overhead ring!)
     place(createYeeWoCircularBridge(THREE, textures), stageLen * 0.30, 0, 0, 0);
     // Blazing Causeway Bay Cantonese Neon Archways
-    place(createHkNeonStreetArch(THREE, textures, 2), stageLen * 0.44, 0, 0, 0);
+    place(createHkNeonStreetArch(THREE, textures, 4), stageLen * 0.44, 0, 0, 0);
     place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.68, 0, 0, 0);
     // Times Square / Hysan illuminated glass tower on left
     place(createOneIslandEast(THREE, textures), stageLen * 0.56, -34, -0.6, Math.PI);

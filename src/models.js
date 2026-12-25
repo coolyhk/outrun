@@ -4725,121 +4725,184 @@ function getHongKongVisualTextures(THREE) {
     return { map, emissiveMap };
   };
 
-  // 1. Authentic Kowloon / HK Island Tong Lau & Commercial Street Wall (Warm stone/tile + golden retail arcade + neon fascia)
-  const buildTongLauPair = (wallBase, trimCol, shopBanner, accentBanner) => makePair(512, 1024, (cA, cE, w, h) => {
+  // 1. Authentic Diverse Kowloon / Mong Kok Tong Lau & Commercial Facades (6 distinct architectural styles!)
+  const buildTongLauPair = (cfg) => makePair(512, 1024, (cA, cE, w, h) => {
+    const { wallBase, trimCol, style, shopBanner, accentBanner, midBanner, seedInit } = cfg;
     cA.fillStyle = wallBase;
     cA.fillRect(0, 0, w, h);
 
-    // Subtle weathered HK mosaic tile grid & horizontal concrete floor slabs
-    cA.fillStyle = 'rgba(0,0,0,0.16)';
-    for (let y = 24; y < h * 0.72; y += 54) {
-      cA.fillRect(0, y, w, 7);
-    }
-    cA.fillStyle = trimCol;
-    for (let x = 0; x < w; x += 64) {
-      cA.fillRect(x, 0, 5, h * 0.72);
+    // Architectural concrete weathering, mosaic tiles, or curtain-wall vertical ribs
+    if (style === 'glass') {
+      cA.fillStyle = 'rgba(130,190,255,0.14)';
+      for (let x = 0; x < w; x += 44) cA.fillRect(x, 0, 20, h * 0.72);
+      cA.fillStyle = trimCol;
+      for (let y = 18; y < h * 0.72; y += 46) cA.fillRect(0, y, w, 6);
+    } else if (style === 'balcony') {
+      // Classic 1960s Mong Kok Tong Lau with recessed concrete veranda ledges & vertical rain streaks
+      cA.fillStyle = 'rgba(0,0,0,0.22)';
+      for (let y = 24; y < h * 0.72; y += 64) cA.fillRect(0, y, w, 12);
+      cA.fillStyle = trimCol;
+      for (let y = 18; y < h * 0.72; y += 64) cA.fillRect(0, y, w, 6);
+      for (let x = 0; x < w; x += 84) cA.fillRect(x, 0, 8, h * 0.72);
+    } else {
+      // Weathered HK ceramic mosaic tile grid + concrete floor bands
+      cA.fillStyle = 'rgba(0,0,0,0.18)';
+      for (let y = 22; y < h * 0.72; y += 52) cA.fillRect(0, y, w, 7);
+      cA.fillStyle = trimCol;
+      for (let x = 0; x < w; x += 64) cA.fillRect(x, 0, 5, h * 0.72);
     }
 
-    // Lived-in HK apartment/office windows + AC boxes (only ~48% lit warm/cool so facades look realistic!)
-    const winPalette = ['#ffe4a6', '#ffd07a', '#d4ebff', '#fff4d6', '#a8dcff'];
-    let seed = shopBanner.length * 97 + 13;
+    // Lived-in HK apartment/office windows + AC boxes + iron cages
+    const winPalette = ['#ffe4a6', '#ffd07a', '#d4ebff', '#fff4d6', '#a8dcff', '#ffdfb8'];
+    let seed = seedInit || 1337;
     const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let row = 0; row < 12; row++) {
-      const wy = 34 + row * 54;
+    const rowStep = style === 'balcony' ? 64 : style === 'glass' ? 46 : 52;
+    const numRows = Math.floor((h * 0.52) / rowStep);
+    for (let row = 0; row < numRows; row++) {
+      const wy = 28 + row * rowStep;
       for (let col = 0; col < 7; col++) {
-        const wx = 18 + col * 68;
-        cA.fillStyle = '#141c28';
-        cA.fillRect(wx, wy, 48, 32);
-        // Little AC condenser box on sill
-        if (rand() > 0.35) {
-          cA.fillStyle = '#6c7482';
-          cA.fillRect(wx + 32, wy + 22, 16, 12);
+        const wx = 16 + col * 68;
+        cA.fillStyle = '#121a26';
+        cA.fillRect(wx, wy, 48, rowStep - 20);
+        // Little AC condenser box on sill (classic Mong Kok facade detail)
+        if (style !== 'glass' && rand() > 0.30) {
+          cA.fillStyle = '#7c848f';
+          cA.fillRect(wx + 31, wy + rowStep - 31, 17, 13);
+          cA.fillStyle = '#252c36';
+          cA.fillRect(wx + 34, wy + rowStep - 28, 8, 8);
         }
-        if (rand() > 0.48) {
+        if (rand() > 0.44) {
           const colHex = winPalette[Math.floor(rand() * winPalette.length)];
           cA.fillStyle = colHex;
           cE.fillStyle = colHex;
-          cA.fillRect(wx + 3, wy + 3, 42, 24);
-          cE.fillRect(wx + 3, wy + 3, 42, 24);
-          // Window frame mullions
+          cA.fillRect(wx + 3, wy + 3, 42, rowStep - 26);
+          cE.fillRect(wx + 3, wy + 3, 42, rowStep - 26);
           cA.fillStyle = '#18202c';
           cE.fillStyle = '#000000';
-          cA.fillRect(wx + 22, wy + 3, 3, 24);
-          cE.fillRect(wx + 22, wy + 3, 3, 24);
+          cA.fillRect(wx + 22, wy + 3, 3, rowStep - 26);
+          cE.fillRect(wx + 22, wy + 3, 3, rowStep - 26);
         }
       }
     }
 
-    // Mid-level illuminated Cantonese commercial signboard band
+    // Upper-mid glowing shop signboard band (2F/3F upstairs shops — classic Mong Kok!)
+    if (midBanner) {
+      cA.fillStyle = midBanner.bg;
+      cE.fillStyle = midBanner.bg;
+      cA.fillRect(18, h * 0.47, w - 36, 58);
+      cE.fillRect(18, h * 0.47, w - 36, 58);
+      cA.strokeStyle = midBanner.border;
+      cE.strokeStyle = midBanner.border;
+      cA.lineWidth = 5;
+      cE.lineWidth = 5;
+      cA.strokeRect(21, h * 0.47 + 3, w - 42, 52);
+      cE.strokeRect(21, h * 0.47 + 3, w - 42, 52);
+      cA.fillStyle = midBanner.fg;
+      cE.fillStyle = midBanner.fg;
+      cA.textAlign = 'center';
+      cE.textAlign = 'center';
+      cA.textBaseline = 'middle';
+      cE.textBaseline = 'middle';
+      cA.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
+      cE.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
+      cA.fillText(midBanner.text, w * 0.5, h * 0.47 + 30, w - 58);
+      cE.fillText(midBanner.text, w * 0.5, h * 0.47 + 30, w - 58);
+    }
+
+    // 1F illuminated Cantonese commercial signboard band
     cA.fillStyle = accentBanner.bg;
     cE.fillStyle = accentBanner.bg;
-    cA.fillRect(24, h * 0.56, w - 48, 66);
-    cE.fillRect(24, h * 0.56, w - 48, 66);
+    cA.fillRect(14, h * 0.565, w - 28, 72);
+    cE.fillRect(14, h * 0.565, w - 28, 72);
     cA.strokeStyle = accentBanner.border;
     cE.strokeStyle = accentBanner.border;
     cA.lineWidth = 6;
     cE.lineWidth = 6;
-    cA.strokeRect(27, h * 0.56 + 3, w - 54, 60);
-    cE.strokeRect(27, h * 0.56 + 3, w - 54, 60);
+    cA.strokeRect(17, h * 0.565 + 3, w - 34, 66);
+    cE.strokeRect(17, h * 0.565 + 3, w - 34, 66);
     cA.fillStyle = accentBanner.fg;
     cE.fillStyle = accentBanner.fg;
     cA.textAlign = 'center';
     cE.textAlign = 'center';
     cA.textBaseline = 'middle';
     cE.textBaseline = 'middle';
-    cA.font = '900 36px "Noto Sans HK", "PingFang HK", sans-serif';
-    cE.font = '900 36px "Noto Sans HK", "PingFang HK", sans-serif';
-    cA.fillText(accentBanner.text, w * 0.5, h * 0.56 + 34, w - 70);
-    cE.fillText(accentBanner.text, w * 0.5, h * 0.56 + 34, w - 70);
+    cA.font = '900 38px "Noto Sans HK", "PingFang HK", sans-serif';
+    cE.font = '900 38px "Noto Sans HK", "PingFang HK", sans-serif';
+    cA.fillText(accentBanner.text, w * 0.5, h * 0.565 + 37, w - 50);
+    cE.fillText(accentBanner.text, w * 0.5, h * 0.565 + 37, w - 50);
 
-    // Street-level Hong Kong illuminated shopfront fascia + warm golden retail arcade (bottom 26%)
+    // Street-level Hong Kong illuminated shopfront fascia + warm golden retail arcade (bottom 28%)
     cA.fillStyle = '#0f131b';
-    cA.fillRect(0, h * 0.72, w, h * 0.28);
+    cA.fillRect(0, h * 0.67, w, h * 0.33);
     cA.fillStyle = shopBanner.bg;
     cE.fillStyle = shopBanner.bg;
-    cA.fillRect(10, h * 0.73, w - 20, 56);
-    cE.fillRect(10, h * 0.73, w - 20, 56);
+    cA.fillRect(10, h * 0.68, w - 20, 62);
+    cE.fillRect(10, h * 0.68, w - 20, 62);
     cA.fillStyle = shopBanner.fg;
     cE.fillStyle = shopBanner.fg;
-    cA.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
-    cE.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
-    cA.fillText(shopBanner.text, w * 0.5, h * 0.73 + 29, w - 36);
-    cE.fillText(shopBanner.text, w * 0.5, h * 0.73 + 29, w - 36);
+    cA.font = '900 34px "Noto Sans HK", "PingFang HK", sans-serif';
+    cE.font = '900 34px "Noto Sans HK", "PingFang HK", sans-serif';
+    cA.fillText(shopBanner.text, w * 0.5, h * 0.68 + 32, w - 36);
+    cE.fillText(shopBanner.text, w * 0.5, h * 0.68 + 32, w - 36);
 
-    // Bright street-level glass shop windows (cha chaan teng, jewellery, drugstore glow)
-    const sg = cA.createLinearGradient(0, h * 0.80, 0, h * 0.99);
-    sg.addColorStop(0, '#fff0c2');
-    sg.addColorStop(0.55, '#ffc86a');
+    // Bright street-level glass shop windows (cha chaan teng, electronics, drugstore, cosmetics glow)
+    const sg = cA.createLinearGradient(0, h * 0.76, 0, h * 0.99);
+    sg.addColorStop(0, '#fff4cf');
+    sg.addColorStop(0.55, '#ffc966');
     sg.addColorStop(1, '#d88c34');
     cA.fillStyle = sg;
     cE.fillStyle = sg;
-    cA.fillRect(14, h * 0.80, w - 28, h * 0.18);
-    cE.fillRect(14, h * 0.80, w - 28, h * 0.18);
-    // Dark metal storefront mullions
+    cA.fillRect(12, h * 0.76, w - 24, h * 0.22);
+    cE.fillRect(12, h * 0.76, w - 24, h * 0.22);
     cA.fillStyle = '#151922';
     cE.fillStyle = '#000000';
-    for (let x = 14; x < w - 14; x += 96) {
-      cA.fillRect(x, h * 0.80, 10, h * 0.18);
-      cE.fillRect(x, h * 0.80, 10, h * 0.18);
+    for (let x = 12; x < w - 12; x += 88) {
+      cA.fillRect(x, h * 0.76, 9, h * 0.22);
+      cE.fillRect(x, h * 0.76, 9, h * 0.22);
     }
   });
 
-  const tongLauA = buildTongLauPair(
-    '#4d4642', '#3a3432',
-    { bg: '#c91a24', fg: '#ffe97a', text: '周大福珠寶 · 旺角大藥房' },
-    { bg: '#0c2d5e', border: '#3cf2ff', fg: '#ffffff', text: '龍門海鮮酒家 · 24H' }
-  );
-  const tongLauB = buildTongLauPair(
-    '#454e59', '#323a44',
-    { bg: '#0e6b44', fg: '#ffffff', text: '翠華茶餐廳 · 鐘錶行' },
-    { bg: '#7a122e', border: '#ffba42', fg: '#fff4cf', text: '金龍麻雀娛樂 · 卡拉OK' }
-  );
+  const tongLauA = buildTongLauPair({
+    wallBase: '#63584e', trimCol: '#473e37', style: 'balcony', seedInit: 101,
+    midBanner: { bg: '#21252e', border: '#ffd83b', fg: '#ffd83b', text: '大家樂 CAFÉ DE CORAL · 1F' },
+    accentBanner: { bg: '#c81224', border: '#ffffff', fg: '#ffffff', text: '美心 MX · 龍閣火鍋料理' },
+    shopBanner: { bg: '#ffd21f', fg: '#0c3a94', text: '豐澤 FORTRESS · 鐳射 CITICALL' },
+  });
+  const tongLauB = buildTongLauPair({
+    wallBase: '#4b5563', trimCol: '#323a46', style: 'tile', seedInit: 202,
+    midBanner: { bg: '#0c5c3e', border: '#6affb4', fg: '#ffffff', text: '麗晶賓館 REGENT HOTEL' },
+    accentBanner: { bg: '#d41628', border: '#54f0ff', fg: '#ffffff', text: '海龍賓館 HOI LOON HOTEL' },
+    shopBanner: { bg: '#16388c', fg: '#ffd94a', text: '龍城中西大藥房 · 莎莎 Sasa' },
+  });
+  const tongLauC = buildTongLauPair({
+    wallBase: '#6e5e54', trimCol: '#4e4139', style: 'balcony', seedInit: 303,
+    midBanner: { bg: '#22140c', border: '#ff962e', fg: '#ffe484', text: '板長壽司 · 3766 3766' },
+    accentBanner: { bg: '#0a223a', border: '#3cf2ff', fg: '#ff4848', text: '明苑粉麵茶餐廳 · 牛什專家' },
+    shopBanner: { bg: '#f4ece0', fg: '#146b3e', text: '譚仔雲南米線 · 許留山甜品' },
+  });
+  const tongLauD = buildTongLauPair({
+    wallBase: '#334054', trimCol: '#202a38', style: 'glass', seedInit: 404,
+    midBanner: { bg: '#11141c', border: '#ff64c8', fg: '#ff90dc', text: 'LUSH · SALON GOGO · 潮流特區' },
+    accentBanner: { bg: '#7d0d1c', border: '#ffcf38', fg: '#fff4c4', text: '周生生珠寶金行 · 周大福' },
+    shopBanner: { bg: '#0f1826', fg: '#ffffff', text: '百老滙 BROADWAY · 衛訊 WILSON' },
+  });
+  const tongLauE = buildTongLauPair({
+    wallBase: '#686252', trimCol: '#4a4538', style: 'balcony', seedInit: 505,
+    midBanner: { bg: '#1b4728', border: '#a8ff8a', fg: '#ffffff', text: '學生書屋 · 買賣舊課本 2/F' },
+    accentBanner: { bg: '#781414', border: '#f4d68c', fg: '#fff6e4', text: '宏發燒臘 · 澤記魚蛋粉麵' },
+    shopBanner: { bg: '#e8b62c', fg: '#6b0c0c', text: '海天堂 鮮製龜苓膏 · 泰和堂涼茶' },
+  });
+  const tongLauF = buildTongLauPair({
+    wallBase: '#4c4654', trimCol: '#342f3b', style: 'tile', seedInit: 606,
+    midBanner: { bg: '#0b2248', border: '#54f0ff', fg: '#ffe97a', text: '足滿堂 FOOT PALACE · 大腳丫' },
+    accentBanner: { bg: '#1e1030', border: '#ff46a6', fg: '#ffe478', text: '艷桃花夜總會 · 北京酒樓' },
+    shopBanner: { bg: '#0b5c34', fg: '#ffffff', text: '永亨銀行 · 金行鐘錶 · 24H' },
+  });
 
   // 2. Authentic Slender Hong Kong 40-Story Residential High-Rise (North Point / Quarry Bay / Taikoo Shing)
   const hkHighRisePair = makePair(512, 1024, (cA, cE, w, h) => {
     cA.fillStyle = '#cfd4dc';
     cA.fillRect(0, 0, w, h);
-    // Crisp white/cream vertical structural concrete fins
     cA.fillStyle = '#e5e8ee';
     for (let x = 0; x < w; x += 64) cA.fillRect(x, 0, 12, h);
     cA.fillStyle = '#9aa3b2';
@@ -4903,7 +4966,6 @@ function getHongKongVisualTextures(THREE) {
     cA.fillRect(0, 0, w, h);
     cE.fillRect(0, 0, w, h);
 
-    // Sleek glowing geometric graphic rings
     cA.strokeStyle = 'rgba(255,255,255,0.42)';
     cE.strokeStyle = 'rgba(255,255,255,0.42)';
     cA.lineWidth = 10;
@@ -4911,7 +4973,6 @@ function getHongKongVisualTextures(THREE) {
     cA.beginPath(); cA.arc(w * 0.72, h * 0.32, 110, 0, Math.PI * 2); cA.stroke();
     cE.beginPath(); cE.arc(w * 0.72, h * 0.32, 110, 0, Math.PI * 2); cE.stroke();
 
-    // Bold SOGO Causeway Bay branding
     cA.fillStyle = '#ffffff';
     cE.fillStyle = '#ffffff';
     cA.textAlign = 'center';
@@ -4936,35 +4997,43 @@ function getHongKongVisualTextures(THREE) {
     cE.fillText('CAUSEWAY BAY · HONG KONG', w * 0.5, h * 0.80);
   });
 
-  // 5. Iconic Hong Kong Pawnshop Bat-Coin Neon Sign ("當" — red/gold)
+  // 5. Iconic Hong Kong Pawnshop Bat-Coin Neon Sign ("中信 押" / "當" — glowing emerald/red/gold, photo-3!)
   const pawnSign = (() => {
     const cv = document.createElement('canvas');
     cv.width = 256;
-    cv.height = 256;
+    cv.height = 320;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#18090c';
-    ctx.fillRect(0, 0, 256, 256);
-    // Gold glowing outer circle + bat wings motif
-    ctx.strokeStyle = '#ffcf38';
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.arc(128, 146, 86, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#ff2a32';
+    ctx.fillStyle = '#120810';
+    ctx.fillRect(0, 0, 256, 320);
+    // Glowing emerald neon bat wings crown
+    ctx.strokeStyle = '#38ffa6';
+    ctx.lineWidth = 10;
+    ctx.fillStyle = '#162848';
     ctx.beginPath();
     ctx.moveTo(128, 22);
-    ctx.lineTo(222, 66);
-    ctx.lineTo(186, 94);
-    ctx.lineTo(128, 64);
-    ctx.lineTo(70, 94);
-    ctx.lineTo(34, 66);
+    ctx.lineTo(222, 68);
+    ctx.lineTo(192, 128);
+    ctx.lineTo(64, 128);
+    ctx.lineTo(34, 68);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#ff3238';
-    ctx.font = '900 112px "Noto Sans HK", "PingFang HK", serif';
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 54px "Noto Sans HK", "PingFang HK", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('當', 128, 152);
+    ctx.fillText('中信', 128, 86);
+    // Glowing neon coin circle with crimson "押"
+    ctx.fillStyle = '#ffe878';
+    ctx.beginPath();
+    ctx.arc(128, 214, 78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#38ffa6';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.fillStyle = '#e61c24';
+    ctx.font = '900 104px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('押', 128, 218);
     const tex = new THREE.CanvasTexture(cv);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
@@ -4984,7 +5053,6 @@ function getHongKongVisualTextures(THREE) {
     ctx.strokeStyle = '#1a1e26';
     ctx.lineWidth = 12;
     ctx.stroke();
-    // 12 hour ticks
     ctx.strokeStyle = '#1a1e26';
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -4994,7 +5062,6 @@ function getHongKongVisualTextures(THREE) {
       ctx.lineTo(128 + Math.cos(a) * 108, 128 + Math.sin(a) * 108);
       ctx.stroke();
     }
-    // Clock hands (8:00 Symphony of Lights!)
     ctx.lineCap = 'round';
     ctx.lineWidth = 10;
     ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(76, 158); ctx.stroke();
@@ -5006,8 +5073,8 @@ function getHongKongVisualTextures(THREE) {
     return markShared(tex);
   })();
 
-  // 7. Crisp Vertical Cantilevered Hong Kong Cantonese Neon Signboards (replaces flat solid rectangles!)
-  const makeVertSign = (chars, bgHex, borderHex, fgHex) => {
+  // 7. Crisp Vertical & Horizontal Cantilevered Hong Kong Signboards (directly inspired by real Mong Kok photos 2-6!)
+  const makeVertSign = (chars, bgHex, borderHex, fgHex, subText = null) => {
     const cv = document.createElement('canvas');
     cv.width = 160;
     cv.height = 512;
@@ -5017,41 +5084,381 @@ function getHongKongVisualTextures(THREE) {
     ctx.strokeStyle = borderHex;
     ctx.lineWidth = 10;
     ctx.strokeRect(8, 8, 144, 496);
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.42)';
     ctx.lineWidth = 3;
     ctx.strokeRect(18, 18, 124, 476);
     ctx.fillStyle = fgHex;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const step = 440 / chars.length;
-    ctx.font = `900 ${Math.min(82, Math.round(step * 0.78))}px "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    const usableH = subText ? 385 : 440;
+    const step = usableH / chars.length;
+    ctx.font = `900 ${Math.min(82, Math.round(step * 0.80))}px "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
     for (let i = 0; i < chars.length; i++) {
-      ctx.fillText(chars[i], 80, 46 + step * (i + 0.5), 116);
+      ctx.fillText(chars[i], 80, 38 + step * (i + 0.5), 116);
+    }
+    if (subText) {
+      ctx.fillStyle = borderHex;
+      ctx.font = '900 24px "Arial Black", sans-serif';
+      ctx.fillText(subText, 80, 456, 128);
     }
     const tex = new THREE.CanvasTexture(cv);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return markShared(tex);
   };
-  const vertSignA = makeVertSign(['大', '押', '珠', '寶'], '#26080e', '#ff3b52', '#ffe878');
-  const vertSignB = makeVertSign(['海', '鮮', '酒', '家'], '#081c3a', '#3ef2ff', '#ffffff');
-  const vertSignC = makeVertSign(['金', '行', '鐘', '錶'], '#2b0e08', '#ffc436', '#fff6d4');
-  const vertSignD = makeVertSign(['大', '藥', '房', '堂'], '#08291c', '#38ffa6', '#ffffff');
+  const vertSignA = makeVertSign(['發', '記', '甜', '品'], '#f5efe6', '#ff3418', '#ff2a12', 'LUCKY');
+  const vertSignB = makeVertSign(['澤', '記', '茶', '餐', '廳'], '#3f8eb8', '#d9e6ee', '#e6241c');
+  const vertSignC = makeVertSign(['永', '亨', '銀', '行'], '#0b6634', '#78ffb8', '#ffffff');
+  const vertSignD = makeVertSign(['零', '食', '山', '莊'], '#3c3056', '#ffd25a', '#ffffff', '1027');
+  const vertSignE = makeVertSign(['周', '生', '生', '金', '行'], '#8f0a14', '#ffd038', '#ffe452');
+  const vertSignF = makeVertSign(['大', '藥', '房', '堂'], '#0a3a26', '#42ff9e', '#ffffff');
+  const vertSignG = makeVertSign(['龍', '門', '酒', '家'], '#0c244c', '#46f2ff', '#ffffff');
+  const vertSignH = makeVertSign(['鐘', '錶', '珠', '寶'], '#2b0e08', '#ffbe34', '#fff4cc');
 
-  // 8. The Peninsula Hong Kong Edwardian Neoclassical Cream-Stone Facade (albedo + emissive arched windows!)
+  // Custom brand-faithful Mong Kok street signs (photo-2, photo-3, photo-4, photo-5, photo-6!)
+  const makeCustomSign = (w, h, drawFn) => {
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    drawFn(cv.getContext('2d'), w, h);
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  };
+
+  // 美心 MX (photo-2: bright red with white starburst!)
+  const mkSignMaxim = makeCustomSign(512, 224, (ctx, w, h) => {
+    ctx.fillStyle = '#cf1020';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    // White sunburst rays on right half
+    ctx.fillStyle = '#ffffff';
+    const cx = w * 0.72;
+    const cy = h * 0.52;
+    for (let i = 0; i < 12; i++) {
+      const a1 = (i / 12) * Math.PI * 2;
+      const a2 = a1 + 0.14;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a1) * 140, cy + Math.sin(a1) * 120);
+      ctx.lineTo(cx + Math.cos(a2) * 140, cy + Math.sin(a2) * 120);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 72px "Noto Sans HK", "PingFang HK", sans-serif';
+    ctx.fillText('美心', 34, 78);
+    ctx.font = '900 78px "Arial Black", sans-serif';
+    ctx.fillText('MX', 36, 158);
+  });
+
+  // 大家樂 CAFÉ DE CORAL (photo-2: black & blazing yellow oval!)
+  const mkSignCafeCoral = makeCustomSign(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#181a22';
+    ctx.fillRect(0, 0, w, h * 0.68);
+    ctx.fillStyle = '#ffdf24';
+    ctx.fillRect(0, h * 0.68, w, h * 0.32);
+    ctx.strokeStyle = '#ffe238';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.34, 190, 62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffdf24';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 74px "Noto Sans HK", "PingFang HK", sans-serif';
+    ctx.fillText('大家樂', w * 0.5, h * 0.31);
+    ctx.font = '800 24px "Arial", sans-serif';
+    ctx.fillText('CAFÉ DE CORAL', w * 0.5, h * 0.53);
+    ctx.fillStyle = '#141418';
+    ctx.font = '900 38px "Noto Sans HK", "PingFang HK", sans-serif';
+    ctx.fillText('本商場一樓 >', w * 0.5, h * 0.84);
+  });
+
+  // 豐澤 FORTRESS (photo-2: blazing golden-yellow with royal-blue rook logo!)
+  const mkSignFortress = makeCustomSign(384, 320, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#fff042');
+    g.addColorStop(1, '#ffb818');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#0e4ec2';
+    ctx.fillRect(w * 0.28, 72, w * 0.44, 146);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(w * 0.36, 118, w * 0.28, 86);
+    ctx.fillStyle = '#0e4ec2';
+    ctx.fillRect(w * 0.43, 142, w * 0.14, 62);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 46px "Noto Sans HK", "PingFang HK", sans-serif';
+    ctx.fillText('豐澤', w * 0.5, 40);
+    ctx.fillStyle = '#0e4ec2';
+    ctx.font = '900 44px "Arial Black", sans-serif';
+    ctx.fillText('FORTRESS', w * 0.5, 268);
+  });
+
+  // 周生生珠寶金行 (photo-6: massive iconic Nathan Road crimson/gold neon + circular S emblem!)
+  const mkSignChowSangSang = makeCustomSign(512, 384, (ctx, w, h) => {
+    ctx.fillStyle = '#6c0a10';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#38a8ff';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.strokeStyle = '#ffd43b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(w * 0.5, 60, 40, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe552';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 46px "Arial Black", sans-serif';
+    ctx.fillText('S', w * 0.5, 62);
+    ctx.font = '900 132px "Noto Sans HK", "PingFang HK", serif';
+    ctx.shadowColor = '#ff2814';
+    ctx.shadowBlur = 18;
+    ctx.fillText('周生生', w * 0.5, 210);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffcf38';
+    ctx.font = '900 46px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('珠 寶 金 行', w * 0.5, 326);
+  });
+
+  // 北京酒樓 PEKING RESTAURANT (photo-6: deep blue/yellow border + glowing red calligraphy!)
+  const mkSignPeking = makeCustomSign(512, 192, (ctx, w, h) => {
+    ctx.fillStyle = '#122248';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffe838';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#ff3624';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 84px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('北 京 酒 樓', w * 0.5, 76);
+    ctx.fillStyle = '#3ef2ff';
+    ctx.font = '900 24px "Arial Black", sans-serif';
+    ctx.fillText('PEKING RESTAURANT · AUTHENTIC FOOD', w * 0.5, 148, w - 40);
+  });
+
+  // 海龍賓館 HOI LOON HOTEL (photo-5: blazing crimson + white & cyan neon!)
+  const mkSignHoiLoon = makeCustomSign(512, 200, (ctx, w, h) => {
+    ctx.fillStyle = '#d91220';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 88px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('海龍賓館', w * 0.5, 74);
+    ctx.fillStyle = '#56fff2';
+    ctx.font = '900 38px "Arial Black", sans-serif';
+    ctx.fillText('HOI LOON HOTEL', w * 0.5, 150, w - 36);
+  });
+
+  // 麗晶賓館 REGENT HOTEL (photo-5: emerald turquoise neon!)
+  const mkSignRegent = makeCustomSign(448, 192, (ctx, w, h) => {
+    ctx.fillStyle = '#098a62';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#74ffd4';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 76px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('麗晶賓館', w * 0.5, 70);
+    ctx.fillStyle = '#d4fff0';
+    ctx.font = '900 34px "Arial Black", sans-serif';
+    ctx.fillText('REGENT HOTEL', w * 0.5, 142);
+  });
+
+  // 龍城中西大藥房 (photo-5: royal blue + warm glowing yellow/orange!)
+  const mkSignLungShing = makeCustomSign(448, 200, (ctx, w, h) => {
+    ctx.fillStyle = '#1b3e96';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ff9c38';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = '#ffd23f';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 68px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('龍城中西大藥房', w * 0.5, 76, w - 30);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 30px "Noto Sans HK", sans-serif';
+    ctx.fillText('政府註冊 · 免稅正貨', w * 0.5, 148);
+  });
+
+  // 明苑茶餐廳 (photo-3: bright cyan neon border + glowing red calligraphy!)
+  const mkSignMingYuen = makeCustomSign(512, 192, (ctx, w, h) => {
+    ctx.fillStyle = '#0c1f3b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#40f6ff';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#ff3828';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 84px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('明苑茶餐廳', w * 0.5, 78, w - 36);
+    ctx.fillStyle = '#ffe97a';
+    ctx.font = '800 30px "Noto Sans HK", sans-serif';
+    ctx.fillText('粉麵 · 牛什專家 · 24H', w * 0.5, 148);
+  });
+
+  // 鐳射 CITICALL (photo-2: deep royal navy + crisp silver-white!)
+  const mkSignCiticall = makeCustomSign(448, 224, (ctx, w, h) => {
+    ctx.fillStyle = '#122454';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#8cb6ff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 82px "Noto Sans HK", "PingFang HK", sans-serif';
+    ctx.fillText('鐳射', w * 0.5, 80);
+    ctx.fillStyle = '#8cd6ff';
+    ctx.font = '900 46px "Arial Black", sans-serif';
+    ctx.fillText('CITICALL', w * 0.5, 162);
+  });
+
+  // 譚仔雲南米線 (photo-3) & 宏發燒臘 (photo-4)
+  const mkSignTamJai = makeCustomSign(512, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#f4efe2';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#197848';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = '#126b3e';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 66px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('譚仔雲南米線', w * 0.5, 82, w - 34);
+  });
+  const mkSignWangFat = makeCustomSign(512, 176, (ctx, w, h) => {
+    ctx.fillStyle = '#7c1218';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#f2d9a2';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = '#fff5e4';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 84px "Noto Sans HK", "PingFang HK", serif';
+    ctx.fillText('宏 發 燒 臘', w * 0.5, 88, w - 34);
+  });
+
+  // 8. Mong Kok Hero Landmark Custom Textures (惠豐中心 LED, HSBC 滙豐 Logo, 信和中心 Sino Centre)
+  const waiFungLedPair = makePair(512, 512, (cA, cE, w, h) => {
+    const grad = cA.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#c80e34');
+    grad.addColorStop(0.45, '#ff4e28');
+    grad.addColorStop(0.75, '#f5a61a');
+    grad.addColorStop(1, '#1a2878');
+    cA.fillStyle = grad;
+    cE.fillStyle = grad;
+    cA.fillRect(0, 0, w, h);
+    cE.fillRect(0, 0, w, h);
+    cA.strokeStyle = '#ffffff';
+    cE.strokeStyle = '#ffffff';
+    cA.lineWidth = 12;
+    cE.lineWidth = 12;
+    cA.strokeRect(10, 10, w - 20, h - 20);
+    cE.strokeRect(10, 10, w - 20, h - 20);
+    cA.fillStyle = '#ffffff';
+    cE.fillStyle = '#ffffff';
+    cA.textAlign = 'center';
+    cE.textAlign = 'center';
+    cA.textBaseline = 'middle';
+    cE.textBaseline = 'middle';
+    cA.font = '900 94px "Noto Sans HK", "PingFang HK", sans-serif';
+    cE.font = '900 94px "Noto Sans HK", "PingFang HK", sans-serif';
+    cA.fillText('惠豐中心', w * 0.5, h * 0.34, w - 40);
+    cE.fillText('惠豐中心', w * 0.5, h * 0.34, w - 40);
+    cA.fillStyle = '#fff06a';
+    cE.fillStyle = '#fff06a';
+    cA.font = '900 44px "Arial Black", sans-serif';
+    cE.font = '900 44px "Arial Black", sans-serif';
+    cA.fillText('WAI FUNG PLAZA', w * 0.5, h * 0.56, w - 40);
+    cE.fillText('WAI FUNG PLAZA', w * 0.5, h * 0.56, w - 40);
+    cA.fillStyle = '#ffffff';
+    cE.fillStyle = '#ffffff';
+    cA.font = '800 32px "Noto Sans HK", sans-serif';
+    cE.font = '800 32px "Noto Sans HK", sans-serif';
+    cA.fillText('旺角彌敦道 664 號 · MONG KOK', w * 0.5, h * 0.78, w - 40);
+    cE.fillText('旺角彌敦道 664 號 · MONG KOK', w * 0.5, h * 0.78, w - 40);
+  });
+
+  // HSBC Mong Kok (滙豐銀行旺角總行) Crisp Red-and-White Hexagonal Logo Sign
+  const hsbcSignTex = makeCustomSign(640, 224, (ctx, w, h) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#db0011';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    // Iconic Red & White HSBC Hexagon (4 crimson triangles forming bowtie/diamond)
+    const cx = 132;
+    const cy = h * 0.5;
+    const r = 68;
+    ctx.fillStyle = '#db0011';
+    // Left triangle
+    ctx.beginPath(); ctx.moveTo(cx - r * 1.15, cy); ctx.lineTo(cx - r * 0.55, cy - r * 0.6); ctx.lineTo(cx - r * 0.55, cy + r * 0.6); ctx.closePath(); ctx.fill();
+    // Right triangle
+    ctx.beginPath(); ctx.moveTo(cx + r * 1.15, cy); ctx.lineTo(cx + r * 0.55, cy - r * 0.6); ctx.lineTo(cx + r * 0.55, cy + r * 0.6); ctx.closePath(); ctx.fill();
+    // Top triangle
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - r * 0.55, cy - r * 0.6); ctx.lineTo(cx + r * 0.55, cy - r * 0.6); ctx.closePath(); ctx.fill();
+    // Bottom triangle
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - r * 0.55, cy + r * 0.6); ctx.lineTo(cx + r * 0.55, cy + r * 0.6); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#11141a';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 84px "Arial Black", "Helvetica", sans-serif';
+    ctx.fillText('HSBC', 236, 86);
+    ctx.fillStyle = '#db0011';
+    ctx.font = '900 54px "Noto Sans HK", "PingFang HK", sans-serif';
+    ctx.fillText('滙豐銀行 · 旺角', 238, 162);
+  });
+
+  // 信和中心 SINO CENTRE Iconic Yellow/Red Marquee & Pop-Culture Arcade Sign
+  const sinoSignTex = makeCustomSign(640, 224, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#c81224');
+    g.addColorStop(0.5, '#e6242c');
+    g.addColorStop(1, '#a60e1c');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffdf38';
+    ctx.lineWidth = 12;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#ffea54';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 88px "Noto Sans HK", "PingFang HK", sans-serif';
+    ctx.fillText('信 和 中 心', w * 0.5, 80);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 44px "Arial Black", sans-serif';
+    ctx.fillText('SINO CENTRE · 582 NATHAN RD', w * 0.5, 164, w - 42);
+  });
+
+  // 9. The Peninsula Hong Kong Edwardian Neoclassical Cream-Stone Facade (albedo + emissive arched windows!)
   const peninsulaPair = makePair(512, 512, (cA, cE, w, h) => {
     cA.fillStyle = '#ddd2bc';
     cA.fillRect(0, 0, w, h);
-    // Classical rusticated stone courses & horizontal string-course moldings
     cA.fillStyle = '#c9bda6';
-    for (let y = 0; y < h; y += 64) {
-      cA.fillRect(0, y, w, 6);
-    }
+    for (let y = 0; y < h; y += 64) cA.fillRect(0, y, w, 6);
     cA.fillStyle = '#efe7d6';
-    for (let x = 0; x < w; x += 64) {
-      cA.fillRect(x, 0, 12, h); // Fluted Edwardian pilasters
-    }
-    // Warm golden arched neoclassical hotel window bays
+    for (let x = 0; x < w; x += 64) cA.fillRect(x, 0, 12, h);
     for (let row = 0; row < 7; row++) {
       const wy = 16 + row * 68;
       for (let col = 0; col < 8; col++) {
@@ -5059,7 +5466,6 @@ function getHongKongVisualTextures(THREE) {
         const lit = (row + col) % 3 !== 0;
         cA.fillStyle = lit ? '#ffdf9a' : '#2a2c34';
         if (lit) cE.fillStyle = '#ffd078';
-        // Arched window top + rectangular body
         cA.beginPath();
         cA.arc(wx + 18, wy + 14, 15, Math.PI, 0);
         cA.lineTo(wx + 33, wy + 44);
@@ -5074,28 +5480,25 @@ function getHongKongVisualTextures(THREE) {
           cE.closePath();
           cE.fill();
         }
-        // Dark classical window cross-mullions
         cA.fillStyle = '#4a4339';
         cE.fillStyle = '#000000';
         cA.fillRect(wx + 17, wy + 4, 2, 40);
-        cE.fillRect(wx + 3, wy + 22, 30, 2);
         cA.fillRect(wx + 3, wy + 22, 30, 2);
+        cE.fillRect(wx + 3, wy + 22, 30, 2);
       }
     }
   });
 
-  // 9. Hong Kong Coliseum Ribbed Concrete & Architectural Accent Facade
+  // 10. Hong Kong Coliseum Ribbed Concrete & Architectural Accent Facade
   const coliseumPair = makePair(512, 256, (cA, cE, w, h) => {
     cA.fillStyle = '#bdb3a6';
     cA.fillRect(0, 0, w, h);
-    // Bold vertical precast concrete ribs of the inverted pyramid
     for (let x = 0; x < w; x += 24) {
       cA.fillStyle = '#9e9487';
       cA.fillRect(x, 0, 6, h);
       cA.fillStyle = '#d4cbc0';
       cA.fillRect(x + 6, 0, 4, h);
     }
-    // Horizontal structural bands + Symphony of Lights LED strips
     cA.fillStyle = '#756e66';
     cA.fillRect(0, 28, w, 10);
     cA.fillRect(0, 124, w, 12);
@@ -5111,26 +5514,26 @@ function getHongKongVisualTextures(THREE) {
   });
 
   cache = {
-    tongLauAMap: tongLauA.map,
-    tongLauAEmissive: tongLauA.emissiveMap,
-    tongLauBMap: tongLauB.map,
-    tongLauBEmissive: tongLauB.emissiveMap,
-    hkHighRiseMap: hkHighRisePair.map,
-    hkHighRiseEmissive: hkHighRisePair.emissiveMap,
-    monsterMap: monsterPair.map,
-    monsterEmissive: monsterPair.emissiveMap,
-    sogoLedMap: sogoLedPair.map,
-    sogoLedEmissive: sogoLedPair.emissiveMap,
+    tongLauAMap: tongLauA.map, tongLauAEmissive: tongLauA.emissiveMap,
+    tongLauBMap: tongLauB.map, tongLauBEmissive: tongLauB.emissiveMap,
+    tongLauCMap: tongLauC.map, tongLauCEmissive: tongLauC.emissiveMap,
+    tongLauDMap: tongLauD.map, tongLauDEmissive: tongLauD.emissiveMap,
+    tongLauEMap: tongLauE.map, tongLauEEmissive: tongLauE.emissiveMap,
+    tongLauFMap: tongLauF.map, tongLauFEmissive: tongLauF.emissiveMap,
+    hkHighRiseMap: hkHighRisePair.map, hkHighRiseEmissive: hkHighRisePair.emissiveMap,
+    monsterMap: monsterPair.map, monsterEmissive: monsterPair.emissiveMap,
+    sogoLedMap: sogoLedPair.map, sogoLedEmissive: sogoLedPair.emissiveMap,
+    waiFungLedMap: waiFungLedPair.map, waiFungLedEmissive: waiFungLedPair.emissiveMap,
+    hsbcSignTex,
+    sinoSignTex,
     pawnSign,
     clockFace,
-    vertSignA,
-    vertSignB,
-    vertSignC,
-    vertSignD,
-    peninsulaMap: peninsulaPair.map,
-    peninsulaEmissive: peninsulaPair.emissiveMap,
-    coliseumMap: coliseumPair.map,
-    coliseumEmissive: coliseumPair.emissiveMap,
+    vertSignA, vertSignB, vertSignC, vertSignD, vertSignE, vertSignF, vertSignG, vertSignH,
+    mkSignMaxim, mkSignCafeCoral, mkSignFortress, mkSignChowSangSang, mkSignPeking,
+    mkSignHoiLoon, mkSignRegent, mkSignLungShing, mkSignMingYuen, mkSignCiticall,
+    mkSignTamJai, mkSignWangFat,
+    peninsulaMap: peninsulaPair.map, peninsulaEmissive: peninsulaPair.emissiveMap,
+    coliseumMap: coliseumPair.map, coliseumEmissive: coliseumPair.emissiveMap,
   };
   _hkVisualCache.set(THREE, cache);
   return cache;
@@ -7106,74 +7509,164 @@ export function getBiomePropTemplates(THREE, textures) {
     })(),
 
     // ==================== HONG KONG INSTANCED STREET & HARBOUR PROPS ====================
-    hkStreetBlockA: (() => {
+    ...(() => {
       const hkTex = getHongKongVisualTextures(THREE);
-      const bodyGeo = markShared(new THREE.BoxGeometry(13.6, 44.0, 14.4));
-      bodyGeo.translate(0, 8.0, 0); // -14..+30
-      const trimParts = [
-        (() => { const a = new THREE.BoxGeometry(14.6, 0.7, 15.2); a.translate(0, 5.4, 0); return a; })(),
-        (() => { const r = new THREE.BoxGeometry(12.2, 2.6, 12.8); r.translate(0, 31.3, 0); return r; })(),
-        // Protruding HK steel signboard trusses
-        (() => { const b1 = new THREE.BoxGeometry(3.2, 0.24, 0.24); b1.translate(8.4, 14.2, 3.0); return b1; })(),
-        (() => { const b2 = new THREE.BoxGeometry(3.2, 0.24, 0.24); b2.translate(-8.4, 12.6, -2.8); return b2; })(),
-      ];
-      const trimGeo = mergeGeometries(THREE, trimParts);
-      trimParts.forEach((g) => g.dispose());
-      const neonA = markShared(new THREE.BoxGeometry(2.6, 6.2, 0.36));
-      neonA.translate(8.8, 12.4, 3.0);
-      const neonB = markShared(new THREE.BoxGeometry(2.4, 5.4, 0.36));
-      neonB.translate(-8.7, 11.2, -2.8);
-      return [
-        {
-          geometry: bodyGeo,
-          material: markShared(new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            map: hkTex.tongLauAMap,
-            emissive: 0xffffff,
-            emissiveMap: hkTex.tongLauAEmissive,
-            emissiveIntensity: 0.96,
-            roughness: 0.68,
-            metalness: 0.12,
-          })),
-        },
-        { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.72, metalness: 0.35 })) },
-        { geometry: neonA, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignA })) },
-        { geometry: neonB, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignB })) },
-      ];
+      const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.68, metalness: 0.42 }));
+      const roofConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b404c, roughness: 0.80 }));
+      const makeBlock = (spec) => {
+        const {
+          w, h, d, map, emissiveMap, roofStyle,
+          hSign1, hSign2, vSign,
+        } = spec;
+        const bodyGeo = markShared(new THREE.BoxGeometry(w, h + 14.0, d));
+        bodyGeo.translate(0, (h - 14.0) * 0.5, 0); // -14..+h
+
+        // Architectural silhouette trim + steel signboard bracket trusses on road-facing (-X) wall
+        const trimParts = [
+          // Street-level shopfront awning overhanging sidewalk (-X)
+          (() => { const a = new THREE.BoxGeometry(2.6, 0.48, d - 0.6); a.translate(-w * 0.5 - 1.1, 4.9, 0); return a; })(),
+          // Rooftop parapet / penthouse / water tank for varied skyline silhouettes!
+          ...(roofStyle === 'stepped'
+            ? [
+                (() => { const p = new THREE.BoxGeometry(w * 0.72, 5.5, d * 0.72); p.translate(0.8, h + 2.75, 0); return p; })(),
+                (() => { const c = new THREE.BoxGeometry(w * 0.78, 0.7, d * 0.78); c.translate(0.8, h + 5.8, 0); return c; })(),
+              ]
+            : roofStyle === 'tank'
+              ? [
+                  (() => { const p = new THREE.BoxGeometry(w + 0.4, 1.4, d + 0.4); p.translate(0, h + 0.7, 0); return p; })(),
+                  (() => { const t = new THREE.BoxGeometry(4.2, 3.6, 4.2); t.translate(1.5, h + 3.0, -2.0); return t; })(),
+                ]
+              : [
+                  (() => { const p = new THREE.BoxGeometry(w + 0.5, 1.8, d + 0.5); p.translate(0, h + 0.9, 0); return p; })(),
+                ]),
+        ];
+        // Steel trusses supporting protruding road-facing (-X) signs
+        const addTruss = (sx, sy, sz, len) => {
+          const b1 = new THREE.BoxGeometry(len, 0.20, 0.20); b1.translate(sx, sy + 0.8, sz); trimParts.push(b1);
+          const b2 = new THREE.BoxGeometry(len, 0.20, 0.20); b2.translate(sx, sy - 0.8, sz); trimParts.push(b2);
+        };
+        const edgeX = -w * 0.5;
+        if (hSign1) addTruss(edgeX - hSign1.out * 0.5, hSign1.y, hSign1.z, hSign1.out + 0.8);
+        if (hSign2) addTruss(edgeX - hSign2.out * 0.5, hSign2.y, hSign2.z, hSign2.out + 0.8);
+        if (vSign) addTruss(edgeX - vSign.out * 0.5, vSign.y, vSign.z, vSign.out + 0.6);
+
+        const trimGeo = mergeGeometries(THREE, trimParts);
+        trimParts.forEach((g) => g.dispose());
+
+        const layers = [
+          {
+            geometry: bodyGeo,
+            material: markShared(new THREE.MeshStandardMaterial({
+              color: 0xffffff,
+              map,
+              emissive: 0xffffff,
+              emissiveMap,
+              emissiveIntensity: 0.96,
+              roughness: 0.64,
+              metalness: roofStyle === 'stepped' ? 0.26 : 0.12,
+            })),
+          },
+          { geometry: trimGeo, material: roofStyle === 'tank' ? roofConcMat : steelMat },
+        ];
+
+        // Protruding horizontal & vertical Mong Kok signboards facing oncoming traffic (+Z / -Z)!
+        if (hSign1) {
+          const g1 = markShared(new THREE.BoxGeometry(hSign1.w, hSign1.h, 0.34));
+          g1.translate(edgeX - hSign1.out, hSign1.y, hSign1.z);
+          layers.push({ geometry: g1, material: markShared(new THREE.MeshBasicMaterial({ map: hSign1.tex })) });
+        }
+        if (hSign2) {
+          const g2 = markShared(new THREE.BoxGeometry(hSign2.w, hSign2.h, 0.34));
+          g2.translate(edgeX - hSign2.out, hSign2.y, hSign2.z);
+          layers.push({ geometry: g2, material: markShared(new THREE.MeshBasicMaterial({ map: hSign2.tex })) });
+        }
+        if (vSign) {
+          const gv = markShared(new THREE.BoxGeometry(vSign.w, vSign.h, 0.34));
+          gv.translate(edgeX - vSign.out, vSign.y, vSign.z);
+          layers.push({ geometry: gv, material: markShared(new THREE.MeshBasicMaterial({ map: vSign.tex })) });
+        }
+        return layers;
+      };
+
+      return {
+        // A: Sai Yeung Choi South Electronics & Fast-Food Block (photo-2: 美心MX, 豐澤FORTRESS, 發記甜品)
+        hkStreetBlockA: makeBlock({
+          w: 13.4, h: 31.0, d: 14.2, map: hkTex.tongLauAMap, emissiveMap: hkTex.tongLauAEmissive, roofStyle: 'tank',
+          hSign1: { w: 5.4, h: 2.3, out: 3.1, y: 12.8, z: 3.2, tex: hkTex.mkSignMaxim },
+          hSign2: { w: 3.8, h: 3.1, out: 2.3, y: 8.6, z: -2.4, tex: hkTex.mkSignFortress },
+          vSign: { w: 2.2, h: 7.4, out: 1.5, y: 17.8, z: -4.2, tex: hkTex.vertSignA },
+        }),
+        // B: Nathan Road Neon Hotel & Pharmacy Block (photo-5: 海龍賓館, 麗晶賓館, 大藥房堂)
+        hkStreetBlockB: makeBlock({
+          w: 13.8, h: 37.0, d: 13.8, map: hkTex.tongLauBMap, emissiveMap: hkTex.tongLauBEmissive, roofStyle: 'stepped',
+          hSign1: { w: 5.8, h: 2.3, out: 3.3, y: 14.2, z: -2.6, tex: hkTex.mkSignHoiLoon },
+          hSign2: { w: 4.8, h: 2.1, out: 2.7, y: 9.4, z: 3.6, tex: hkTex.mkSignRegent },
+          vSign: { w: 2.1, h: 6.8, out: 1.5, y: 19.6, z: 4.2, tex: hkTex.vertSignF },
+        }),
+        // C: Mong Kok Night Market & Cha Chaan Teng Block (photo-3: 明苑茶餐廳, 譚仔雲南米線, 中信押)
+        hkStreetBlockC: makeBlock({
+          w: 12.8, h: 27.0, d: 14.6, map: hkTex.tongLauCMap, emissiveMap: hkTex.tongLauCEmissive, roofStyle: 'tank',
+          hSign1: { w: 5.6, h: 2.1, out: 3.2, y: 11.4, z: 2.4, tex: hkTex.mkSignMingYuen },
+          hSign2: { w: 4.8, h: 1.6, out: 2.6, y: 7.8, z: -3.2, tex: hkTex.mkSignTamJai },
+          vSign: { w: 2.8, h: 3.5, out: 2.1, y: 16.0, z: 4.4, tex: hkTex.pawnSign },
+        }),
+        // D: Modern Glass Commercial & Jewellery Plaza (photo-2/6: 大家樂, 鐳射CITICALL, 周生生金行)
+        hkStreetBlockD: makeBlock({
+          w: 14.2, h: 42.0, d: 14.0, map: hkTex.tongLauDMap, emissiveMap: hkTex.tongLauDEmissive, roofStyle: 'stepped',
+          hSign1: { w: 5.0, h: 2.6, out: 2.9, y: 11.2, z: -3.0, tex: hkTex.mkSignCafeCoral },
+          hSign2: { w: 4.4, h: 2.2, out: 2.5, y: 15.8, z: 3.0, tex: hkTex.mkSignCiticall },
+          vSign: { w: 2.3, h: 7.6, out: 1.6, y: 22.0, z: -4.2, tex: hkTex.vertSignE },
+        }),
+        // E: Classic Old Mong Kok Tong Lau (photo-4: 宏發燒臘, 澤記茶餐廳, 零食山莊)
+        hkStreetBlockE: makeBlock({
+          w: 12.6, h: 24.5, d: 13.6, map: hkTex.tongLauEMap, emissiveMap: hkTex.tongLauEEmissive, roofStyle: 'parapet',
+          hSign1: { w: 5.4, h: 1.9, out: 3.0, y: 9.8, z: 2.8, tex: hkTex.mkSignWangFat },
+          hSign2: { w: 4.8, h: 2.2, out: 2.7, y: 14.2, z: -3.2, tex: hkTex.mkSignLungShing },
+          vSign: { w: 2.2, h: 8.0, out: 1.5, y: 15.2, z: 4.0, tex: hkTex.vertSignB },
+        }),
+        // F: Classic Nathan Road Neon Mansion (photo-6: 北京酒樓, 龍門酒家, 永亨銀行)
+        hkStreetBlockF: makeBlock({
+          w: 13.6, h: 35.0, d: 14.4, map: hkTex.tongLauFMap, emissiveMap: hkTex.tongLauFEmissive, roofStyle: 'stepped',
+          hSign1: { w: 5.8, h: 2.2, out: 3.3, y: 12.6, z: -2.2, tex: hkTex.mkSignPeking },
+          hSign2: { w: 4.8, h: 2.2, out: 2.8, y: 17.6, z: 3.4, tex: hkTex.mkSignMaxim },
+          vSign: { w: 2.0, h: 7.4, out: 1.4, y: 16.5, z: -4.4, tex: hkTex.vertSignC },
+        }),
+      };
     })(),
 
-    hkStreetBlockB: (() => {
-      const hkTex = getHongKongVisualTextures(THREE);
-      const bodyGeo = markShared(new THREE.BoxGeometry(13.2, 50.0, 14.0));
-      bodyGeo.translate(0, 11.0, 0); // -14..+36
-      const trimParts = [
-        (() => { const a = new THREE.BoxGeometry(14.2, 0.75, 14.8); a.translate(0, 5.2, 0); return a; })(),
-        (() => { const p = new THREE.BoxGeometry(9.6, 4.0, 9.6); p.translate(0, 38.0, 0); return p; })(),
-        (() => { const b1 = new THREE.BoxGeometry(3.4, 0.24, 0.24); b1.translate(8.2, 16.0, -3.2); return b1; })(),
-        (() => { const b2 = new THREE.BoxGeometry(3.4, 0.24, 0.24); b2.translate(-8.2, 15.0, 3.4); return b2; })(),
-      ];
-      const trimGeo = mergeGeometries(THREE, trimParts);
-      trimParts.forEach((g) => g.dispose());
-      const neonGold = markShared(new THREE.BoxGeometry(2.3, 6.2, 0.34));
-      neonGold.translate(8.4, 14.0, -3.2);
-      const neonEmerald = markShared(new THREE.BoxGeometry(2.3, 6.4, 0.34));
-      neonEmerald.translate(-8.4, 13.4, 3.4);
+    hkRedMinibus: (() => {
+      // Iconic Mong Kok 16-Seater Red-Roof Cream Minibus (紅Van, photo-4!) parked in roadside bays
+      const bodyGeo = markShared(new THREE.BoxGeometry(2.15, 1.38, 6.2));
+      bodyGeo.translate(0, 1.05, 0);
+      const roofGeo = markShared(new THREE.BoxGeometry(2.08, 0.72, 6.0));
+      roofGeo.translate(0, 2.08, 0);
+      const stripeGeo = markShared(new THREE.BoxGeometry(2.20, 0.22, 6.24));
+      stripeGeo.translate(0, 1.18, 0);
+      const redGeo = mergeGeometries(THREE, [roofGeo, stripeGeo]);
+      roofGeo.dispose(); stripeGeo.dispose();
+      const glassGeo = markShared(new THREE.BoxGeometry(2.18, 0.56, 5.75));
+      glassGeo.translate(0, 1.56, 0.05);
+      const wheelParts = [
+        [-0.95, 0.42, 1.9], [0.95, 0.42, 1.9], [-0.95, 0.42, -1.9], [0.95, 0.42, -1.9],
+      ].map(([wx, wy, wz]) => {
+        const w = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 10);
+        w.rotateZ(Math.PI / 2);
+        w.translate(wx, wy, wz);
+        return w;
+      });
+      const wheelGeo = mergeGeometries(THREE, wheelParts);
+      wheelParts.forEach((g) => g.dispose());
+      const destBoard = markShared(new THREE.BoxGeometry(0.95, 0.34, 0.12));
+      destBoard.translate(0, 1.85, 3.06);
+      const tailGeo = markShared(new THREE.BoxGeometry(1.85, 0.22, 0.10));
+      tailGeo.translate(0, 0.88, -3.12);
       return [
-        {
-          geometry: bodyGeo,
-          material: markShared(new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            map: hkTex.tongLauBMap,
-            emissive: 0xffffff,
-            emissiveMap: hkTex.tongLauBEmissive,
-            emissiveIntensity: 0.96,
-            roughness: 0.64,
-            metalness: 0.16,
-          })),
-        },
-        { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.68, metalness: 0.36 })) },
-        { geometry: neonGold, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignC })) },
-        { geometry: neonEmerald, material: markShared(new THREE.MeshBasicMaterial({ map: hkTex.vertSignD })) },
+        { geometry: bodyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xf4e8c6, roughness: 0.44, metalness: 0.18 })) },
+        { geometry: redGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xc61822, roughness: 0.36, metalness: 0.28 })) },
+        { geometry: glassGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x162230, roughness: 0.15, metalness: 0.72 })) },
+        { geometry: wheelGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85 })) },
+        { geometry: destBoard, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffe46b })) },
+        { geometry: tailGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff2824 })) },
       ];
     })(),
 
@@ -10690,8 +11183,9 @@ export function createHkHighwayGantry(THREE, textures, titleZh, titleEn, routeNu
 }
 
 /**
- * 2. Mong Kok / Causeway Bay Iconic Overhanging Neon Sign Archway
- * Features protruding Cantonese neon signs on steel brackets + iconic red/gold "當" Pawnshop Bat-Coin sign!
+ * 2. Mong Kok / Sai Yeung Choi St / Causeway Bay Photo-Faithful Multi-Tier Overhanging Neon Sign Canopy
+ * Directly modeled on real Nathan Road & Sai Yeung Choi St South neon jungles (photos 2-6):
+ * Dense staggered layers of protruding Cantonese neon signs, steel trusses, and iconic bat-coin pawn signs!
  */
 export function createHkNeonStreetArch(THREE, textures, variant = 0) {
   const g = new THREE.Group();
@@ -10701,150 +11195,362 @@ export function createHkNeonStreetArch(THREE, textures, variant = 0) {
 
   // Vertical wall-edge steel support frames strictly off-road (|x| = 15.8)
   for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 28.0, 0.65), trussMat);
-    p.position.set(sx * 15.8, 2.0, 0);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 30.0, 0.65), trussMat);
+    p.position.set(sx * 15.8, 3.0, 0);
     g.add(p);
   }
+  // Overhead steel cross-trusses (two tiers for authentic layered Mong Kok sign density!)
+  for (const ty of [12.4, 16.2]) {
+    const truss = new THREE.Mesh(new THREE.BoxGeometry(31.8, 0.28, 0.28), trussMat);
+    truss.position.set(0, ty, 0);
+    g.add(truss);
+  }
 
-  const presets = [
-    {
-      main: ['旺角 · 彌敦道', '大押 · 海鮮酒家'],
-      mainBg: '#160a1e', mainBorder: '#ff3660', mainFg: '#fff2b2',
-      left: ['龍門大酒樓', 'SEAFOOD'], lBg: '#0b2248', lBorder: '#3ef2ff', lFg: '#ffffff',
-      right: ['金龍麻雀館', 'MAHJONG'], rBg: '#1c1208', rBorder: '#ffbe2e', rFg: '#ffe98a',
-      pawnSide: -1,
-    },
-    {
-      main: ['亞皆老街 · 旺角', '珠寶金行 · 藥房'],
-      mainBg: '#0a1e2e', mainBorder: '#32ffc2', mainFg: '#ffffff',
-      left: ['新光戲院', 'THEATRE'], lBg: '#2b0a14', lBorder: '#ff4872', lFg: '#ffe4c4',
-      right: ['周大福珠寶', 'JEWELLERY'], rBg: '#2e080c', rBorder: '#ffcf38', rFg: '#fff8d4',
-      pawnSide: 1,
-    },
-    {
-      main: ['銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY'],
-      mainBg: '#180828', mainBorder: '#ff52d8', mainFg: '#ffffff',
-      left: ['鐘錶名店', 'WATCHES'], lBg: '#082038', lBorder: '#4cf4ff', lFg: '#ffffff',
-      right: ['翠華餐廳', 'TSUI WAH'], rBg: '#062c1c', rBorder: '#44ff9c', rFg: '#fff8cc',
-      pawnSide: -1,
-    },
-  ];
-  const cfg = presets[variant % presets.length];
+  const addSign = (tex, w, h, x, y, z = 0) => {
+    const mat = new THREE.MeshBasicMaterial({ map: tex });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.38), [
+      sideMat, sideMat, sideMat, sideMat, mat, mat,
+    ]);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+    // Horizontal steel bracket to nearest side post if cantilevered
+    if (Math.abs(x) > 4.5) {
+      const postX = x < 0 ? -15.8 : 15.8;
+      const len = Math.abs(postX - x);
+      const br = new THREE.Mesh(new THREE.BoxGeometry(len, 0.16, 0.16), trussMat);
+      br.position.set((postX + x) * 0.5, y, z);
+      g.add(br);
+    }
+  };
 
-  // High overarching Cantonese neon signboard spanning across road (y = 10.6..14.0 — huge clearance!)
-  const truss = new THREE.Mesh(new THREE.BoxGeometry(31.6, 0.36, 0.36), trussMat);
-  truss.position.set(0, 12.2, 0);
-  g.add(truss);
+  let glowColor = 0xff4268;
+  const v = ((variant % 5) + 5) % 5;
 
-  const mainTex = makeHkNeonSignTex(THREE, cfg.main, cfg.mainBg, cfg.mainBorder, cfg.mainFg, null, 768, 224);
-  const mainMat = new THREE.MeshBasicMaterial({ map: mainTex });
-  const mainBoard = new THREE.Mesh(new THREE.BoxGeometry(14.8, 3.6, 0.45), [
-    sideMat, sideMat, sideMat, sideMat, mainMat, mainMat,
-  ]);
-  mainBoard.position.set(0, 12.2, 0);
-  g.add(mainBoard);
-
-  // Protruding cantilevered side neon signs (lower tier, y = 7.6..10.4, clearly outside center lanes)
-  const leftTex = makeHkNeonSignTex(THREE, cfg.left, cfg.lBg, cfg.lBorder, cfg.lFg);
-  const leftMat = new THREE.MeshBasicMaterial({ map: leftTex });
-  const leftBoard = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.5, 0.36), [
-    sideMat, sideMat, sideMat, sideMat, leftMat, leftMat,
-  ]);
-  leftBoard.position.set(-11.4, 8.6, 2.2);
-  g.add(leftBoard);
-
-  const rightTex = makeHkNeonSignTex(THREE, cfg.right, cfg.rBg, cfg.rBorder, cfg.rFg);
-  const rightMat = new THREE.MeshBasicMaterial({ map: rightTex });
-  const rightBoard = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.5, 0.36), [
-    sideMat, sideMat, sideMat, sideMat, rightMat, rightMat,
-  ]);
-  rightBoard.position.set(11.4, 9.2, -2.0);
-  g.add(rightBoard);
-
-  // Iconic Hong Kong Red & Gold Bat-Coin "當" Pawnshop Neon Sign hanging prominently!
-  const pawnMat = new THREE.MeshBasicMaterial({ map: hkTex.pawnSign });
-  const pawnMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.4, 0.36), [
-    sideMat, sideMat, sideMat, sideMat, pawnMat, pawnMat,
-  ]);
-  pawnMesh.position.set(cfg.pawnSide * 10.6, 11.6, 3.8);
-  g.add(pawnMesh);
+  if (v === 0) {
+    // Variant 0: Classic Nathan Road Mega-Neon Jungle (Photo 6: 周生生珠寶金行, 北京酒樓, 艷桃花, 永亨銀行, 中信押)
+    addSign(hkTex.mkSignChowSangSang, 9.6, 6.8, -3.2, 16.0, 0.2);
+    addSign(hkTex.mkSignPeking, 10.6, 3.4, 5.2, 11.4, -1.6);
+    const peachTex = makeHkNeonSignTex(THREE, ['艷桃花夜總會', 'NIGHT CLUB · 彌敦道'], '#2c0a24', '#ff5ad4', '#ffe678', '#52f2ff', 512, 144);
+    addSign(peachTex, 9.4, 2.7, -5.8, 10.2, 2.2);
+    addSign(hkTex.vertSignC, 2.3, 7.6, 12.6, 14.2, 2.8);
+    addSign(hkTex.pawnSign, 3.2, 4.0, 9.2, 16.2, 3.6);
+    glowColor = 0xff4828;
+  } else if (v === 1) {
+    // Variant 1: 西洋菜南街 Sai Yeung Choi Street South Dense Overlapping Sign Cluster (Photo 2!)
+    const sycBanner = makeHkNeonSignTex(THREE, ['西洋菜南街 · 旺角', 'SAI YEUNG CHOI ST SOUTH'], '#12182c', '#3cf2ff', '#ffe97a', '#ffffff', 640, 176);
+    addSign(sycBanner, 12.2, 3.0, 0, 16.4, -0.4);
+    addSign(hkTex.mkSignMaxim, 8.6, 3.6, 7.6, 12.4, 1.8);
+    addSign(hkTex.mkSignCafeCoral, 7.2, 3.6, 8.6, 8.6, 3.6);
+    addSign(hkTex.mkSignFortress, 5.4, 4.4, -1.8, 11.8, 1.4);
+    addSign(hkTex.mkSignCiticall, 6.6, 3.2, -8.8, 12.4, -1.6);
+    const bookTex = makeHkNeonSignTex(THREE, ['學生書屋 · 買賣舊課本', 'LUSH · SALON GOGO'], '#0e482c', '#68ff9e', '#ffffff', '#ff90dc', 512, 160);
+    addSign(bookTex, 7.2, 2.6, -9.2, 8.8, 2.8);
+    glowColor = 0xffcf38;
+  } else if (v === 2) {
+    // Variant 2: 西洋菜南街 Midnight Dessert & Cha Chaan Teng Neon (Photo 3 & Photo 4!)
+    addSign(hkTex.mkSignMingYuen, 10.2, 3.4, -2.6, 12.6, 0.8);
+    addSign(hkTex.pawnSign, 3.6, 4.4, 5.6, 15.2, 2.0);
+    addSign(hkTex.vertSignA, 2.8, 9.8, -11.4, 14.8, 2.6); // 發記甜品 tall glowing red neon!
+    addSign(hkTex.mkSignTamJai, 7.8, 2.4, 9.4, 10.8, -1.8);
+    addSign(hkTex.mkSignWangFat, 8.2, 2.7, -7.8, 8.8, -2.4);
+    addSign(hkTex.vertSignB, 2.6, 8.8, 12.4, 15.0, 2.4); // 澤記茶餐廳 sky-blue neon!
+    glowColor = 0x3ef2ff;
+  } else if (v === 3) {
+    // Variant 3: Mong Kok Hotel & Pharmacy Layered Neon Cluster (Photo 5!)
+    addSign(hkTex.mkSignHoiLoon, 11.2, 3.8, -1.2, 15.2, 0.4);
+    addSign(hkTex.mkSignRegent, 8.0, 3.2, 8.8, 13.4, -2.0);
+    addSign(hkTex.mkSignLungShing, 8.6, 3.4, 7.2, 9.4, 2.2);
+    const satayTex = makeHkNeonSignTex(THREE, ['沙嗲王 · 足滿堂', 'SATAY KING · FOOT PALACE'], '#1c1038', '#ff64d8', '#ffe45c', '#58f2ff', 512, 160);
+    addSign(satayTex, 8.4, 2.8, -8.8, 10.4, 2.6);
+    addSign(hkTex.vertSignD, 2.3, 7.4, -12.6, 15.8, -2.2);
+    glowColor = 0xff3656;
+  } else {
+    // Variant 4: Causeway Bay Neon Archway
+    const cwbTex = makeHkNeonSignTex(THREE, ['銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY'], '#180828', '#ff52d8', '#ffffff', null, 768, 224);
+    const lTex = makeHkNeonSignTex(THREE, ['鐘錶名店', 'WATCHES'], '#082038', '#4cf4ff', '#ffffff');
+    const rTex = makeHkNeonSignTex(THREE, ['翠華餐廳', 'TSUI WAH'], '#062c1c', '#44ff9c', '#fff8cc');
+    addSign(cwbTex, 14.4, 3.5, 0, 12.6, 0);
+    addSign(lTex, 7.4, 2.5, -11.2, 8.8, 2.2);
+    addSign(rTex, 7.4, 2.5, 11.2, 9.2, -2.0);
+    addSign(hkTex.pawnSign, 3.2, 4.0, -10.2, 12.8, 3.6);
+    glowColor = 0xff52d8;
+  }
 
   if (textures?.glow) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: textures.glow, color: cfg.mainBorder, transparent: true, opacity: 0.40,
+      map: textures.glow, color: glowColor, transparent: true, opacity: 0.42,
       blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    glow.position.set(0, 12.2, 0.6);
-    glow.scale.set(24, 10, 1);
+    glow.position.set(0, 13.0, 0.8);
+    glow.scale.set(28, 13, 1);
     g.add(glow);
   }
   return g;
 }
 
 /**
- * 3. Langham Place (朗豪坊 — Mong Kok Iconic 59-Story Reflective Blue Tower + Glowing Dome Crown & Mall Atrium).
+ * 3. Langham Place (朗豪坊 — Mong Kok Iconic 59-Story Reflective Blue Tower, Glowing Dome Crown, Atrium & Skybridge).
  */
 export function createLanghamPlace(THREE, textures) {
   const g = new THREE.Group();
   const sTex = getShibuyaVisualTextures(THREE);
   const blueGlassMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0x86c4ff,
+    color: 0x90ceff,
     map: sTex.glassTower,
-    emissive: 0x5ba8ff,
+    emissive: 0x5eb2ff,
     emissiveMap: sTex.glassTowerEmissive,
-    emissiveIntensity: 0.95,
-    roughness: 0.16,
-    metalness: 0.78,
+    emissiveIntensity: 1.05,
+    roughness: 0.14,
+    metalness: 0.80,
   }));
-  const greyBandMat = markShared(new THREE.MeshStandardMaterial({ color: 0x606b7c, roughness: 0.34, metalness: 0.62 }));
-  const domeMat = markShared(new THREE.MeshBasicMaterial({ color: 0x76e8ff }));
-  const podiumMat = markShared(new THREE.MeshStandardMaterial({ color: 0x222938, roughness: 0.45, metalness: 0.42 }));
+  const greyBandMat = markShared(new THREE.MeshStandardMaterial({ color: 0x647082, roughness: 0.34, metalness: 0.62 }));
+  const domeMat = markShared(new THREE.MeshBasicMaterial({ color: 0x76ecff }));
+  const podiumMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1d2638, roughness: 0.38, metalness: 0.52 }));
+  const neonCyan = markShared(new THREE.MeshBasicMaterial({ color: 0x5cf2ff }));
+  const neonPink = markShared(new THREE.MeshBasicMaterial({ color: 0xff66d4 }));
 
-  // Vibrant glowing Langham Place Shopping Mall Podium (-14..+20)
-  const podium = new THREE.Mesh(new THREE.BoxGeometry(24.0, 34.0, 28.0), podiumMat);
-  podium.position.set(0, 3.0, 0);
+  // Vibrant glowing Langham Place 15-story Shopping Mall Atrium Podium (-14..+24)
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(26.0, 38.0, 32.0), podiumMat);
+  podium.position.set(0, 5.0, 0);
   g.add(podium);
 
-  // Illuminated colorful mall atrium façade & bold "朗豪坊 LANGHAM PLACE" LED sign facing road (-X)
-  const signTex = makeHkNeonSignTex(THREE, ['LANGHAM PLACE', '朗豪坊 · 旺角'], '#0c1d3e', '#5cf0ff', '#ffffff', '#ff6ed6', 640, 256);
+  // Diagonal X-brace glowing cyan/magenta architectural LED ribs on the glass mall facade
+  for (const ry of [12.0, 21.0]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(26.6, 0.65, 32.6), ry > 16 ? neonCyan : neonPink);
+    strip.position.set(0, ry, 0);
+    g.add(strip);
+  }
+
+  // Bold "LANGHAM PLACE · 朗豪坊" LED signage facing BOTH roadside (-X) AND approaching driver (+Z)!
+  const signTex = makeHkNeonSignTex(THREE, ['LANGHAM PLACE', '朗 豪 坊 · 旺 角'], '#0b1c40', '#5cf0ff', '#ffffff', '#ff70dc', 640, 256);
   const signMat = new THREE.MeshBasicMaterial({ map: signTex });
-  const facadeSign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.5, 22.0), [
+  const facadeSide = new THREE.Mesh(new THREE.BoxGeometry(0.6, 9.5, 24.0), [
     signMat, signMat, podiumMat, podiumMat, signMat, signMat,
   ]);
-  facadeSign.position.set(-12.2, 13.5, 0);
-  g.add(facadeSign);
+  facadeSide.position.set(-13.2, 15.5, 0);
+  const facadeFront = new THREE.Mesh(new THREE.BoxGeometry(20.0, 8.8, 0.6), [
+    podiumMat, podiumMat, podiumMat, podiumMat, signMat, signMat,
+  ]);
+  facadeFront.position.set(-2.0, 15.5, 16.2);
+  g.add(facadeSide, facadeFront);
 
-  // Warm golden retail glass base
-  const retailGlow = new THREE.Mesh(new THREE.BoxGeometry(24.4, 6.2, 26.5), markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c })));
-  retailGlow.position.set(0, 3.1, 0);
+  // Warm golden 2-story atrium glass entrance glow
+  const retailGlow = new THREE.Mesh(new THREE.BoxGeometry(26.5, 7.0, 30.5), markShared(new THREE.MeshBasicMaterial({ color: 0xffe8a6 })));
+  retailGlow.position.set(0, 3.5, 0);
   g.add(retailGlow);
 
-  // Soaring 59-story reflective light-blue office tower with 2 signature grey horizontal bands (+20..+88)
-  const tower = new THREE.Mesh(new THREE.BoxGeometry(19.0, 74.0, 19.0), blueGlassMat);
-  tower.position.set(2.0, 52.0, 0);
+  // Soaring 59-story reflective light-blue office tower with 2 signature grey mechanical bands (+24..+94)
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(20.0, 76.0, 20.0), blueGlassMat);
+  tower.position.set(2.0, 56.0, 0);
   g.add(tower);
-  for (const by of [44.0, 68.0]) {
-    const band = new THREE.Mesh(new THREE.BoxGeometry(19.4, 2.8, 19.4), greyBandMat);
+  for (const by of [48.0, 72.0]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(20.5, 2.8, 20.5), greyBandMat);
     band.position.set(2.0, by, 0);
     g.add(band);
   }
 
-  // Signature Illuminated Langham Place Rooftop Dome!
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(8.8, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), domeMat);
-  dome.position.set(2.0, 88.5, 0);
-  g.add(dome);
-  const domeRing = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 1.4, 16), markShared(new THREE.MeshBasicMaterial({ color: 0xff70d8 })));
-  domeRing.position.set(2.0, 88.6, 0);
-  g.add(domeRing);
+  // Signature Illuminated Langham Place Geodesic Rooftop Dome + Pink Neon Crown Ring!
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(9.4, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), domeMat);
+  dome.position.set(2.0, 94.0, 0);
+  const domeRing = new THREE.Mesh(new THREE.CylinderGeometry(9.8, 9.8, 1.5, 16), neonPink);
+  domeRing.position.set(2.0, 94.2, 0);
+  g.add(dome, domeRing);
 
   if (textures?.glow) {
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: textures.glow, color: 0x62e2ff, transparent: true, opacity: 0.55,
+      map: textures.glow, color: 0x62e8ff, transparent: true, opacity: 0.62,
       blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    halo.position.set(2.0, 94.0, 0);
-    halo.scale.set(34, 24, 1);
+    halo.position.set(2.0, 100.0, 0);
+    halo.scale.set(38, 26, 1);
     g.add(halo);
+  }
+  return g;
+}
+
+/**
+ * 3B. Wai Fung Plaza (惠豐中心 · 旺角彌敦道664號 — Iconic Mong Kok Corner Giant Wrap-Around LED Mega-Screen & Retail Arcade).
+ */
+export function createHkWaiFungPlaza(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const sTex = getShibuyaVisualTextures(THREE);
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x202634, roughness: 0.52, metalness: 0.44 }));
+  const officeMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xe6e0d6,
+    map: sTex.glassTower,
+    emissive: 0xffe4b4,
+    emissiveMap: sTex.glassTowerEmissive,
+    emissiveIntensity: 0.72,
+    roughness: 0.36,
+    metalness: 0.45,
+  }));
+  const ledMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: hkTex.waiFungLedMap,
+    emissive: 0xffffff,
+    emissiveMap: hkTex.waiFungLedEmissive,
+    emissiveIntensity: 1.25,
+    roughness: 0.25,
+  }));
+
+  // 18-story corner commercial tower (-14..+48)
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(22.0, 62.0, 24.0), officeMat);
+  tower.position.set(1.0, 17.0, 0);
+  g.add(tower);
+
+  // Dark steel corner frame + Giant blazing L-shaped corner LED mega-screen facing BOTH approach (+Z) and road (-X)!
+  const screenSide = new THREE.Mesh(new THREE.BoxGeometry(0.8, 17.5, 22.0), ledMat);
+  screenSide.position.set(-10.3, 18.0, 0.5);
+  const screenFront = new THREE.Mesh(new THREE.BoxGeometry(19.5, 17.5, 0.8), ledMat);
+  screenFront.position.set(-0.2, 18.0, 12.3);
+  const topCrown = new THREE.Mesh(new THREE.BoxGeometry(23.2, 2.2, 25.2), darkMat);
+  topCrown.position.set(1.0, 48.5, 0);
+  g.add(screenSide, screenFront, topCrown);
+
+  // Blazing street-level Mong Kok retail fascia ("莎莎 Sasa · 周大福 · 惠豐商場") + golden glass ground arcade
+  const retailTex = makeHkNeonSignTex(THREE, ['惠豐中心商場 · 彌敦道664號', '莎莎 Sasa · 周大福 · 豐澤'], '#b81028', '#ffe864', '#ffffff', '#ffdf64', 640, 176);
+  const retailMat = new THREE.MeshBasicMaterial({ map: retailTex });
+  const fasciaSide = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.6, 23.0), retailMat);
+  fasciaSide.position.set(-10.4, 7.2, 0);
+  const fasciaFront = new THREE.Mesh(new THREE.BoxGeometry(21.0, 3.6, 0.6), retailMat);
+  fasciaFront.position.set(0.5, 7.2, 12.4);
+  const shopBase = new THREE.Mesh(new THREE.BoxGeometry(22.6, 5.2, 24.6), markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c })));
+  shopBase.position.set(0.8, 2.6, 0);
+  g.add(fasciaSide, fasciaFront, shopBase);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xff6e38, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(-8.0, 18.0, 10.0);
+    glow.scale.set(34, 24, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * 3C. HSBC Mong Kok Building (滙豐銀行旺角總行 · 673 Nathan Rd — Crisp White-and-Glass Tower + Iconic Red Hexagon Crown).
+ */
+export function createHkHsbcMongKok(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const whiteCladMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf2f4f8, roughness: 0.40, metalness: 0.25 }));
+  const towerMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xeef4fc,
+    map: hkTex.hkHighRiseMap,
+    emissive: 0xd8ecff,
+    emissiveMap: hkTex.hkHighRiseEmissive,
+    emissiveIntensity: 0.72,
+    roughness: 0.34,
+    metalness: 0.42,
+  }));
+  const redBandMat = markShared(new THREE.MeshBasicMaterial({ color: 0xdb0011 }));
+  const glassHallMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff6dc }));
+
+  // Grand double-height HSBC Banking Hall Podium (-14..+12)
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(24.0, 26.0, 32.0), whiteCladMat);
+  podium.position.set(0, -1.0, 0);
+  const hallGlow = new THREE.Mesh(new THREE.BoxGeometry(24.5, 6.8, 32.5), glassHallMat);
+  hallGlow.position.set(0, 3.4, 0);
+  const redTrim = new THREE.Mesh(new THREE.BoxGeometry(24.8, 1.1, 32.6), redBandMat);
+  redTrim.position.set(0, 12.2, 0);
+  g.add(podium, hallGlow, redTrim);
+
+  // Crisp modern HSBC Mong Kok white-ribbed tower rising above (+12..+62)
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(19.0, 52.0, 24.0), towerMat);
+  shaft.position.set(-1.5, 37.0, 0);
+  const roofBox = new THREE.Mesh(new THREE.BoxGeometry(20.0, 4.5, 25.0), whiteCladMat);
+  roofBox.position.set(-1.5, 64.5, 0);
+  g.add(shaft, roofBox);
+
+  // Iconic Illuminated Red-and-White Hexagonal HSBC 滙豐銀行 Signs (podium + rooftop crown, BOTH +X roadside & +Z approach!)
+  const hsbcMat = new THREE.MeshBasicMaterial({ map: hkTex.hsbcSignTex });
+  const podSide = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.2, 18.0), hsbcMat);
+  podSide.position.set(12.3, 10.0, 0);
+  const podFront = new THREE.Mesh(new THREE.BoxGeometry(17.0, 4.2, 0.6), hsbcMat);
+  podFront.position.set(1.0, 10.0, 16.3);
+  const crownSide = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.4, 21.0), hsbcMat);
+  crownSide.position.set(8.6, 61.0, 0);
+  const crownFront = new THREE.Mesh(new THREE.BoxGeometry(18.5, 5.4, 0.6), hsbcMat);
+  crownFront.position.set(-1.5, 61.0, 12.6);
+  g.add(podSide, podFront, crownSide, crownFront);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xff2838, transparent: true, opacity: 0.44,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(6.0, 61.0, 10.0);
+    glow.scale.set(34, 18, 1);
+    g.add(glow);
+  }
+  return g;
+}
+
+/**
+ * 3D. Sino Centre (信和中心 · 旺角彌敦道582號 — Iconic Hong Kong Anime/Manga/Retro-Gaming Pop-Culture Arcade Tower).
+ */
+export function createHkSinoCentre(THREE, textures) {
+  const g = new THREE.Group();
+  const hkTex = getHongKongVisualTextures(THREE);
+  const sTex = getShibuyaVisualTextures(THREE);
+  const bronzeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4c4036, roughness: 0.44, metalness: 0.56 }));
+  const darkGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x2a364c,
+    map: sTex.glassTower,
+    emissive: 0xffcf78,
+    emissiveMap: sTex.glassTowerEmissive,
+    emissiveIntensity: 0.85,
+    roughness: 0.24,
+    metalness: 0.68,
+  }));
+  const goldLedMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe44a }));
+  const redLedMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe61c28 }));
+
+  // Busy 4-story Sino Centre retail arcade podium (-14..+14)
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(22.0, 28.0, 28.0), bronzeMat);
+  podium.position.set(0, 0, 0);
+  const arcadeGlow = new THREE.Mesh(new THREE.BoxGeometry(22.6, 6.2, 28.5), markShared(new THREE.MeshBasicMaterial({ color: 0xffebb0 })));
+  arcadeGlow.position.set(0, 3.1, 0);
+  g.add(podium, arcadeGlow);
+
+  // Iconic protruding red-and-gold entrance canopy + blazing "信和中心 SINO CENTRE" marquee facing +X (road) & +Z (approach)!
+  const sinoMat = new THREE.MeshBasicMaterial({ map: hkTex.sinoSignTex });
+  const canopySide = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3.8, 22.0), [
+    sinoMat, sinoMat, redLedMat, redLedMat, sinoMat, sinoMat,
+  ]);
+  canopySide.position.set(12.2, 8.6, 0);
+  const canopyFront = new THREE.Mesh(new THREE.BoxGeometry(19.0, 4.4, 0.7), sinoMat);
+  canopyFront.position.set(1.5, 11.2, 14.3);
+  g.add(canopySide, canopyFront);
+
+  // Pop-culture / anime / gaming neon upper fascia banner
+  const popTex = makeHkNeonSignTex(THREE, ['動漫精品 · 電玩遊戲 · 黑膠唱片', 'ANIME · GAMES · VINYL · MANGA'], '#12183a', '#48f2ff', '#ffe95c', '#ff64d8', 640, 160);
+  const popMat = new THREE.MeshBasicMaterial({ map: popTex });
+  const popSide = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 22.0), popMat);
+  popSide.position.set(11.3, 13.4, 0);
+  g.add(popSide);
+
+  // Chamfered bronze-and-dark-glass Sino Centre commercial tower (+14..+54) with glowing gold/red trim
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(18.0, 44.0, 22.0), darkGlassMat);
+  tower.position.set(-1.0, 34.0, 0);
+  const crownGold = new THREE.Mesh(new THREE.BoxGeometry(18.8, 1.4, 22.8), goldLedMat);
+  crownGold.position.set(-1.0, 56.2, 0);
+  const crownSign = new THREE.Mesh(new THREE.BoxGeometry(17.0, 4.6, 0.7), sinoMat);
+  crownSign.position.set(-1.0, 50.0, 11.4);
+  g.add(tower, crownGold, crownSign);
+
+  if (textures?.glow) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0xffc838, transparent: true, opacity: 0.52,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.set(10.0, 10.0, 8.0);
+    glow.scale.set(32, 18, 1);
+    g.add(glow);
   }
   return g;
 }
