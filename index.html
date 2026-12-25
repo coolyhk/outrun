@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261224d" />
+  <link rel="stylesheet" href="style.css?v=20261225a" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -409,7 +409,7 @@
             <span id="title-best" class="best-badge mono">BEST 000000</span>
           </div>
 
-          <!-- Row 2: Live 4-Car Selector + Micro-Spec Readout -->
+          <!-- Row 2: Live 7-Car Selector + Micro-Spec Readout -->
           <div class="dock-row dock-row-car" role="group" aria-label="Select car">
             <span class="dock-label">CAR</span>
             <div class="car-picker-col">
@@ -419,6 +419,8 @@
                 <button type="button" class="car-btn car-devilz" data-car="devilz" aria-pressed="false"><span class="car-swatch"></span>DEVIL Z</button>
                 <button type="button" class="car-btn car-r34" data-car="r34" aria-pressed="false"><span class="car-swatch"></span>GT-R R34</button>
                 <button type="button" class="car-btn car-model3" data-car="model3" aria-pressed="false"><span class="car-swatch"></span>MODEL 3</button>
+                <button type="button" class="car-btn car-tofu" data-car="tofu" aria-pressed="false"><span class="car-swatch"></span>TOFU</button>
+                <button type="button" class="car-btn car-imp" data-car="imp" aria-pressed="false"><span class="car-swatch"></span>THE IMP</button>
               </div>
               <div id="car-spec-line" class="car-spec-line mono">V8 TWIN-TURBO · BALANCED</div>
             </div>
@@ -452,6 +454,15 @@
                 <button type="button" class="traffic-btn" data-traffic="MID">MID</button>
                 <button type="button" class="traffic-btn selected" data-traffic="HIGH">HIGH</button>
                 <button type="button" class="traffic-btn" data-traffic="JAM">JAM</button>
+              </div>
+            </div>
+
+            <div class="drawer-row" role="group" aria-label="Visual quality">
+              <span class="picker-label">QUALITY</span>
+              <div id="quality-buttons-title" class="quality-buttons">
+                <button type="button" class="quality-btn" data-quality="LOW" aria-pressed="false">LOW</button>
+                <button type="button" class="quality-btn" data-quality="MED" aria-pressed="false">MED</button>
+                <button type="button" class="quality-btn selected" data-quality="HIGH" aria-pressed="true">HIGH</button>
               </div>
             </div>
 
@@ -515,6 +526,14 @@
             <button type="button" class="traffic-btn" data-traffic="MID">MID</button>
             <button type="button" class="traffic-btn selected" data-traffic="HIGH">HIGH</button>
             <button type="button" class="traffic-btn" data-traffic="JAM">JAM</button>
+          </div>
+        </div>
+        <div class="traffic-picker pause-quality-picker" role="group" aria-label="Visual quality">
+          <span class="picker-label">QUALITY</span>
+          <div id="quality-buttons-pause" class="quality-buttons">
+            <button type="button" class="quality-btn" data-quality="LOW" aria-pressed="false">LOW</button>
+            <button type="button" class="quality-btn" data-quality="MED" aria-pressed="false">MED</button>
+            <button type="button" class="quality-btn selected" data-quality="HIGH" aria-pressed="true">HIGH</button>
           </div>
         </div>
         <div class="audio-mixer pause-audio-mixer" role="group" aria-label="Audio volume">
@@ -606,6 +625,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261224c"></script>
+  <script type="module" src="src/game3d.js?v=20261225a"></script>
 </body>
 </html>

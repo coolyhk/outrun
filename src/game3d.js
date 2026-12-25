@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261224c';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261225a';
 import {
   BIOMES,
   STAGE_LEN,
@@ -21,13 +21,14 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261222d';
+} from './physics.js?v=20261225a';
 import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261222g';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
 const STORAGE_CRT_KEY = 'sunset_drive_86_crt';
 const STORAGE_TRAFFIC_KEY = 'sunset_drive_86_traffic';
+const STORAGE_QUALITY_KEY = 'sunset_drive_86_quality';
 const STORAGE_STEER_KEY = 'sunset_drive_86_steer';
 const STORAGE_BGM_VOL_KEY = 'sunset_drive_86_bgm_vol';
 const STORAGE_SFX_VOL_KEY = 'sunset_drive_86_sfx_vol';
@@ -35,6 +36,12 @@ const STORAGE_COURSE_KEY = 'sunset_drive_86_course';
 const STORAGE_CAR_KEY = 'sunset_drive_86_car';
 const STORAGE_MODE_KEY = 'sunset_drive_86_mode';
 const STORAGE_DEV_KEY = 'sunset_drive_86_dev';
+
+const QUALITY_PRESETS = {
+  LOW:  { id: 'LOW',  maxDpr: 1.0,  shadows: false, shadowSize: 512,  camFar: 560, fogMul: 1.25, particleRate: 0.35, trafficCap: 12 },
+  MED:  { id: 'MED',  maxDpr: 1.35, shadows: true,  shadowSize: 512,  camFar: 760, fogMul: 1.06, particleRate: 0.70, trafficCap: 20 },
+  HIGH: { id: 'HIGH', maxDpr: 2.0,  shadows: true,  shadowSize: 1024, camFar: 950, fogMul: 1.00, particleRate: 1.00, trafficCap: 30 },
+};
 
 const DEV_STAGE_LISTS = {
   wangan: [
@@ -66,6 +73,8 @@ const PLAYER_CARS = {
   devilz: { id: 'devilz', label: 'DEVIL Z', spec: 'L28 TWIN-TURBO · DRIFT PUNCH' },
   r34: { id: 'r34', label: 'GT-R R34', spec: 'RB26 TWIN-TURBO · AWD GRIP' },
   model3: { id: 'model3', label: 'MODEL 3', spec: 'DUAL-MOTOR EV · INSTANT TORQUE' },
+  tofu: { id: 'tofu', label: 'TOFU', spec: '4A-GE 16V · TOUGE DRIFT' },
+  imp: { id: 'imp', label: 'THE IMP', spec: 'EJ20 BOXER AWD · TOUGE KING' },
 };
 
 const COURSES = {
@@ -109,13 +118,18 @@ const CAMERA_MODES = [
 ];
 
 const TRAFFIC_SPECS = [
-  { variant: 'convertible', color: 0x2692ec },
-  { variant: 'coupe', color: 0xf5b800 },
-  { variant: 'sedan', color: 0xf2f4f7 },
-  { variant: 'pickup', color: 0x2ec4b6 },
-  { variant: 'van', color: 0xe64d43 },
-  { variant: 'coupe', color: 0x5c7cfa },
-  { variant: 'sedan', color: 0xff8c42 },
+  { variant: 'sport', color: 0xe63946, minSpd: 34, maxSpd: 45 },
+  { variant: 'mpv', color: 0xf0f3f7, minSpd: 26, maxSpd: 35 },
+  { variant: 'sedan', color: 0x2b394a, minSpd: 28, maxSpd: 38 },
+  { variant: 'lorry', color: 0x2674c4, minSpd: 21, maxSpd: 27 },
+  { variant: 'coupe', color: 0xf5b800, minSpd: 32, maxSpd: 42 },
+  { variant: 'mpv', color: 0x1a1e26, minSpd: 26, maxSpd: 35 },
+  { variant: 'sport', color: 0x2892f0, minSpd: 35, maxSpd: 46 },
+  { variant: 'van', color: 0xd9483b, minSpd: 25, maxSpd: 33 },
+  { variant: 'sedan', color: 0xcbd2dc, minSpd: 28, maxSpd: 37 },
+  { variant: 'lorry', color: 0x2a9d8f, minSpd: 21, maxSpd: 27 },
+  { variant: 'convertible', color: 0xff7b36, minSpd: 31, maxSpd: 41 },
+  { variant: 'pickup', color: 0x3b8ea5, minSpd: 26, maxSpd: 34 },
 ];
 
 const MAP_NODE_POS = {
@@ -1023,7 +1037,15 @@ class Outrun3DGame {
       (navigator.maxTouchPoints || 0) > 0 ||
       isCoarse ||
       params.get('mobilePreview') === '1';
-    this.maxDpr = (this.isTouch || isCoarse) ? 1.5 : 2;
+    // Visual Quality preset (auto-defaults to MED on touch/mobile phones, HIGH on desktop)
+    const defaultQuality = (this.isTouch || isCoarse) ? 'MED' : 'HIGH';
+    const urlQuality = (params.get('quality') || '').toUpperCase();
+    const savedQuality = (localStorage.getItem(STORAGE_QUALITY_KEY) || defaultQuality).toUpperCase();
+    this.visualQuality = QUALITY_PRESETS[urlQuality]
+      ? urlQuality
+      : (QUALITY_PRESETS[savedQuality] ? savedQuality : defaultQuality);
+    this.qualityPreset = QUALITY_PRESETS[this.visualQuality];
+    this.maxDpr = this.qualityPreset.maxDpr;
 
     // Color management & ACES Filmic WebGL Renderer (Three.js r170 native APIs)
     if (THREE.ColorManagement) {
@@ -1031,13 +1053,13 @@ class Outrun3DGame {
     }
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: this.visualQuality !== 'LOW',
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = getStageVisual(this.initialBiome).exposure;
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = this.qualityPreset.shadows;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (THREE.SRGBColorSpace) {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1049,8 +1071,8 @@ class Outrun3DGame {
 
     const initVis = getStageVisual(this.initialBiome);
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(initVis.fogColor, initVis.fogDensity);
-    this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.3, 950);
+    this.scene.fog = new THREE.FogExp2(initVis.fogColor, initVis.fogDensity * this.qualityPreset.fogMul);
+    this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.3, this.qualityPreset.camFar);
     // Add camera to scene so camera-space peripheral speed-line pool renders!
     this.scene.add(this.camera);
 
@@ -1083,8 +1105,8 @@ class Outrun3DGame {
     this.scene.add(this.ambientLight);
 
     this.sunLight = new THREE.DirectionalLight(initVis.sunLightColor, initVis.sunIntensity);
-    this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.castShadow = this.qualityPreset.shadows;
+    this.sunLight.shadow.mapSize.set(this.qualityPreset.shadowSize, this.qualityPreset.shadowSize);
     this.sunLight.shadow.camera.near = 5;
     this.sunLight.shadow.camera.far = 140;
     const sc = 36;
@@ -1159,6 +1181,7 @@ class Outrun3DGame {
     const savedTraffic = (localStorage.getItem(STORAGE_TRAFFIC_KEY) || 'HIGH').toUpperCase();
     this.trafficDensity = TRAFFIC_PRESETS[savedTraffic] ? savedTraffic : 'HIGH';
     this.syncTrafficUi();
+    this.syncQualityUi();
 
     const savedSteer = (localStorage.getItem(STORAGE_STEER_KEY) || 'SLIDER').toUpperCase();
     this.steerMode = savedSteer === 'BTNS' ? 'BTNS' : 'SLIDER';
@@ -1654,6 +1677,7 @@ class Outrun3DGame {
       mobEvRegenFill: id('mob-ev-regen-fill'),
       mobEvPowerFill: id('mob-ev-power-fill'),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
+      qualityBtns: Array.from(document.querySelectorAll('.quality-btn')),
       volBgmTitle: id('vol-bgm-title'),
       volBgmTitleVal: id('vol-bgm-title-val'),
       volSfxTitle: id('vol-sfx-title'),
@@ -1696,6 +1720,8 @@ class Outrun3DGame {
   }
 
   spawnParticle(wx, wy, wz, type = 'smoke', vx = 0, vy = 1.2, vz = 0, sz = 0.8) {
+    const pRate = this.qualityPreset?.particleRate ?? 1.0;
+    if (pRate < 0.99 && type !== 'firework' && Math.random() > pRate) return;
     const p = this.particles[this.particleCursor];
     this.particleCursor = (this.particleCursor + 1) % this.particles.length;
     p.active = true;
@@ -1990,7 +2016,7 @@ class Outrun3DGame {
     this.course = new RoadCourse(biomeId, this.isPreviewOnly, initialStageIndex);
     this.routeHistory = historyOverride ? [...historyOverride] : [biomeId];
     this.mountStage(this.course.stages[0]);
-    this.spawnTraffic(this.getTrafficPreset().count);
+    this.spawnTraffic(this.getEffectiveTrafficCount());
     this.forkAnnounced = false;
     this.checkpointCrossedFor = initialStageIndex;
     this.preCheckpointDingedFor = -1;
@@ -2044,6 +2070,12 @@ class Outrun3DGame {
     return TRAFFIC_PRESETS[this.trafficDensity] || TRAFFIC_PRESETS.HIGH;
   }
 
+  getEffectiveTrafficCount() {
+    const presetCount = this.getTrafficPreset().count;
+    const cap = this.qualityPreset?.trafficCap ?? MAX_TRAFFIC_POOL;
+    return Math.min(presetCount, cap);
+  }
+
   getTrafficDensityMult() {
     return this.getTrafficPreset().mult;
   }
@@ -2082,9 +2114,14 @@ class Outrun3DGame {
       const mesh = createTrafficCar(THREE, this.textures, spec.variant, spec.color, i);
       this.enhanceVehicleReflections(mesh.group);
       this.scene.add(mesh.group);
-      const spd = 24 + Math.random() * 20;
+      const minSpd = spec.minSpd ?? 24;
+      const maxSpd = spec.maxSpd ?? 44;
+      const spd = minSpd + Math.random() * (maxSpd - minSpd);
       const car = {
         mesh,
+        variant: spec.variant,
+        halfLen: mesh.halfLen || 2.2,
+        halfWid: mesh.halfWid || 0.96,
         s: 65 + i * spacing + Math.random() * 14,
         d: lanes[i % lanes.length],
         targetD: lanes[i % lanes.length],
@@ -2106,7 +2143,7 @@ class Outrun3DGame {
 
   applyTrafficDensityLive() {
     if (!this.course || !this.trafficPool.length) return;
-    const targetCount = this.getTrafficPreset().count;
+    const targetCount = this.getEffectiveTrafficCount();
     const lanes = [-6.4, -2.15, 2.15, 6.4];
 
     // Scale UP: activate pooled inactive cars safely ahead of player (respecting anti-wall rule)
@@ -2175,8 +2212,9 @@ class Outrun3DGame {
     su.uStars.value = vis.stars;
 
     // FogExp2 color & density synced with sky dome and sunlit ocean shader
+    const fogMul = this.qualityPreset?.fogMul ?? 1.0;
     this.scene.fog.color.setHex(vis.fogColor);
-    this.scene.fog.density = vis.fogDensity;
+    this.scene.fog.density = vis.fogDensity * fogMul;
 
     // Grazing golden sunlight + complementary sky/ground hemisphere fill + balanced filmic exposure
     this.sunLight.color.setHex(vis.sunLightColor);
@@ -2194,7 +2232,7 @@ class Outrun3DGame {
     ou.uShallowColor.value.setHex(vis.waterShallow);
     ou.uSkyHor.value.setHex(vis.horizon);
     ou.uFogColor.value.setHex(vis.fogColor);
-    ou.uFogDensity.value = vis.fogDensity;
+    ou.uFogDensity.value = vis.fogDensity * fogMul;
     ou.uShoreFoam.value = vis.shoreFoam ?? 1.0;
     ou.uDualShore.value = vis.dualShore ?? 0.0;
 
@@ -2262,8 +2300,9 @@ class Outrun3DGame {
     su.uSunDir.value.set(this.currentSunAzim, this.currentSunElev, -0.92).normalize();
 
     // Smooth FogExp2 color & density transition across stages
+    const fogMul = this.qualityPreset?.fogMul ?? 1.0;
     this.scene.fog.color.lerp(tmp.setHex(vis.fogColor), kFast);
-    this.scene.fog.density = lerp(this.scene.fog.density, vis.fogDensity, kMed);
+    this.scene.fog.density = lerp(this.scene.fog.density, vis.fogDensity * fogMul, kMed);
 
     // Smooth stage lighting & exposure transition
     this.sunLight.color.lerp(tmp.setHex(vis.sunLightColor), kFast);
@@ -2746,6 +2785,59 @@ class Outrun3DGame {
     this.audio.playSfx('ui_click');
   }
 
+  syncQualityUi() {
+    if (!this.ui?.qualityBtns) return;
+    for (const btn of this.ui.qualityBtns) {
+      const active = btn.dataset.quality === this.visualQuality;
+      btn.classList.toggle('selected', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  setVisualQuality(level, silent = false) {
+    const key = String(level || '').toUpperCase();
+    const preset = QUALITY_PRESETS[key];
+    if (!preset) return;
+    if (!silent) this.audio.unlock();
+    this.visualQuality = key;
+    this.qualityPreset = preset;
+    this.maxDpr = preset.maxDpr;
+    try {
+      localStorage.setItem(STORAGE_QUALITY_KEY, key);
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+
+    // Live GPU scaling: DPR cap, shadow map toggle & resolution, camera far plane, fog & traffic cap
+    if (this.renderer && this.sunLight) {
+      this.renderer.shadowMap.enabled = preset.shadows;
+      this.sunLight.castShadow = preset.shadows;
+      if (this.sunLight.shadow.mapSize.x !== preset.shadowSize) {
+        this.sunLight.shadow.mapSize.set(preset.shadowSize, preset.shadowSize);
+        if (this.sunLight.shadow.map) {
+          this.sunLight.shadow.map.dispose();
+          this.sunLight.shadow.map = null;
+        }
+      }
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.camera) {
+      this.camera.far = preset.camFar;
+      this.camera.updateProjectionMatrix();
+    }
+    if (this.activeBiome && this.scene?.fog) {
+      const vis = getStageVisual(this.activeBiome);
+      this.scene.fog.density = vis.fogDensity * preset.fogMul;
+      if (this.oceanMat?.uniforms?.uFogDensity) {
+        this.oceanMat.uniforms.uFogDensity.value = this.scene.fog.density;
+      }
+    }
+    this.handleResize();
+    this.applyTrafficDensityLive();
+    this.syncQualityUi();
+    if (!silent) this.audio.playSfx('ui_click');
+  }
+
   syncVolumeUi() {
     const bgmPct = Math.round(this.audio.getBgmVolume() * 100);
     const sfxPct = Math.round(this.audio.getSfxVolume() * 100);
@@ -3003,6 +3095,11 @@ class Outrun3DGame {
     if (this.ui.trafficBtns) {
       for (const btn of this.ui.trafficBtns) {
         btn.addEventListener('click', () => this.setTrafficDensity(btn.dataset.traffic));
+      }
+    }
+    if (this.ui.qualityBtns) {
+      for (const btn of this.ui.qualityBtns) {
+        btn.addEventListener('click', () => this.setVisualQuality(btn.dataset.quality));
       }
     }
     const bindVol = (el, fn) => {
@@ -3499,6 +3596,9 @@ class Outrun3DGame {
         lastPreCheckpointStage: this.lastPreCheckpointStage,
         stageSplitsCount: this.stageSplits.length,
         crtEnabled: this.crtEnabled,
+        visualQuality: this.visualQuality,
+        shadowsEnabled: this.renderer.shadowMap.enabled,
+        cameraFar: this.camera.far,
         pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
         nextStagePending: this.nextStagePending?.id || null,
         f40AnchorsOk: Boolean(

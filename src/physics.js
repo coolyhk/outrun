@@ -92,6 +92,30 @@ export const CAR_PROFILES = {
     driftScrubMult: 0.92,
     boostPowerMult: 1.03,
   },
+  tofu: {
+    // Initial D AE86 Sprinter Trueno GT-APEX ("TOFU"):
+    // Lightweight touge drift specialist — huge drift angle, minimal speed scrub & punchy exit boost
+    id: 'tofu',
+    topSpeedMult: 0.992,
+    boostSpeedMult: 1.02,
+    accelMult: 1.035,
+    gripMult: 1.03,
+    driftAngleMult: 1.12,
+    driftScrubMult: 0.85,
+    boostPowerMult: 1.08,
+  },
+  imp: {
+    // Bunta's Subaru Impreza WRX STI Type R Version V GC8 ("THE IMP"):
+    // Boxer AWD touge king — razor-sharp traction, explosive corner exit & balanced high-speed drift
+    id: 'imp',
+    topSpeedMult: 1.015,
+    boostSpeedMult: 1.025,
+    accelMult: 1.06,
+    gripMult: 1.09,
+    driftAngleMult: 1.04,
+    driftScrubMult: 0.87,
+    boostPowerMult: 1.05,
+  },
 };
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -560,9 +584,11 @@ export class CarPhysics {
       }
 
       // Arcade collision check with firmer (~14% stronger) speed loss on traffic bumps
-      if (dz > -3.6 && dz < 4.2 && dx < 1.95 && this.invulnTimer <= 0) {
+      const halfLen = car.halfLen || 2.2;
+      const halfWid = car.halfWid || 0.96;
+      if (dz > -(halfLen + 1.4) && dz < (halfLen + 2.0) && dx < (halfWid + 0.99) && this.invulnTimer <= 0) {
         const pushDir = this.d >= car.d ? 1 : -1;
-        this.d = car.d + pushDir * 2.6;
+        this.d = car.d + pushDir * (halfWid + 1.64);
         this.latVel = pushDir * 7.5;
         this.speed = Math.max(car.speed * 0.68, this.speed * 0.62);
         this.combo = 1;

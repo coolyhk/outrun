@@ -1246,7 +1246,8 @@ body.crt-enabled .crt-overlay {
 }
 
 .course-buttons,
-.traffic-buttons {
+.traffic-buttons,
+.quality-buttons {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1254,7 +1255,8 @@ body.crt-enabled .crt-overlay {
 }
 
 .course-btn,
-.traffic-btn {
+.traffic-btn,
+.quality-btn {
   padding: 6px 13px;
   border-radius: 9px;
   border: 1px solid rgba(255, 246, 230, 0.28);
@@ -1270,13 +1272,15 @@ body.crt-enabled .crt-overlay {
 }
 
 .course-btn:hover,
-.traffic-btn:hover {
+.traffic-btn:hover,
+.quality-btn:hover {
   transform: translateY(-1px);
   border-color: var(--sun);
 }
 
 .course-btn.selected,
-.traffic-btn.selected {
+.traffic-btn.selected,
+.quality-btn.selected {
   background: linear-gradient(135deg, var(--sun), var(--amber));
   color: var(--ink);
   border-color: #fff6e6;
@@ -1620,7 +1624,8 @@ body.touch-mode.steer-buttons .touch-steer-slider {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  max-width: 365px;
   width: 100%;
 }
 
@@ -1660,6 +1665,8 @@ body.touch-mode.steer-buttons .touch-steer-slider {
 .car-devilz .car-swatch { background: #10327a; color: #4d88ff; }
 .car-r34 .car-swatch { background: #cfd7e0; border: 1px solid #eef4fa; color: #dbe4ee; }
 .car-model3 .car-swatch { background: #3b4048; border: 1px solid #8a94a2; color: #7a8696; }
+.car-tofu .car-swatch { background: linear-gradient(180deg, #f7f7f4 52%, #181a1f 52%); border: 1px solid #e6e6e0; color: #f7f7f4; }
+.car-imp .car-swatch { background: #1648c4; border: 1px solid #e6b83e; color: #5c98ff; }
 
 .car-btn.selected {
   color: #ffffff;
@@ -1689,6 +1696,16 @@ body.touch-mode.steer-buttons .touch-steer-slider {
   background: linear-gradient(135deg, rgba(64, 70, 80, 0.88), rgba(32, 36, 44, 0.94));
   border-color: #a6b4c6;
   box-shadow: 0 0 12px rgba(140, 160, 186, 0.42);
+}
+.car-tofu.selected {
+  background: linear-gradient(135deg, rgba(244, 244, 238, 0.34), rgba(28, 30, 36, 0.92));
+  border-color: #f7f7f2;
+  box-shadow: 0 0 12px rgba(245, 245, 238, 0.45);
+}
+.car-imp.selected {
+  background: linear-gradient(135deg, rgba(22, 72, 196, 0.82), rgba(10, 34, 104, 0.92));
+  border-color: #f0c24b;
+  box-shadow: 0 0 12px rgba(72, 138, 255, 0.50);
 }
 
 .car-spec-line {
@@ -2634,7 +2651,8 @@ body.touch-mode.steer-buttons .touch-steer-slider {
     gap: 6px;
   }
   .station-btn,
-  .traffic-btn {
+  .traffic-btn,
+  .quality-btn {
     padding: 3px 8px;
     font-size: 10px;
   }
