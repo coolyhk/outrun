@@ -1675,12 +1675,12 @@ function buildWanganHeroCar(THREE, textures, carId) {
         })
       : isModel3
         ? new THREE.MeshPhysicalMaterial({
-            color: 0x3b4048, // 2026 Tesla Model 3 Matte Deep Grey (Stealth Matte)
-            metalness: 0.22,
-            roughness: 0.54,
-            clearcoat: 0.12,
-            clearcoatRoughness: 0.44,
-            envMapIntensity: 0.34,
+            color: 0x565960, // 2026 Tesla Model 3 Highland Stealth Matte Graphite Grey
+            metalness: 0.26,
+            roughness: 0.42,
+            clearcoat: 0.24,
+            clearcoatRoughness: 0.36,
+            envMapIntensity: 0.68,
           })
         : new THREE.MeshPhysicalMaterial({
             color: 0xcfd7e0, // Skyline GT-R V·spec II Metallic Silver
@@ -2215,135 +2215,286 @@ function buildWanganHeroCar(THREE, textures, carId) {
     exhaustTipSpecs.push({ x: -0.64, y: 0.23, z: 2.24, wide: 1.25, titanium: true });
   } else {
     // =========================================================================
-    // 4. MODEL 3 — 2026 Tesla Model 3 Highland (Matte Deep Grey)
+    // 4. MODEL 3 — 2026 Tesla Model 3 Highland (Stealth Matte Grey · Organic Lofted Sculpt)
     // =========================================================================
     wheelBaseFrontZ = -1.36;
     wheelBaseRearZ = 1.32;
-    trackFrontX = 0.89;
-    trackRearX = 0.91;
+    trackFrontX = 0.855;
+    trackRearX = 0.875;
     frontRadius = 0.335;
     rearRadius = 0.34;
-    plateSpec = { code: 'EV 2026', top: 'MODEL 3', y: 0.44, z: 2.185 };
+    plateSpec = { code: 'EV 2026', top: 'MODEL 3', y: 0.48, z: 2.138 };
 
-    // Sleek 2026 Highland aerodynamic fastback sedan profile (clean grille-less nose, high sculpted tail)
-    const m3BodyProfile = [
-      [2.13, 0.25],   // rear diffuser underside
-      [2.16, 0.45],   // lower rear bumper crest
-      [2.12, 0.81],   // sharp Highland tail fascia
-      [1.98, 0.88],   // integrated trunk trailing lip
-      [1.50, 0.87],   // base of panoramic rear glass
-      [-0.84, 0.80],  // aerodynamic windshield cowl
-      [-1.66, 0.66],  // smooth sloping grille-less hood
-      [-2.13, 0.50],  // razor Highland nose crest
-      [-2.20, 0.33],  // sculpted lower bumper
-      [-2.11, 0.21],  // aero front splitter chin
-      [-1.88, 0.20],
-    ];
-    bodyGroup.add(new THREE.Mesh(extrudeSideProfile(THREE, m3BodyProfile, 1.72, { thickness: 0.08, size: 0.055, segments: 4 }), paintMat));
+    // Helper: smooth closed 3D lofted shell from front (-Z) to rear (+Z) with verified outward normals
+    const buildLoftedShell = (stations) => {
+      const ringPts = stations[0].pts.length;
+      const positions = [];
+      const indices = [];
+      for (let k = 0; k < stations.length; k++) {
+        const st = stations[k];
+        for (let j = 0; j < ringPts; j++) {
+          positions.push(st.pts[j][0], st.pts[j][1], st.z);
+        }
+      }
+      for (let k = 0; k < stations.length - 1; k++) {
+        const baseA = k * ringPts;
+        const baseB = (k + 1) * ringPts;
+        for (let j = 0; j < ringPts; j++) {
+          const jn = (j + 1) % ringPts;
+          const a = baseA + j;
+          const b = baseA + jn;
+          const c = baseB + jn;
+          const d = baseB + j;
+          indices.push(a, b, c, a, c, d);
+        }
+      }
+      // Front cap (facing -Z)
+      const cFrontIdx = positions.length / 3;
+      const s0 = stations[0];
+      let cy0 = 0;
+      for (let j = 0; j < ringPts; j++) cy0 += s0.pts[j][1];
+      positions.push(0, cy0 / ringPts, s0.z - 0.015);
+      for (let j = 0; j < ringPts; j++) {
+        const jn = (j + 1) % ringPts;
+        indices.push(cFrontIdx, jn, j);
+      }
+      // Rear cap (facing +Z)
+      const cRearIdx = positions.length / 3;
+      const sLast = stations[stations.length - 1];
+      const baseLast = (stations.length - 1) * ringPts;
+      let cyL = 0;
+      for (let j = 0; j < ringPts; j++) cyL += sLast.pts[j][1];
+      positions.push(0, cyL / ringPts, sLast.z + 0.015);
+      for (let j = 0; j < ringPts; j++) {
+        const jn = (j + 1) % ringPts;
+        indices.push(cRearIdx, baseLast + j, baseLast + jn);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    };
 
-    // Smooth sculpted Highland fender shoulders & clean rocker side skirts
-    const m3RearShoulder = [
-      [2.08, 0.28],
-      [2.06, 0.81],
-      [0.82, 0.82],
-      [0.36, 0.74],
-      [0.36, 0.28],
+    // Build symmetrical 14-point rounded automotive cross-section (bottom -> right -> top -> left)
+    const makeCarRing = (yBot, yMid, yBelt, yTop, wBot, wMid, wShoulder, wTop) => [
+      [0, yBot],
+      [wBot, yBot + 0.03],
+      [wMid, yMid],
+      [wShoulder, yBelt - 0.04],
+      [wTop, yBelt + 0.015],
+      [wTop * 0.56, yTop - 0.008],
+      [0, yTop],
+      [-wTop * 0.56, yTop - 0.008],
+      [-wTop, yBelt + 0.015],
+      [-wShoulder, yBelt - 0.04],
+      [-wMid, yMid],
+      [-wBot, yBot + 0.03],
     ];
-    const m3FrontShoulder = [
-      [-0.64, 0.28],
-      [-0.64, 0.76],
-      [-1.78, 0.65],
-      [-2.08, 0.48],
-      [-2.08, 0.28],
+
+    // 1. Sculpted Organic Model 3 Highland Lower Body (tapered aero nose -> curved doors -> muscular rear haunches -> upturned ducktail)
+    const bodyStations = [
+      // Razor grille-less Highland front bumper tip
+      { z: -2.22, pts: makeCarRing(0.24, 0.34, 0.44, 0.46, 0.62, 0.72, 0.68, 0.56) },
+      // Sleek sloping nose & headlight brow
+      { z: -2.02, pts: makeCarRing(0.21, 0.40, 0.56, 0.59, 0.76, 0.87, 0.84, 0.72) },
+      // Front fender crest over front wheels
+      { z: -1.42, pts: makeCarRing(0.20, 0.46, 0.73, 0.75, 0.83, 0.94, 0.90, 0.78) },
+      // Windshield cowl base
+      { z: -0.84, pts: makeCarRing(0.20, 0.48, 0.81, 0.82, 0.82, 0.92, 0.89, 0.79) },
+      // Mid-door subtle coke-bottle waist
+      { z: -0.05, pts: makeCarRing(0.20, 0.50, 0.84, 0.85, 0.82, 0.93, 0.90, 0.80) },
+      // Rising muscular rear fender haunch
+      { z: 0.78,  pts: makeCarRing(0.21, 0.52, 0.87, 0.88, 0.84, 0.96, 0.94, 0.82) },
+      // Widest sculpted rear quarter over rear wheels
+      { z: 1.34,  pts: makeCarRing(0.22, 0.55, 0.90, 0.91, 0.84, 0.965, 0.94, 0.81) },
+      // Trunk deck transition behind rear glass
+      { z: 1.72,  pts: makeCarRing(0.24, 0.57, 0.91, 0.93, 0.80, 0.92, 0.89, 0.76) },
+      // Sculpted upturned Highland ducktail trunk lip
+      { z: 2.02,  pts: makeCarRing(0.27, 0.58, 0.89, 0.945, 0.74, 0.86, 0.83, 0.70) },
+      // Clean rounded tapered Highland rear fascia
+      { z: 2.13,  pts: makeCarRing(0.30, 0.54, 0.84, 0.89, 0.68, 0.80, 0.76, 0.62) },
     ];
-    const m3FGeo = extrudeSideProfile(THREE, m3FrontShoulder, 0.20, { thickness: 0.055, size: 0.04, segments: 3 });
-    const m3RGeo = extrudeSideProfile(THREE, m3RearShoulder, 0.22, { thickness: 0.06, size: 0.04, segments: 3 });
+    const m3BodyMesh = new THREE.Mesh(buildLoftedShell(bodyStations), paintMat);
+    m3BodyMesh.castShadow = true;
+    m3BodyMesh.receiveShadow = true;
+    bodyGroup.add(m3BodyMesh);
+
+    // 2. Seamless Teardrop Panoramic All-Glass Fastback Canopy (ZERO rollcage — pure smooth Tesla glass dome!)
+    const makeGlassRing = (yBase, yMid, yPeak, wBase, wMid, wTop) => [
+      [0, yBase - 0.02],
+      [wBase, yBase],
+      [wMid, yMid],
+      [wTop, yPeak - 0.028],
+      [wTop * 0.52, yPeak - 0.006],
+      [0, yPeak],
+      [-wTop * 0.52, yPeak - 0.006],
+      [-wTop, yPeak - 0.028],
+      [-wMid, yMid],
+      [-wBase, yBase],
+    ];
+    const m3GlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0b111a,
+      metalness: 0.16,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.35,
+      transparent: true,
+      opacity: 0.88,
+    });
+    m3GlassMat.userData = { ...lock };
+
+    const canopyStations = [
+      { z: -0.84, pts: makeGlassRing(0.79, 0.81, 0.83, 0.76, 0.74, 0.68) },
+      { z: -0.52, pts: makeGlassRing(0.81, 0.96, 1.04, 0.77, 0.71, 0.61) },
+      { z: -0.14, pts: makeGlassRing(0.83, 1.08, 1.26, 0.78, 0.68, 0.56) },
+      { z: 0.24,  pts: makeGlassRing(0.84, 1.12, 1.30, 0.78, 0.68, 0.55) },
+      { z: 0.64,  pts: makeGlassRing(0.86, 1.10, 1.26, 0.78, 0.69, 0.54) },
+      { z: 1.06,  pts: makeGlassRing(0.88, 1.05, 1.15, 0.77, 0.69, 0.56) },
+      { z: 1.44,  pts: makeGlassRing(0.89, 0.97, 1.01, 0.74, 0.68, 0.60) },
+      { z: 1.70,  pts: makeGlassRing(0.89, 0.91, 0.92, 0.70, 0.66, 0.60) },
+    ];
+    bodyGroup.add(new THREE.Mesh(buildLoftedShell(canopyStations), m3GlassMat));
+
+    // Clean minimalist dark cabin interior + subtle white headrests + glowing 15.4" floating center screen (NO rollcage!)
+    addMesh(new THREE.BoxGeometry(1.22, 0.18, 1.65), interiorMat, 0, 0.79, 0.16);
+    for (const sx of [-0.28, 0.28]) {
+      addMesh(new THREE.BoxGeometry(0.24, 0.22, 0.08), seatMat, sx, 0.98, 0.18, 0.18, 0, 0);
+      addMesh(new THREE.BoxGeometry(0.18, 0.10, 0.07), seatMat, sx, 1.10, 0.21);
+    }
+    addMesh(new THREE.BoxGeometry(0.28, 0.16, 0.02), new THREE.MeshBasicMaterial({ color: 0x74d4ff }), 0, 0.92, -0.44, -0.14, 0, 0);
+
+    // Sculpted Matte-Grey Curved Roof Cant Rails & Satin-Black Chrome-Delete Window Trim (flush with teardrop canopy!)
+    for (const s of [-1, 1]) {
+      const railCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.72, 0.82, -0.80),
+        new THREE.Vector3(s * 0.61, 1.07, -0.34),
+        new THREE.Vector3(s * 0.545, 1.255, 0.20),
+        new THREE.Vector3(s * 0.545, 1.225, 0.66),
+        new THREE.Vector3(s * 0.64, 1.045, 1.22),
+        new THREE.Vector3(s * 0.69, 0.915, 1.66),
+      ]);
+      const railMesh = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 22, 0.024, 8, false), paintMat);
+      bodyGroup.add(railMesh);
+
+      // Slim satin-black window surround & flush B-pillar
+      const trimCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.76, 0.82, -0.68),
+        new THREE.Vector3(s * 0.77, 0.85, 0.15),
+        new THREE.Vector3(s * 0.76, 0.88, 1.05),
+        new THREE.Vector3(s * 0.70, 0.95, 1.38),
+      ]);
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(trimCurve, 14, 0.013, 6, false), satinBlackMat));
+      addExactStrut(THREE, bodyGroup, [s * 0.76, 0.84, 0.22], [s * 0.56, 1.23, 0.22], 0.042, 0.020, satinBlackMat);
+
+      // Sculpted dark wheel-well arch liners (tucks wheels cleanly into rounded fenders)
+      const fArch = new THREE.TorusGeometry(frontRadius + 0.025, 0.045, 8, 18, Math.PI);
+      fArch.rotateY(Math.PI * 0.5);
+      addMesh(fArch, satinBlackMat, s * 0.90, frontRadius, wheelBaseFrontZ);
+      const rArch = new THREE.TorusGeometry(rearRadius + 0.025, 0.048, 8, 18, Math.PI);
+      rArch.rotateY(Math.PI * 0.5);
+      addMesh(rArch, satinBlackMat, s * 0.925, rearRadius, wheelBaseRearZ);
+
+      // Clean satin-black rocker sill skirt
+      addMesh(new THREE.BoxGeometry(0.08, 0.045, 1.96), satinBlackMat, s * 0.88, 0.195, -0.02);
+
+      // Sculpted aerodynamic Model 3 side wing mirrors
+      addMesh(new THREE.BoxGeometry(0.14, 0.028, 0.045), satinBlackMat, s * 0.85, 0.86, -0.56);
+      const mirCap = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), paintMat);
+      mirCap.scale.set(1.25, 0.62, 0.88);
+      mirCap.position.set(s * 0.96, 0.88, -0.54);
+      bodyGroup.add(mirCap);
+
+      // Flush matte-black Highland front & rear door handles
+      addMesh(new THREE.BoxGeometry(0.02, 0.024, 0.14), satinBlackMat, s * 0.935, 0.72, 0.04);
+      addMesh(new THREE.BoxGeometry(0.02, 0.024, 0.14), satinBlackMat, s * 0.945, 0.75, 0.82);
+
+      // Sleek squinting 2026 Highland LED headlights + razor white DRL brow
+      addMesh(new THREE.BoxGeometry(0.46, 0.068, 0.14), satinBlackMat, s * 0.58, 0.52, -2.07, 0.10, s * -0.28, 0);
+      addMesh(new THREE.BoxGeometry(0.44, 0.026, 0.045), headLensMat, s * 0.59, 0.515, -2.115, 0.10, s * -0.28, 0);
+      // Outer vertical Highland aero air-curtain intake slot
+      addMesh(new THREE.BoxGeometry(0.045, 0.11, 0.04), satinBlackMat, s * 0.68, 0.34, -2.18);
+    }
+    headlightCoords = [[-0.60, 0.52, -2.16], [0.60, 0.52, -2.16]];
+
+    // Clean grille-less nose + slim matte-black lower aero intake & subtle front splitter
+    addMesh(new THREE.BoxGeometry(1.06, 0.085, 0.05), satinBlackMat, 0, 0.27, -2.21);
+    addMesh(new THREE.BoxGeometry(1.52, 0.03, 0.16), satinBlackMat, 0, 0.20, -2.12);
+
+    // 3. Sleek Carbon Highland Performance Trunk Ducktail Lip Spoiler (hugged flush along curved rear deck — no origin displacement!)
+    const spoilerCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.68, 0.905, 2.025),
+      new THREE.Vector3(-0.35, 0.935, 2.060),
+      new THREE.Vector3(0.0, 0.946, 2.072),
+      new THREE.Vector3(0.35, 0.935, 2.060),
+      new THREE.Vector3(0.68, 0.905, 2.025),
+    ]);
+    const spoilerGeo = new THREE.TubeGeometry(spoilerCurve, 20, 0.022, 6, false);
+    bodyGroup.add(new THREE.Mesh(spoilerGeo, satinBlackMat));
+
+    // 4. Authentic 2026 Highland C-Shaped ("Crab-Claw") Wraparound LED Taillights (proud of curved rear skin!)
+    const smokedTailHousingMat = new THREE.MeshPhysicalMaterial({
+      color: 0x160a0e,
+      roughness: 0.14,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      envMapIntensity: 0.85,
+    });
+    smokedTailHousingMat.userData = { ...lock };
 
     for (const s of [-1, 1]) {
-      addMesh(m3FGeo, paintMat, s * 0.85, 0, 0);
-      addMesh(m3RGeo, paintMat, s * 0.86, 0, 0);
-      // Matte-black lower aero rocker blade
-      addMesh(new THREE.BoxGeometry(0.10, 0.05, 1.98), satinBlackMat, s * 0.92, 0.20, -0.02);
-      // Sleek matte-grey aero wing mirrors on black stalks
-      addMesh(new THREE.BoxGeometry(0.14, 0.032, 0.048), satinBlackMat, s * 0.86, 0.85, -0.60);
-      addMesh(new THREE.BoxGeometry(0.19, 0.095, 0.13), paintMat, s * 0.96, 0.88, -0.58);
-      // Iconic flush matte-black Model 3 front & rear door handles
-      addMesh(new THREE.BoxGeometry(0.024, 0.028, 0.16), satinBlackMat, s * 0.945, 0.69, -0.02);
-      addMesh(new THREE.BoxGeometry(0.024, 0.028, 0.16), satinBlackMat, s * 0.945, 0.71, 0.78);
-      // Sleek squinting Highland LED headlights (narrow smoked housing + crisp white daytime LED blade)
-      addMesh(new THREE.BoxGeometry(0.50, 0.085, 0.14), satinBlackMat, s * 0.64, 0.54, -2.14, 0.08, s * -0.22, 0);
-      addMesh(new THREE.BoxGeometry(0.46, 0.036, 0.05), headLensMat, s * 0.65, 0.53, -2.195, 0.08, s * -0.22, 0);
-      addMesh(new THREE.BoxGeometry(0.16, 0.042, 0.05), headLensMat, s * 0.74, 0.56, -2.18, 0.08, s * -0.22, 0);
-      // Subtle vertical outer front aero air-curtain slots
-      addMesh(new THREE.BoxGeometry(0.06, 0.13, 0.05), satinBlackMat, s * 0.78, 0.32, -2.20);
-    }
-    headlightCoords = [[-0.66, 0.54, -2.22], [0.66, 0.54, -2.22]];
+      // Sleek tapered smoked taillight lens housing wrapping cleanly around the rear corner
+      const pocketCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.43, 0.735, 2.132),
+        new THREE.Vector3(s * 0.64, 0.735, 2.118),
+        new THREE.Vector3(s * 0.78, 0.730, 2.062),
+      ]);
+      const pocketMesh = new THREE.Mesh(new THREE.TubeGeometry(pocketCurve, 12, 0.056, 8, false), smokedTailHousingMat);
+      bodyGroup.add(pocketMesh);
 
-    // Grille-less smooth Highland front nose + slim lower black aero intake & matte splitter
-    addMesh(new THREE.BoxGeometry(1.18, 0.11, 0.06), satinBlackMat, 0, 0.26, -2.21);
-    addMesh(new THREE.BoxGeometry(1.86, 0.038, 0.20), satinBlackMat, 0, 0.19, -2.14);
+      // Continuous glowing crimson C-shaped Highland LED signature wrapping crisply around outer corner!
+      const cCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.39, 0.785, 2.155),  // inner upper tip
+        new THREE.Vector3(s * 0.62, 0.785, 2.142),  // upper horizontal blade
+        new THREE.Vector3(s * 0.78, 0.768, 2.092),  // outer upper wraparound corner
+        new THREE.Vector3(s * 0.815, 0.730, 2.065), // outer vertical spine
+        new THREE.Vector3(s * 0.775, 0.690, 2.095), // outer lower wraparound corner
+        new THREE.Vector3(s * 0.61, 0.684, 2.142),  // lower horizontal blade
+        new THREE.Vector3(s * 0.43, 0.688, 2.155),  // inner lower tip
+      ]);
+      const cTube = new THREE.Mesh(new THREE.TubeGeometry(cCurve, 24, 0.017, 7, false), brakeLightMat);
+      bodyGroup.add(cTube);
 
-    // Vertex-locked Model 3 sweeping fastback greenhouse with Continuous Panoramic All-Glass Roof + 15.4" screen
-    addVertexLockedGreenhouse(THREE, bodyGroup, {
-      cowlZ: -0.84, cowlY: 0.80, cowlW: 0.77,
-      roofFZ: -0.26, roofFY: 1.25, roofFW: 0.62,
-      roofRZ: 0.58, roofRY: 1.25, roofRW: 0.60,
-      deckZ: 1.52, deckY: 0.87, deckW: 0.76,
-      cPillarWidth: 0.085,
-      rearGlassInset: 0.02,
-      chromeWindowTrim: false,
-      fastbackRear: true,
-      panoramicGlassRoof: true,
-      evScreen: true,
-    }, ghMats);
-
-    // Subtle matte-carbon Highland Performance trunk lip spoiler
-    const lipProfile = [
-      [1.90, 0.875],
-      [2.13, 0.925],
-      [2.15, 0.895],
-      [2.09, 0.855],
-    ];
-    bodyGroup.add(new THREE.Mesh(extrudeSideProfile(THREE, lipProfile, 1.52, { thickness: 0.025, size: 0.015, segments: 2 }), carbonMat));
-
-    // Signature Highland C-Shaped ("Crab-Claw") Glowing Crimson LED Taillights
-    for (const s of [-1, 1]) {
-      // Smoked dark inner housing pocket
-      addMesh(new THREE.BoxGeometry(0.46, 0.175, 0.04), satinBlackMat, s * 0.67, 0.70, 2.15);
-      // Upper C-arm LED bar
-      addMesh(new THREE.BoxGeometry(0.44, 0.034, 0.045), brakeLightMat, s * 0.67, 0.77, 2.168);
-      // Lower C-arm LED bar
-      addMesh(new THREE.BoxGeometry(0.40, 0.034, 0.045), brakeLightMat, s * 0.69, 0.63, 2.168);
-      // Outer vertical connecting C-spine
-      addMesh(new THREE.BoxGeometry(0.042, 0.17, 0.048), brakeLightMat, s * 0.88, 0.70, 2.168);
-      // Inner crisp white reverse LED accent bar
-      addMesh(new THREE.BoxGeometry(0.16, 0.026, 0.045), reverseLightMat, s * 0.54, 0.665, 2.168);
-      // Lower bumper slim red reflector strips
-      addMesh(new THREE.BoxGeometry(0.28, 0.026, 0.03), brakeLightMat, s * 0.66, 0.37, 2.165);
-      brakeFlarePositions.push([s * 0.72, 0.70, 2.24]);
+      // Crisp slim white reverse LED sliver tucked cleanly inside the C-opening
+      addMesh(new THREE.BoxGeometry(0.16, 0.019, 0.022), reverseLightMat, s * 0.56, 0.734, 2.152, 0, s * 0.22, 0);
+      // Slim lower bumper horizontal red reflector strip
+      addMesh(new THREE.BoxGeometry(0.24, 0.022, 0.025), brakeLightMat, s * 0.55, 0.385, 2.115, 0, s * 0.22, 0);
+      brakeFlarePositions.push([s * 0.66, 0.74, 2.22]);
     }
 
-    // Spaced matte-silver "T E S L A" Highland rear trunk wordmark cleanly centered between C-taillights
+    // 5. Crisp Spaced Satin-Silver "T E S L A" Highland Rear Trunk Wordmark (proud of curved rear trunk!)
     const wordMat = new THREE.MeshBasicMaterial({
       map: getTeslaWordmarkTexture(THREE),
       transparent: true,
       depthWrite: false,
     });
-    const wordPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.078), wordMat);
-    wordPlane.position.set(0, 0.72, 2.172);
+    const wordPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.070), wordMat);
+    wordPlane.position.set(0, 0.78, 2.142);
     bodyGroup.add(wordPlane);
 
-    // Dark recessed rear license plate pocket
-    addMesh(new THREE.BoxGeometry(0.58, 0.23, 0.04), satinBlackMat, 0, 0.44, 2.155);
+    // 6. Clean Trapezoidal Recessed License Plate Pocket + Subtle Plate LED Bar
+    addMesh(new THREE.BoxGeometry(0.56, 0.23, 0.03), satinBlackMat, 0, 0.48, 2.118);
+    addMesh(new THREE.BoxGeometry(0.36, 0.014, 0.018), reverseLightMat, 0, 0.59, 2.135);
 
-    // Sculpted Matte-Black Highland Rear Aero Diffuser with 4 crisp vertical fins (ZERO exhaust pipes — pure EV!)
-    addMesh(new THREE.BoxGeometry(1.74, 0.14, 0.30), satinBlackMat, 0, 0.23, 2.06);
-    for (const dx of [-0.58, -0.22, 0.22, 0.58]) {
-      addMesh(new THREE.BoxGeometry(0.038, 0.14, 0.32), satinBlackMat, dx, 0.22, 2.08);
+    // 7. Rounded Matte-Black Highland Rear Aero Diffuser Valance with 4 Sleek Fins (ZERO exhaust pipes — pure EV!)
+    addMesh(new THREE.BoxGeometry(1.42, 0.14, 0.24), satinBlackMat, 0, 0.26, 2.02);
+    for (const dx of [-0.48, -0.18, 0.18, 0.48]) {
+      addMesh(new THREE.BoxGeometry(0.032, 0.13, 0.26), satinBlackMat, dx, 0.255, 2.04);
     }
 
-    // Hidden flush EV aero plasma boost vents inside diffuser (no metal tailpipes; cyan-white glow only on Turbo Boost)
-    exhaustTipSpecs.push({ x: -0.40, y: 0.22, z: 2.18, evVent: true }, { x: 0.40, y: 0.22, z: 2.18, evVent: true });
+    // Hidden flush EV socket placeholders (flames stay hidden for EV in game3d.js)
+    exhaustTipSpecs.push({ x: -0.36, y: 0.24, z: 2.14, evVent: true }, { x: 0.36, y: 0.24, z: 2.14, evVent: true });
   }
 
   // --- 2. Crisp Illuminated Japanese License Plate (Mounted Proud of Rear Bumper — Zero Clipping!) ---
@@ -2368,10 +2519,10 @@ function buildWanganHeroCar(THREE, textures, carId) {
   const wheelMats = {
     tireMat: rubberMat,
     alloyLipMat: new THREE.MeshStandardMaterial({
-      color: 0xd0d6de,
+      color: isModel3 ? 0x454d5a : 0xd0d6de,
       metalness: 0.42,
-      roughness: 0.26,
-      envMapIntensity: 0.34,
+      roughness: isModel3 ? 0.34 : 0.26,
+      envMapIntensity: 0.36,
     }),
     barrelDarkMat: new THREE.MeshStandardMaterial({
       color: 0x161920,
@@ -2380,13 +2531,13 @@ function buildWanganHeroCar(THREE, textures, carId) {
       envMapIntensity: 0.22,
     }),
     spokeMat: new THREE.MeshStandardMaterial({
-      color: isBlackbird ? 0x2c313b : isDevilZ ? 0x343a44 : 0x525a68,
+      color: isBlackbird ? 0x2c313b : isDevilZ ? 0x343a44 : isModel3 ? 0x2b313c : 0x525a68,
       metalness: 0.40,
       roughness: 0.34,
-      envMapIntensity: 0.32,
+      envMapIntensity: 0.34,
     }),
     centerCapMat: new THREE.MeshStandardMaterial({
-      color: isBlackbird ? 0xe0b542 : 0xc6ced8,
+      color: isBlackbird ? 0xe0b542 : isModel3 ? 0x262b35 : 0xc6ced8,
       metalness: 0.48,
       roughness: 0.26,
       envMapIntensity: 0.34,
@@ -2398,7 +2549,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
       envMapIntensity: 0.32,
     }),
     caliperMat: new THREE.MeshStandardMaterial({
-      color: isBlackbird ? 0xd91c22 : isDevilZ ? 0x626c7a : 0xe4a520, // Red / Dark Silver / Gold Brembo
+      color: (isBlackbird || isModel3) ? 0xd91c22 : isDevilZ ? 0x626c7a : 0xe4a520, // Red / Dark Silver / Gold Brembo
       metalness: 0.38,
       roughness: 0.32,
       envMapIntensity: 0.34,
@@ -2412,14 +2563,14 @@ function buildWanganHeroCar(THREE, textures, carId) {
   frontRightPivot.position.set(trackFrontX, frontRadius, wheelBaseFrontZ);
   group.add(frontLeftPivot, frontRightPivot);
 
-  const flWheel = createProHeroWheel(THREE, wheelStyle, frontRadius, 0.28, false, wheelMats);
-  const frWheel = createProHeroWheel(THREE, wheelStyle, frontRadius, 0.28, true, wheelMats);
+  const flWheel = createProHeroWheel(THREE, wheelStyle, frontRadius, isModel3 ? 0.25 : 0.28, false, wheelMats);
+  const frWheel = createProHeroWheel(THREE, wheelStyle, frontRadius, isModel3 ? 0.25 : 0.28, true, wheelMats);
   frontLeftPivot.add(flWheel);
   frontRightPivot.add(frWheel);
 
-  const rlWheel = createProHeroWheel(THREE, wheelStyle, rearRadius, 0.35, false, wheelMats);
+  const rlWheel = createProHeroWheel(THREE, wheelStyle, rearRadius, isModel3 ? 0.28 : 0.35, false, wheelMats);
   rlWheel.position.set(-trackRearX, rearRadius, wheelBaseRearZ);
-  const rrWheel = createProHeroWheel(THREE, wheelStyle, rearRadius, 0.35, true, wheelMats);
+  const rrWheel = createProHeroWheel(THREE, wheelStyle, rearRadius, isModel3 ? 0.28 : 0.35, true, wheelMats);
   rrWheel.position.set(trackRearX, rearRadius, wheelBaseRearZ);
   group.add(rlWheel, rrWheel);
 
@@ -2985,135 +3136,279 @@ function getShibuyaVisualTextures(THREE) {
     return tex;
   };
 
-  // 1. Hyper-dense Shibuya stacked Japanese commercial signage facade (street-level golden retail + stacked JP signboards + vertical anime/pop banner)
-  const commercialWall = makeTex(512, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#18202e';
-    ctx.fillRect(0, 0, w, h);
+  // Helper: draw albedo + selective emissive pair so concrete/steel stays architecturally shaded while ONLY windows/LEDs/shops glow!
+  const makePair = (w, h, drawBoth) => {
+    const cvA = document.createElement('canvas'); cvA.width = w; cvA.height = h;
+    const cvE = document.createElement('canvas'); cvE.width = w; cvE.height = h;
+    const ctxA = cvA.getContext('2d');
+    const ctxE = cvE.getContext('2d');
+    ctxE.fillStyle = '#000000';
+    ctxE.fillRect(0, 0, w, h);
+    drawBoth(ctxA, ctxE, w, h);
+    const map = new THREE.CanvasTexture(cvA);
+    const emissiveMap = new THREE.CanvasTexture(cvE);
+    if (THREE.SRGBColorSpace) {
+      map.colorSpace = THREE.SRGBColorSpace;
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    }
+    map.needsUpdate = true;
+    emissiveMap.needsUpdate = true;
+    markShared(map);
+    markShared(emissiveMap);
+    return { map, emissiveMap };
+  };
 
-    // Subtle tiled/mullion building grid
-    ctx.fillStyle = '#252f42';
-    for (let y = 0; y < h; y += 32) ctx.fillRect(0, y, w, 4);
-    for (let x = 0; x < w; x += 44) ctx.fillRect(x, 0, 3, h);
+  // 1. ARCHETYPE A — Classic Shibuya Corner Commercial (Photo-3 Left: warm stone/grid windows + golden cafe ground floor + slim vertical JP sign)
+  const commercialPair = makePair(512, 1024, (a, e, w, h) => {
+    // Muted warm architectural concrete/tile shell (unlit in emissive!)
+    a.fillStyle = '#384152';
+    a.fillRect(0, 0, w, h);
+    a.fillStyle = '#28303e';
+    for (let y = 0; y < h * 0.76; y += 54) a.fillRect(0, y, w, 10);
+    for (let x = 0; x < w; x += 64) a.fillRect(x, 0, 6, h * 0.76);
 
-    // Street-level warm golden 2-story illuminated glass retail arcade (bottom 22%)
-    const shopGrad = ctx.createLinearGradient(0, h * 0.76, 0, h);
-    shopGrad.addColorStop(0, '#ffe39c');
-    shopGrad.addColorStop(0.55, '#ffb84d');
-    shopGrad.addColorStop(1, '#d9842c');
-    ctx.fillStyle = shopGrad;
-    ctx.fillRect(10, h * 0.77, w - 20, h * 0.21);
-    ctx.fillStyle = '#1b1d24';
-    for (let x = 10; x < w; x += 82) ctx.fillRect(x, h * 0.77, 7, h * 0.21);
-    ctx.fillRect(10, h * 0.87, w - 20, 10);
-    // Bold dark shop fascia bar ("LUSH / CAFE")
-    ctx.fillStyle = '#111319';
-    ctx.fillRect(10, h * 0.72, w - 20, 48);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 32px "Arial Black", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('LUSH   ·   SHIBUYA CAFE', w * 0.5, h * 0.72 + 24);
-
-    // Stacked multi-color Japanese restaurant / clinic / drugstore sign bands (left 68% of facade)
-    const signBands = [
-      { y: 42, bh: 74, bg: '#f6f8fb', fg: '#d61e26', txt: 'しゃぶ葉 渋谷' },
-      { y: 130, bh: 68, bg: '#b8241c', fg: '#fff6d8', txt: 'コンタクト · 眼科' },
-      { y: 212, bh: 66, bg: '#212632', fg: '#ff8a24', txt: 'Café レストラン ガスト' },
-      { y: 292, bh: 62, bg: '#164ca8', fg: '#ffffff', txt: '英会話 イーオン' },
-      { y: 372, bh: 78, bg: '#f26b1d', fg: '#ffffff', txt: '薬 スギ薬局 DRUG' },
-      { y: 468, bh: 70, bg: '#18a6d6', fg: '#ffffff', txt: 'AGA クリニック 4F' },
-      { y: 556, bh: 74, bg: '#d91f38', fg: '#ffe45c', txt: 'カラオケ 24H 渋谷' },
-      { y: 646, bh: 64, bg: '#148248', fg: '#ffffff', txt: '免税 TAX FREE' },
-    ];
-    for (const b of signBands) {
-      ctx.fillStyle = b.bg;
-      ctx.fillRect(16, b.y, 322, b.bh);
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(18, b.y + 2, 318, b.bh - 4);
-      ctx.fillStyle = b.fg;
-      ctx.font = '900 30px "Noto Sans JP", "Yu Gothic", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(b.txt, 177, b.y + b.bh * 0.52, 304);
+    // Recessed architectural office/restaurant windows across floors 3..10 (varied warm amber, cool white & dark unlit panes!)
+    let seed = 17;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let row = 0; row < 12; row++) {
+      const y = 26 + row * 56;
+      for (let col = 0; col < 6; col++) {
+        const x = 14 + col * 62;
+        if (x > 370) continue; // leave right strip for vertical blade/window
+        const r = rnd();
+        a.fillStyle = '#141a26';
+        a.fillRect(x, y, 50, 38);
+        if (r > 0.28) {
+          const colHex = r > 0.72 ? '#ffe1a4' : r > 0.48 ? '#ffd086' : '#cbe4ff';
+          a.fillStyle = colHex;
+          a.fillRect(x + 3, y + 3, 44, 32);
+          e.fillStyle = r > 0.60 ? '#d8a65a' : '#80a2c8';
+          e.fillRect(x + 3, y + 3, 44, 32);
+          // Subtle interior blinds/mullion
+          a.fillStyle = 'rgba(20,28,42,0.35)';
+          a.fillRect(x + 3, y + 3, 44, 9);
+          a.fillRect(x + 23, y + 3, 3, 32);
+        }
+      }
     }
 
-    // Tall dramatic vertical anime / pop-culture poster banner along the right 30% of the building
-    const banGrad = ctx.createLinearGradient(354, 42, 496, 710);
-    banGrad.addColorStop(0, '#f2f7ff');
-    banGrad.addColorStop(0.45, '#7de2ff');
-    banGrad.addColorStop(0.72, '#ff6ec7');
-    banGrad.addColorStop(1, '#ffe478');
-    ctx.fillStyle = banGrad;
-    ctx.fillRect(354, 42, 142, 668);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(354, 42, 142, 668);
-    // Bold vertical Japanese headline lettering
-    ctx.fillStyle = '#141c34';
-    ctx.font = '900 52px "Noto Sans JP", system-ui, sans-serif';
-    const chars = ['渋', '谷', '最', '新', '映', '像', '館'];
-    for (let i = 0; i < chars.length; i++) {
-      ctx.fillText(chars[i], 425, 96 + i * 64);
+    // Two restrained authentic horizontal floor fascia signs (like photo-3 left corner)
+    const drawMiniSign = (x, y, sw, sh, bg, fg, txt) => {
+      a.fillStyle = bg; a.fillRect(x, y, sw, sh);
+      e.fillStyle = bg; e.fillRect(x, y, sw, sh);
+      a.fillStyle = fg; e.fillStyle = fg;
+      a.font = '900 24px "Noto Sans JP", sans-serif';
+      e.font = a.font;
+      a.textAlign = 'center'; a.textBaseline = 'middle';
+      e.textAlign = 'center'; e.textBaseline = 'middle';
+      a.fillText(txt, x + sw * 0.5, y + sh * 0.52, sw - 12);
+      e.fillText(txt, x + sw * 0.5, y + sh * 0.52, sw - 12);
+    };
+    drawMiniSign(14, 78, 358, 42, '#f0f4f8', '#c82026', 'しゃぶ葉  ·  SHIBUYA');
+    drawMiniSign(14, 190, 358, 40, '#1e2430', '#ff9e38', 'Café レストラン ガスト');
+
+    // Slim crisp teal vertical optical/clinic sign along right edge (exactly like photo-3!)
+    a.fillStyle = '#0e78a8'; a.fillRect(398, 28, 96, 620);
+    e.fillStyle = '#0d5e88'; e.fillRect(398, 28, 96, 620);
+    a.strokeStyle = '#d8f4ff'; a.lineWidth = 4; a.strokeRect(398, 28, 96, 620);
+    a.fillStyle = '#ffffff'; e.fillStyle = '#e8f8ff';
+    a.font = '900 38px "Noto Sans JP", sans-serif'; e.font = a.font;
+    a.textAlign = 'center'; a.textBaseline = 'middle';
+    e.textAlign = 'center'; e.textBaseline = 'middle';
+    const vTxt = ['渋', '谷', 'ス', 'ク', 'ラ', 'ン', 'ブ', 'ル'];
+    for (let i = 0; i < vTxt.length; i++) {
+      a.fillText(vTxt[i], 446, 76 + i * 68);
+      e.fillText(vTxt[i], 446, 76 + i * 68);
     }
-    // Stylized vivid poster character/portrait graphic at bottom of banner
-    ctx.fillStyle = '#e62e5c';
-    ctx.beginPath();
-    ctx.arc(425, 598, 44, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffe2c8';
-    ctx.beginPath();
-    ctx.arc(425, 608, 30, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1b5eff';
-    ctx.fillRect(382, 642, 86, 60);
+
+    // Warm golden 2-story glass retail storefront at street level (bottom 24%)
+    const sg = a.createLinearGradient(0, h * 0.77, 0, h);
+    sg.addColorStop(0, '#ffd988');
+    sg.addColorStop(0.55, '#f2a63c');
+    sg.addColorStop(1, '#c97220');
+    a.fillStyle = sg; a.fillRect(10, h * 0.77, w - 20, h * 0.22);
+    e.fillStyle = '#d49034'; e.fillRect(10, h * 0.77, w - 20, h * 0.22);
+    a.fillStyle = '#181c24'; e.fillStyle = '#000000';
+    for (let x = 10; x < w; x += 84) { a.fillRect(x, h * 0.77, 8, h * 0.22); e.fillRect(x, h * 0.77, 8, h * 0.22); }
+    a.fillRect(10, h * 0.88, w - 20, 10); e.fillRect(10, h * 0.88, w - 20, 10);
+    a.fillStyle = '#14171f'; a.fillRect(10, h * 0.725, w - 20, 44);
+    e.fillStyle = '#000000'; e.fillRect(10, h * 0.725, w - 20, 44);
+    a.fillStyle = '#fff5dc'; e.fillStyle = '#ffe8b4';
+    a.font = '800 26px "Barlow Semi Condensed", system-ui, sans-serif'; e.font = a.font;
+    a.fillText("L'OCCITANE  ·  SHIBUYA CAFE", w * 0.5, h * 0.725 + 22);
+    e.fillText("L'OCCITANE  ·  SHIBUYA CAFE", w * 0.5, h * 0.725 + 22);
   });
 
-  // 2. Modern QFRONT / Tsutaya giant glowing LED jumbotron & warm Starbucks glass storefront
-  const mediaWall = makeTex(512, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#101828';
-    ctx.fillRect(0, 0, w, h);
+  // 2. ARCHETYPE B — QFRONT / Tsutaya / Starbucks Glass Curtain-Wall Media Tower (Photo-3 Right Foreground!)
+  const tsutayaPair = makePair(512, 1024, (a, e, w, h) => {
+    // Deep reflective blue-steel curtain-wall glass facade
+    const bg = a.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#1e3c68');
+    bg.addColorStop(0.55, '#162c50');
+    bg.addColorStop(1, '#101a2c');
+    a.fillStyle = bg; a.fillRect(0, 0, w, h);
 
-    // Giant glowing upper LED jumbotron (top 64%)
-    const ledGrad = ctx.createLinearGradient(0, 24, w, h * 0.64);
-    ledGrad.addColorStop(0, '#1238c8');
-    ledGrad.addColorStop(0.35, '#1ed8ff');
-    ledGrad.addColorStop(0.68, '#ff48b8');
-    ledGrad.addColorStop(1, '#ffc83a');
-    ctx.fillStyle = ledGrad;
-    ctx.fillRect(16, 26, w - 32, h * 0.60);
-    // Crisp white geometric scan/graphic overlay inside the LED display
-    ctx.fillStyle = 'rgba(255,255,255,0.20)';
-    ctx.fillRect(16, 150, w - 32, 92);
-    ctx.fillRect(16, 360, w - 32, 120);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 58px "Arial Black", system-ui, sans-serif';
-    ctx.fillText('SHIBUYA', w * 0.5, 200);
-    ctx.font = '900 44px "Noto Sans JP", system-ui, sans-serif';
-    ctx.fillText('渋谷スクランブル', w * 0.5, 420);
-    ctx.fillStyle = '#0e182c';
-    ctx.fillRect(46, 510, w - 92, 68);
-    ctx.fillStyle = '#62f6ff';
-    ctx.font = '800 34px system-ui, sans-serif';
-    ctx.fillText('LIVE VISION · 24H', w * 0.5, 544);
+    // Embedded glowing bright white/cyan QFRONT LED screen in upper-mid curtain wall
+    const led = a.createLinearGradient(44, 96, w - 44, 520);
+    led.addColorStop(0, '#eaf8ff');
+    led.addColorStop(0.5, '#9ce8ff');
+    led.addColorStop(1, '#ffdfe8');
+    a.fillStyle = led; a.fillRect(44, 96, w - 88, 420);
+    e.fillStyle = '#b4e4ff'; e.fillRect(44, 96, w - 88, 420);
+    // Red-gold traditional stamp accent + crisp "I LOVE TOKYO" graphic (just like photo-3 right screen!)
+    a.fillStyle = '#d92820'; e.fillStyle = '#c82018';
+    a.fillRect(w - 178, 128, 96, 172); e.fillRect(w - 178, 128, 96, 172);
+    a.fillStyle = '#ffe588'; e.fillStyle = '#ffd564';
+    a.font = '900 44px "Noto Sans JP", sans-serif'; e.font = a.font;
+    a.textAlign = 'center'; a.textBaseline = 'middle';
+    e.textAlign = 'center'; e.textBaseline = 'middle';
+    a.fillText('渋', w - 130, 184); e.fillText('渋', w - 130, 184);
+    a.fillText('谷', w - 130, 248); e.fillText('谷', w - 130, 248);
+    a.fillStyle = '#142442';
+    a.font = '900 42px "Arial Black", system-ui, sans-serif';
+    a.fillText('TOKYO', 184, 240);
+    a.font = '700 28px system-ui, sans-serif';
+    a.fillText('SHIBUYA LIVE', 184, 300);
 
-    // Warm golden 2-story Starbucks / Tsutaya illuminated glass atrium (bottom 32%)
-    const glassGrad = ctx.createLinearGradient(0, h * 0.67, 0, h);
-    glassGrad.addColorStop(0, '#ffe8a8');
-    glassGrad.addColorStop(1, '#e89c3a');
-    ctx.fillStyle = glassGrad;
-    ctx.fillRect(14, h * 0.68, w - 28, h * 0.30);
-    ctx.fillStyle = '#181e28';
-    for (let x = 14; x < w; x += 68) ctx.fillRect(x, h * 0.68, 6, h * 0.30);
-    ctx.fillRect(14, h * 0.82, w - 28, 12);
-    ctx.fillStyle = '#fffdf4';
-    ctx.font = '900 34px "Arial Black", system-ui, sans-serif';
-    ctx.fillText('TSUTAYA  ·  COFFEE', w * 0.5, h * 0.75);
+    // Warm golden glowing 2-story STARBUCKS / TSUTAYA glass atrium (bottom 32%, just like photo-3!)
+    const sg = a.createLinearGradient(0, h * 0.66, 0, h);
+    sg.addColorStop(0, '#ffe39a');
+    sg.addColorStop(0.5, '#f0a238');
+    sg.addColorStop(1, '#c46c1c');
+    a.fillStyle = sg; a.fillRect(0, h * 0.67, w, h * 0.33);
+    e.fillStyle = '#dc9434'; e.fillRect(0, h * 0.67, w, h * 0.33);
+
+    // Sleek dark architectural vertical steel curtain-wall mullions overlaying EVERYTHING (authentic QFRONT grid!)
+    a.fillStyle = '#101824'; e.fillStyle = '#000000';
+    for (let x = 0; x < w; x += 36) {
+      a.fillRect(x, 0, 5, h);
+      e.fillRect(x, 0, 5, h);
+    }
+    for (let y = 0; y < h; y += 64) {
+      a.fillRect(0, y, w, 6);
+      e.fillRect(0, y, w, 6);
+    }
+    // Crisp backlit white "STARBUCKS · TSUTAYA" street-level sign band
+    a.fillStyle = '#121820'; e.fillStyle = '#000000';
+    a.fillRect(0, h * 0.72, w, 46); e.fillRect(0, h * 0.72, w, 46);
+    a.fillStyle = '#ffffff'; e.fillStyle = '#e8fff0';
+    a.font = '900 30px "Barlow Semi Condensed", system-ui, sans-serif'; e.font = a.font;
+    a.fillText('STARBUCKS  ·  TSUTAYA', w * 0.5, h * 0.72 + 23);
+    e.fillText('STARBUCKS  ·  TSUTAYA', w * 0.5, h * 0.72 + 23);
   });
 
-  // 3. Seibu Shibuya Brutalist Ribbed Precast Concrete Facade (exact pattern from reference photo!)
+  // 3. ARCHETYPE C — Magnet / DMM / Rakuten Warm Terracotta Media Corner (Photo-3 Center-Right!)
+  const magnetPair = makePair(512, 1024, (a, e, w, h) => {
+    // Warm architectural tan/terracotta precast cladding (stays shaded!)
+    a.fillStyle = '#7c645a';
+    a.fillRect(0, 0, w, h);
+    a.fillStyle = '#5a463f';
+    for (let y = 0; y < h; y += 48) a.fillRect(0, y, w, 4);
+
+    // Upper glowing magenta/pink framed billboard (Rakuten style from photo-3!)
+    const g1 = a.createLinearGradient(34, 62, w - 34, 300);
+    g1.addColorStop(0, '#c81258');
+    g1.addColorStop(0.55, '#ff4898');
+    g1.addColorStop(1, '#ffe4f0');
+    a.fillStyle = g1; a.fillRect(34, 62, w - 68, 240);
+    e.fillStyle = '#c43a78'; e.fillRect(34, 62, w - 68, 240);
+    a.fillStyle = '#ffffff'; e.fillStyle = '#ffffff';
+    a.font = '900 48px "Arial Black", system-ui, sans-serif'; e.font = a.font;
+    a.textAlign = 'center'; a.textBaseline = 'middle';
+    e.textAlign = 'center'; e.textBaseline = 'middle';
+    a.fillText('SHIBUYA', w * 0.5, 140); e.fillText('SHIBUYA', w * 0.5, 140);
+    a.font = '800 32px "Noto Sans JP", sans-serif'; e.font = a.font;
+    a.fillText('ファッション · MUSIC', w * 0.5, 224); e.fillText('ファッション · MUSIC', w * 0.5, 224);
+
+    // Mid-wall framed dramatic anime/cyberpunk display (DMM style from photo-3!)
+    const g2 = a.createLinearGradient(68, 356, w - 68, 636);
+    g2.addColorStop(0, '#121834');
+    g2.addColorStop(0.5, '#2c54c8');
+    g2.addColorStop(1, '#5ce2ff');
+    a.fillStyle = g2; a.fillRect(68, 356, w - 136, 280);
+    e.fillStyle = '#2d72c8'; e.fillRect(68, 356, w - 136, 280);
+    // Stylized anime hair/visor silhouette inside screen
+    a.fillStyle = '#ff3878'; e.fillStyle = '#d82e68';
+    a.beginPath(); a.arc(w * 0.5, 468, 72, Math.PI, 0); a.fill();
+    e.beginPath(); e.arc(w * 0.5, 468, 72, Math.PI, 0); e.fill();
+    a.fillStyle = '#f2f6ff'; e.fillStyle = '#d8ecff';
+    a.fillRect(88, 560, w - 176, 56); e.fillRect(88, 560, w - 176, 56);
+    a.fillStyle = '#121622';
+    a.font = '900 38px "Arial Black", system-ui, sans-serif';
+    a.fillText('MAGNET 109', w * 0.5, 588);
+
+    // Warm street-level bookstore / retail glow ("大盛堂書店" vibe from photo-3)
+    a.fillStyle = '#f2be62'; a.fillRect(16, h * 0.74, w - 32, h * 0.24);
+    e.fillStyle = '#c8923c'; e.fillRect(16, h * 0.74, w - 32, h * 0.24);
+    a.fillStyle = '#1a1e26'; e.fillStyle = '#000000';
+    for (let x = 16; x < w; x += 96) { a.fillRect(x, h * 0.74, 8, h * 0.24); e.fillRect(x, h * 0.74, 8, h * 0.24); }
+    a.fillStyle = '#f8f2e4'; e.fillStyle = '#e8dcc4';
+    a.fillRect(16, h * 0.69, w - 32, 48); e.fillRect(16, h * 0.69, w - 32, 48);
+    a.fillStyle = '#1a2030';
+    a.font = '900 34px "Noto Sans JP", sans-serif';
+    a.fillText('大盛堂書店 · BOOKS', w * 0.5, h * 0.69 + 24);
+  });
+
+  // 4. ARCHETYPE D — Modern Shibuya Parco / Modi Clean Architectural Retail
+  const modernRetailPair = makePair(512, 1024, (a, e, w, h) => {
+    a.fillStyle = '#8d929e';
+    a.fillRect(0, 0, w, h);
+    // Clean horizontal architectural glass ribbon bands (warm & cool interior boutique glow)
+    for (let row = 0; row < 7; row++) {
+      const y = 42 + row * 94;
+      a.fillStyle = '#1c2434'; a.fillRect(18, y, w - 36, 54);
+      const warm = row % 2 === 0;
+      a.fillStyle = warm ? '#ffe0a8' : '#b8dcff';
+      a.fillRect(24, y + 6, w - 48, 42);
+      e.fillStyle = warm ? '#b88c48' : '#648cb8';
+      e.fillRect(24, y + 6, w - 48, 42);
+      // Clean vertical glass mullions
+      a.fillStyle = '#252d3c'; e.fillStyle = '#000000';
+      for (let x = 64; x < w - 40; x += 62) {
+        a.fillRect(x, y, 5, 54); e.fillRect(x, y, 5, 54);
+      }
+    }
+    // Sleek warm luxury ground-floor boutique window
+    a.fillStyle = '#ffe5b0'; a.fillRect(14, h * 0.74, w - 28, h * 0.24);
+    e.fillStyle = '#cc9c54'; e.fillRect(14, h * 0.74, w - 28, h * 0.24);
+    a.fillStyle = '#181d26'; e.fillStyle = '#000000';
+    a.fillRect(14, h * 0.70, w - 28, 38); e.fillRect(14, h * 0.70, w - 28, 38);
+    a.fillStyle = '#ffffff'; e.fillStyle = '#eef4ff';
+    a.font = '800 28px "Barlow Semi Condensed", sans-serif'; e.font = a.font;
+    a.textAlign = 'center'; a.textBaseline = 'middle';
+    e.textAlign = 'center'; e.textBaseline = 'middle';
+    a.fillText('SHIBUYA  MODI  ·  PARCO', w * 0.5, h * 0.70 + 19);
+    e.fillText('SHIBUYA  MODI  ·  PARCO', w * 0.5, h * 0.70 + 19);
+  });
+
+  // 5. ARCHETYPE E — Tall Reflective Blue-Silver Glass Skyscraper (Photo-3 Background Shibuya Mark City / Scramble Square)
+  const glassTowerPair = makePair(512, 1024, (a, e, w, h) => {
+    const g = a.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#3e6da6');
+    g.addColorStop(0.5, '#214272');
+    g.addColorStop(1, '#122444');
+    a.fillStyle = g; a.fillRect(0, 0, w, h);
+    let seed = 73;
+    const rnd = () => { seed = (seed * 48271) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let y = 18; y < h - 24; y += 26) {
+      a.fillStyle = 'rgba(10, 18, 34, 0.55)';
+      a.fillRect(0, y, w, 5);
+      for (let x = 10; x < w - 10; x += 48) {
+        const r = rnd();
+        if (r > 0.62) {
+          const lit = r > 0.85 ? '#ffe4ad' : '#cce6ff';
+          a.fillStyle = lit;
+          a.fillRect(x, y + 6, 38, 16);
+          e.fillStyle = r > 0.85 ? '#b89452' : '#6c98c8';
+          e.fillRect(x, y + 6, 38, 16);
+        }
+      }
+    }
+    a.fillStyle = 'rgba(180,220,255,0.22)';
+    for (let x = 0; x < w; x += 48) a.fillRect(x, 0, 3, h);
+  });
+
+  // 6. Seibu Shibuya Brutalist Ribbed Precast Concrete Facade
   const seibuRibs = makeTex(512, 512, (ctx, w, h) => {
     ctx.fillStyle = '#b4b2a8';
     ctx.fillRect(0, 0, w, h);
@@ -3125,100 +3420,111 @@ function getShibuyaVisualTextures(THREE) {
       for (let c = 0; c < cols; c++) {
         const x = c * cw;
         const y = r * rh;
-        // Recessed vertical fluted concrete capsule niche
         ctx.fillStyle = '#7e7d75';
         ctx.fillRect(x + 9, y + 10, cw - 18, rh - 18);
         ctx.fillStyle = '#97968d';
         ctx.fillRect(x + 14, y + 15, cw - 28, rh - 28);
-        // Sculpted concrete frame highlight
         ctx.strokeStyle = '#d4d2c8';
         ctx.lineWidth = 4;
         ctx.strokeRect(x + 6, y + 7, cw - 12, rh - 12);
       }
-      // Horizontal floor spandrel band
       ctx.fillStyle = '#6c6b64';
       ctx.fillRect(0, r * rh, w, 6);
     }
   }, 2, 2);
 
-  // 4. Modern Reflective Blue-Silver Glass Curtain Wall (Shibuya Scramble Square backdrop skyscraper)
-  const glassTower = makeTex(512, 1024, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#5a8cc4');
-    g.addColorStop(0.5, '#2b5286');
-    g.addColorStop(1, '#142646');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 22) {
-      ctx.fillStyle = y % 66 === 0 ? 'rgba(210,238,255,0.28)' : 'rgba(12,24,46,0.45)';
-      ctx.fillRect(0, y, w, 4);
-      // Sparse warm/cool lit interior office floors
-      if ((y * 7) % 5 === 0) {
-        ctx.fillStyle = 'rgba(235, 246, 255, 0.42)';
-        ctx.fillRect(16, y + 5, w - 32, 11);
-      }
+  // 7. Authentic SHIBUYA 109 Cylinder Texture (ribbed silver-grey tower + bright glowing magenta 109 crown + Tokyo fashion editorial + mullioned lobby)
+  const shibuya109Pair = makePair(1024, 1024, (a, e, w, h) => {
+    a.fillStyle = '#7c8290';
+    a.fillRect(0, 0, w, h);
+    a.fillStyle = '#5f6574';
+    for (let y = 0; y < h; y += 22) a.fillRect(0, y, w, 3);
+
+    // Signature dark crown collar + large unmistakable glowing magenta-pink "109" + "SHIBUYA" (placed in upper-visible band!)
+    a.fillStyle = '#363c4a';
+    a.fillRect(0, 44, w, 210);
+    a.fillStyle = '#ff46c8'; e.fillStyle = '#ff2ec0';
+    a.font = '900 132px "Arial Black", system-ui, sans-serif'; e.font = a.font;
+    a.textAlign = 'center'; a.textBaseline = 'middle';
+    e.textAlign = 'center'; e.textBaseline = 'middle';
+    a.fillText('109', w * 0.5, 134); e.fillText('109', w * 0.5, 134);
+    a.strokeStyle = '#ffe0f6'; a.lineWidth = 5; a.strokeText('109', w * 0.5, 134);
+    a.fillStyle = '#ffffff'; e.fillStyle = '#edf4ff';
+    a.font = '800 34px system-ui, sans-serif'; e.font = a.font;
+    a.fillText('SHIBUYA', w * 0.5, 218); e.fillText('SHIBUYA', w * 0.5, 218);
+
+    // Stylish luminous Shibuya fashion editorial billboard centerpiece (clean editorial gradient + crisp fashion typography)
+    const pGrad = a.createLinearGradient(0, 290, 0, 740);
+    pGrad.addColorStop(0, '#ffd8ec');
+    pGrad.addColorStop(0.45, '#ff9bc8');
+    pGrad.addColorStop(1, '#4c3882');
+    a.fillStyle = pGrad; a.fillRect(w * 0.5 - 128, 290, 256, 445);
+    const peGrad = e.createLinearGradient(0, 290, 0, 740);
+    peGrad.addColorStop(0, '#d8a8c4');
+    peGrad.addColorStop(0.5, '#c46c9c');
+    peGrad.addColorStop(1, '#3a2c68');
+    e.fillStyle = peGrad; e.fillRect(w * 0.5 - 128, 290, 256, 445);
+    a.strokeStyle = '#ffffff'; a.lineWidth = 6; a.strokeRect(w * 0.5 - 128, 290, 256, 445);
+
+    // Clean graphic Tokyo fashion accents (overlapping luminous editorial rings + bold typography)
+    a.strokeStyle = 'rgba(255,255,255,0.65)'; a.lineWidth = 5;
+    a.beginPath(); a.arc(w * 0.5, 455, 74, 0, Math.PI * 2); a.stroke();
+    a.fillStyle = 'rgba(255,255,255,0.22)';
+    a.beginPath(); a.arc(w * 0.5 + 22, 438, 48, 0, Math.PI * 2); a.fill();
+    a.fillStyle = '#ffffff'; e.fillStyle = '#ffffff';
+    a.font = '900 44px "Barlow Semi Condensed", system-ui, sans-serif'; e.font = a.font;
+    a.fillText('TOKYO', w * 0.5, 442); e.fillText('TOKYO', w * 0.5, 442);
+    a.font = '800 32px "Barlow Semi Condensed", system-ui, sans-serif'; e.font = a.font;
+    a.fillText('FASHION', w * 0.5, 486); e.fillText('FASHION', w * 0.5, 486);
+    a.fillStyle = '#fff5d8'; e.fillStyle = '#ffe8a8';
+    a.font = '800 26px "Noto Sans JP", system-ui, sans-serif'; e.font = a.font;
+    a.fillText('渋谷 109 · STYLE', w * 0.5, 650); e.fillText('渋谷 109 · STYLE', w * 0.5, 650);
+    a.fillStyle = '#1d1630'; a.fillRect(w * 0.5 - 110, 682, 220, 36);
+    a.fillStyle = '#ff68d4'; e.fillStyle = '#ff58cc';
+    a.font = '900 22px system-ui, sans-serif'; e.font = a.font;
+    a.fillText('SPRING COLLECTION', w * 0.5, 700); e.fillText('SPRING COLLECTION', w * 0.5, 700);
+
+    // Warm mullioned illuminated lower entrance lobby
+    a.fillStyle = '#ffd98c'; a.fillRect(w * 0.5 - 180, 810, 360, 200);
+    e.fillStyle = '#b88642'; e.fillRect(w * 0.5 - 180, 810, 360, 200);
+    a.fillStyle = '#1e2432'; e.fillStyle = '#000000';
+    for (let x = w * 0.5 - 180; x <= w * 0.5 + 180; x += 60) {
+      a.fillRect(x, 810, 8, 200); e.fillRect(x, 810, 8, 200);
     }
-    ctx.fillStyle = 'rgba(180,220,255,0.18)';
-    for (let x = 0; x < w; x += 28) ctx.fillRect(x, 0, 3, h);
+    a.fillRect(w * 0.5 - 180, 895, 360, 10); e.fillRect(w * 0.5 - 180, 895, 360, 10);
   });
 
-  // 5. Shibuya 109 Cylindrical Emblem & Ribbed Tower Texture
-  const shibuya109Face = makeTex(512, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#8b8d94';
-    ctx.fillRect(0, 0, w, h);
-    // Horizontal precast stone seams
-    ctx.fillStyle = '#6c6e76';
-    for (let y = 0; y < h; y += 28) ctx.fillRect(0, y, w, 3);
-    // Top dark signature crown collar + glowing magenta/white "109 SHIBUYA" logo
-    ctx.fillStyle = '#4c4f58';
-    ctx.fillRect(0, 44, w, 168);
-    ctx.fillStyle = '#ff68c4';
-    ctx.font = '900 112px "Arial Black", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('109', w * 0.5, 118);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 4;
-    ctx.strokeText('109', w * 0.5, 118);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 30px system-ui, sans-serif';
-    ctx.fillText('SHIBUYA', w * 0.5, 184);
+  // 7B. Illuminated Glass-Mullion Tokyo Ground-Floor Retail Arcade (replaces flat beige blocks on Tsutaya/QFRONT/109/Seibu!)
+  const warmRetailPair = makePair(512, 256, (a, e, w, h) => {
+    const g = a.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#ffe2a2');
+    g.addColorStop(0.55, '#f2b85c');
+    g.addColorStop(1, '#c48036');
+    a.fillStyle = g; a.fillRect(0, 0, w, h);
+    const eg = e.createLinearGradient(0, 0, 0, h);
+    eg.addColorStop(0, '#c89c52');
+    eg.addColorStop(0.6, '#9c6e32');
+    eg.addColorStop(1, '#68441e');
+    e.fillStyle = eg; e.fillRect(0, 0, w, h);
+    // Warm interior display silhouettes / shelving glow bands
+    a.fillStyle = 'rgba(72, 42, 22, 0.32)';
+    for (let x = 24; x < w; x += 128) {
+      a.fillRect(x, h * 0.58, 76, h * 0.36);
+    }
+    // Dark architectural steel columns, transoms & sleek upper awning fascia
+    a.fillStyle = '#181e2a'; e.fillStyle = '#000000';
+    a.fillRect(0, 0, w, 24); e.fillRect(0, 0, w, 24);
+    a.fillRect(0, h * 0.48, w, 12); e.fillRect(0, h * 0.48, w, 12);
+    a.fillRect(0, h - 14, w, 14); e.fillRect(0, h - 14, w, 14);
+    for (let x = 0; x < w; x += 64) {
+      a.fillRect(x, 0, 10, h); e.fillRect(x, 0, 10, h);
+    }
+  }, 2, 1);
 
-    // Mid-cylinder luminous vertical fashion campaign poster wrapped on cylinder
-    const pGrad = ctx.createLinearGradient(0, 310, 0, 740);
-    pGrad.addColorStop(0, '#fff4dc');
-    pGrad.addColorStop(0.55, '#ffd4e6');
-    pGrad.addColorStop(1, '#c8f0ff');
-    ctx.fillStyle = pGrad;
-    ctx.fillRect(112, 310, 288, 420);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(112, 310, 288, 420);
-    // Stylized bright editorial portrait graphic
-    ctx.fillStyle = '#d48c62';
-    ctx.beginPath();
-    ctx.arc(256, 468, 72, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#4a2b1c';
-    ctx.beginPath();
-    ctx.arc(256, 444, 78, Math.PI, 0);
-    ctx.fill();
-    ctx.fillStyle = '#181c28';
-    ctx.font = '900 36px system-ui, sans-serif';
-    ctx.fillText('NEW SEASON', 256, 650);
-    ctx.fillStyle = '#e82e78';
-    ctx.font = '900 28px system-ui, sans-serif';
-    ctx.fillText('SHIBUYA 109', 256, 694);
-
-    // Illuminated lower retail entrance
-    ctx.fillStyle = '#ffe5a4';
-    ctx.fillRect(40, 820, w - 80, 180);
-  });
-
-  // 6. Full Multi-Directional Shibuya Scramble Diagonal + Perimeter Zebra Crosswalk Texture
+  // 8. Full Multi-Directional Shibuya Scramble Crosswalk + Bold White Road Lane Arrows (Photo-3 foreground!)
   const scrambleCrosswalk = makeTex(1024, 1024, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(248, 250, 255, 0.92)';
+    ctx.fillStyle = 'rgba(244, 248, 255, 0.90)';
     const drawZebra = (x1, y1, x2, y2, stripeLen, count) => {
       const dx = x2 - x1;
       const dy = y2 - y1;
@@ -3233,16 +3539,56 @@ function getShibuyaVisualTextures(THREE) {
       }
       ctx.restore();
     };
-    // 4 perimeter crosswalks + 2 massive intersecting diagonal Scramble crosswalks!
-    drawZebra(110, 120, 914, 120, 130, 14);
-    drawZebra(110, 904, 914, 904, 130, 14);
-    drawZebra(120, 160, 120, 864, 115, 11);
-    drawZebra(904, 160, 904, 864, 115, 11);
-    drawZebra(150, 150, 874, 874, 138, 15);
-    drawZebra(874, 150, 150, 874, 138, 15);
+    drawZebra(110, 130, 914, 130, 125, 14);
+    drawZebra(110, 894, 914, 894, 125, 14);
+    drawZebra(120, 170, 120, 854, 110, 11);
+    drawZebra(904, 170, 904, 854, 110, 11);
+    drawZebra(150, 160, 874, 864, 132, 15);
+    drawZebra(874, 160, 150, 864, 132, 15);
   });
 
-  cache = { commercialWall, mediaWall, seibuRibs, glassTower, shibuya109Face, scrambleCrosswalk };
+  // Painted white Tokyo boulevard lane arrows decal (like photo-3 bottom-left!)
+  const laneArrows = makeTex(512, 512, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(242, 246, 255, 0.85)';
+    ctx.fillStyle = 'rgba(242, 246, 255, 0.85)';
+    ctx.lineWidth = 14;
+    // Left lane straight/left outline arrow + right lane straight arrow
+    for (const ax of [128, 256, 384]) {
+      ctx.beginPath();
+      ctx.moveTo(ax, 420);
+      ctx.lineTo(ax, 150);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ax, 84);
+      ctx.lineTo(ax - 36, 166);
+      ctx.lineTo(ax + 36, 166);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // White stop line bar ahead
+    ctx.fillRect(24, 30, w - 48, 22);
+  });
+
+  cache = {
+    commercialWall: commercialPair.map,
+    commercialEmissive: commercialPair.emissiveMap,
+    mediaWall: tsutayaPair.map,
+    mediaEmissive: tsutayaPair.emissiveMap,
+    magnetWall: magnetPair.map,
+    magnetEmissive: magnetPair.emissiveMap,
+    modernRetailWall: modernRetailPair.map,
+    modernRetailEmissive: modernRetailPair.emissiveMap,
+    glassTower: glassTowerPair.map,
+    glassTowerEmissive: glassTowerPair.emissiveMap,
+    seibuRibs,
+    shibuya109Face: shibuya109Pair.map,
+    shibuya109Emissive: shibuya109Pair.emissiveMap,
+    warmRetailBase: warmRetailPair.map,
+    warmRetailEmissive: warmRetailPair.emissiveMap,
+    scrambleCrosswalk,
+    laneArrows,
+  };
   _shibuyaVisualCache.set(THREE, cache);
   return cache;
 }
@@ -4627,79 +4973,158 @@ export function getBiomePropTemplates(THREE, textures) {
       ];
     })(),
 
-    // --- 24. Shibuya Crossing: Neon Commercial Buildings, Glass Towers, Street Trees, Guardrails & Signals ---
+    // --- 24. Shibuya Crossing: 4 Diverse Blue-Hour Commercial Building Archetypes, Reflective Glass Towers, Trees & Guardrails ---
     shibuyaNeonBuilding: (() => {
       const sTex = getShibuyaVisualTextures(THREE);
-      // Dense 7-story Shibuya commercial block (-14..+26) wrapped in vivid stacked Japanese signage
-      const mainGeo = markShared(new THREE.BoxGeometry(13.2, 40.0, 13.8));
-      mainGeo.translate(0, 6.0, 0); // -14..+26
+      // Archetype A — Classic Shibuya corner retail block (stone/grid facade + restrained floor signs + warm 2-story golden cafe)
+      const mainGeo = markShared(new THREE.BoxGeometry(13.2, 42.0, 13.8));
+      mainGeo.translate(0, 7.0, 0); // -14..+28
+      const setbackGeo = markShared(new THREE.BoxGeometry(10.8, 7.5, 10.6));
+      setbackGeo.translate(0.5, 31.75, 0);
 
-      // Rooftop illuminated billboard crown + stepped penthouse frame
-      const crownGeo = markShared(new THREE.BoxGeometry(11.6, 6.2, 11.4));
-      crownGeo.translate(0, 29.1, 0);
-
-      // Protruding vertical Japanese street-side neon blade signs & dark structural awning frame
       const frameParts = [
-        (() => { const a = new THREE.BoxGeometry(14.0, 0.7, 14.4); a.translate(0, 5.2, 0); return a; })(),
-        (() => { const p1 = new THREE.BoxGeometry(0.45, 9.5, 1.5); p1.translate(7.1, 13.5, 3.8); return p1; })(),
-        (() => { const p2 = new THREE.BoxGeometry(0.45, 8.2, 1.5); p2.translate(-7.1, 13.5, -3.6); return p2; })(),
+        (() => { const a = new THREE.BoxGeometry(13.9, 0.65, 14.3); a.translate(0, 5.4, 0); return a; })(),
+        (() => { const c = new THREE.BoxGeometry(13.8, 0.9, 14.2); c.translate(0, 28.0, 0); return c; })(),
+        (() => { const p1 = new THREE.BoxGeometry(0.42, 8.2, 1.35); p1.translate(6.95, 14.2, 3.6); return p1; })(),
       ];
       const frameGeo = mergeGeometries(THREE, frameParts);
       frameParts.forEach((g) => g.dispose());
 
-      const bladeRed = markShared(new THREE.BoxGeometry(0.32, 8.8, 1.25));
-      bladeRed.translate(7.38, 13.5, 3.8);
-      const bladeCyan = markShared(new THREE.BoxGeometry(0.32, 7.6, 1.25));
-      bladeCyan.translate(-7.38, 13.5, -3.6);
+      const bladeTeal = markShared(new THREE.BoxGeometry(0.28, 7.4, 1.12));
+      bladeTeal.translate(7.22, 14.2, 3.6);
 
       const commercialMat = markShared(new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: sTex.commercialWall,
         emissive: 0xffffff,
-        emissiveMap: sTex.commercialWall,
-        emissiveIntensity: 0.92,
-        roughness: 0.42,
-        metalness: 0.16,
+        emissiveMap: sTex.commercialEmissive,
+        emissiveIntensity: 1.0,
+        roughness: 0.58,
+        metalness: 0.14,
       }));
-      const mediaCrownMat = markShared(new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        map: sTex.mediaWall,
-        emissive: 0xffffff,
-        emissiveMap: sTex.mediaWall,
-        emissiveIntensity: 1.05,
-        roughness: 0.35,
-      }));
+      const concreteMat = markShared(new THREE.MeshStandardMaterial({ color: 0x384254, roughness: 0.72, metalness: 0.22 }));
 
       return [
         { geometry: mainGeo, material: commercialMat },
-        { geometry: crownGeo, material: mediaCrownMat },
-        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.65, metalness: 0.42 })) },
-        { geometry: bladeRed, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff4632 })) },
-        { geometry: bladeCyan, material: markShared(new THREE.MeshBasicMaterial({ color: 0x38f2ff })) },
+        { geometry: setbackGeo, material: concreteMat },
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x202736, roughness: 0.65, metalness: 0.42 })) },
+        { geometry: bladeTeal, material: markShared(new THREE.MeshBasicMaterial({ color: 0x3ce0cf })) },
+      ];
+    })(),
+
+    shibuyaTsutayaBlock: (() => {
+      const sTex = getShibuyaVisualTextures(THREE);
+      // Archetype B — Sleek QFRONT / Tsutaya dark glass curtain-wall tower with bright embedded LED screen & golden atrium
+      const mainGeo = markShared(new THREE.BoxGeometry(14.0, 48.0, 14.6));
+      mainGeo.translate(0, 10.0, 0); // -14..+34
+      const roofUnit = markShared(new THREE.BoxGeometry(12.2, 4.4, 12.6));
+      roofUnit.translate(0, 36.2, 0);
+      const finParts = [
+        (() => { const f1 = new THREE.BoxGeometry(0.45, 32.0, 0.55); f1.translate(7.15, 18.0, 6.8); return f1; })(),
+        (() => { const f2 = new THREE.BoxGeometry(0.45, 32.0, 0.55); f2.translate(7.15, 18.0, -6.8); return f2; })(),
+        (() => { const top = new THREE.BoxGeometry(14.5, 0.9, 15.0); top.translate(0, 34.2, 0); return top; })(),
+      ];
+      const finGeo = mergeGeometries(THREE, finParts);
+      finParts.forEach((g) => g.dispose());
+
+      const mat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: sTex.mediaWall,
+        emissive: 0xffffff,
+        emissiveMap: sTex.mediaEmissive,
+        emissiveIntensity: 1.05,
+        roughness: 0.28,
+        metalness: 0.54,
+      }));
+      return [
+        { geometry: mainGeo, material: mat },
+        { geometry: roofUnit, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1d2638, roughness: 0.52, metalness: 0.48 })) },
+        { geometry: finGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2b364c, roughness: 0.36, metalness: 0.64 })) },
+      ];
+    })(),
+
+    shibuyaMagnetBlock: (() => {
+      const sTex = getShibuyaVisualTextures(THREE);
+      // Archetype C — Warm terracotta / sandstone Shibuya Magnet / DMM corner with framed billboards & warm bookstore ground
+      const mainGeo = markShared(new THREE.BoxGeometry(12.8, 39.0, 13.2));
+      mainGeo.translate(0, 5.5, 0); // -14..+25
+      const crownBoard = markShared(new THREE.BoxGeometry(11.4, 5.6, 1.2));
+      crownBoard.translate(0, 28.0, 6.2);
+      const frameParts = [
+        (() => { const a = new THREE.BoxGeometry(13.4, 0.7, 13.8); a.translate(0, 5.0, 0); return a; })(),
+        (() => { const p = new THREE.BoxGeometry(12.4, 1.2, 12.6); p.translate(0, 25.5, 0); return p; })(),
+        (() => { const b = new THREE.BoxGeometry(0.42, 6.8, 1.2); b.translate(6.65, 13.0, -3.2); return b; })(),
+      ];
+      const frameGeo = mergeGeometries(THREE, frameParts);
+      frameParts.forEach((g) => g.dispose());
+      const bladeRed = markShared(new THREE.BoxGeometry(0.26, 6.2, 1.0));
+      bladeRed.translate(6.92, 13.0, -3.2);
+
+      const mat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: sTex.magnetWall,
+        emissive: 0xffffff,
+        emissiveMap: sTex.magnetEmissive,
+        emissiveIntensity: 0.98,
+        roughness: 0.62,
+        metalness: 0.10,
+      }));
+      return [
+        { geometry: mainGeo, material: mat },
+        { geometry: crownBoard, material: markShared(new THREE.MeshBasicMaterial({ color: 0xf4f7fc })) },
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262a34, roughness: 0.64, metalness: 0.36 })) },
+        { geometry: bladeRed, material: markShared(new THREE.MeshBasicMaterial({ color: 0xe83858 })) },
+      ];
+    })(),
+
+    shibuyaModernRetail: (() => {
+      const sTex = getShibuyaVisualTextures(THREE);
+      // Archetype D — Clean modern architectural precast & glass ribbon retail (Shibuya Modi / Parco style)
+      const mainGeo = markShared(new THREE.BoxGeometry(13.6, 44.0, 14.0));
+      mainGeo.translate(0, 8.0, 0); // -14..+30
+      const capGeo = markShared(new THREE.BoxGeometry(13.0, 2.6, 13.4));
+      capGeo.translate(0, 31.3, 0);
+      const accentStrip = markShared(new THREE.BoxGeometry(13.9, 0.45, 14.3));
+      accentStrip.translate(0, 30.0, 0);
+
+      const mat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: sTex.modernRetailWall,
+        emissive: 0xffffff,
+        emissiveMap: sTex.modernRetailEmissive,
+        emissiveIntensity: 0.92,
+        roughness: 0.46,
+        metalness: 0.24,
+      }));
+      return [
+        { geometry: mainGeo, material: mat },
+        { geometry: capGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.55, metalness: 0.42 })) },
+        { geometry: accentStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffe4ad })) },
       ];
     })(),
 
     shibuyaGlassTower: (() => {
-      // Sleek high-rise glass tower set behind commercial neon blocks (-14 buried skirt)
-      const bGeo = markShared(new THREE.BoxGeometry(16.5, 68.0, 16.5));
-      bGeo.translate(0, 20.0, 0); // spans y = -14.0 to +54.0
-      const capGeo = markShared(new THREE.BoxGeometry(14.5, 2.4, 14.5));
-      capGeo.translate(0, 55.2, 0);
-      const crownStrip = markShared(new THREE.BoxGeometry(14.8, 0.9, 14.8));
-      crownStrip.translate(0, 53.4, 0);
+      const sTex = getShibuyaVisualTextures(THREE);
+      // Archetype E — Tall reflective cobalt-silver glass high-rise behind Shibuya street wall (-14 buried skirt)
+      const bGeo = markShared(new THREE.BoxGeometry(18.0, 78.0, 17.0));
+      bGeo.translate(0, 25.0, 0); // spans y = -14.0 to +64.0
+      const capGeo = markShared(new THREE.BoxGeometry(16.0, 3.2, 15.2));
+      capGeo.translate(0, 65.6, 0);
+      const crownStrip = markShared(new THREE.BoxGeometry(16.6, 0.75, 15.8));
+      crownStrip.translate(0, 63.8, 0);
       const glassMat = markShared(new THREE.MeshStandardMaterial({
-        color: 0x99b8ec,
-        map: textures.tokyoSkyscraper || null,
-        emissive: 0xc2dfff,
-        emissiveMap: textures.tokyoSkyscraperEmissive || null,
-        emissiveIntensity: 1.05,
-        roughness: 0.20,
-        metalness: 0.72,
+        color: 0xd0e4ff,
+        map: sTex.glassTower,
+        emissive: 0xd8ecff,
+        emissiveMap: sTex.glassTowerEmissive,
+        emissiveIntensity: 0.95,
+        roughness: 0.18,
+        metalness: 0.76,
       }));
       return [
         { geometry: bGeo, material: glassMat, useInstanceColor: true },
-        { geometry: capGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1c2538, roughness: 0.45, metalness: 0.5 })) },
-        { geometry: crownStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0x6be8ff })) },
+        { geometry: capGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1b273d, roughness: 0.42, metalness: 0.58 })) },
+        { geometry: crownStrip, material: markShared(new THREE.MeshBasicMaterial({ color: 0x8ad6ff })) },
       ];
     })(),
 
@@ -8004,117 +8429,231 @@ export function createKasumigasekiTrenchStrut(THREE) {
 }
 
 /**
- * Authentic Cylindrical SHIBUYA 109 Tower + Curved Flanking Wing & Red UQ/H&M Vertical Signs (-14 buried).
+ * Authentic Cylindrical SHIBUYA 109 Tower + Rear Splayed Retail Wings & Red UQ/H&M Vertical Signs (-14 buried).
+ * Local +Z faces the approaching player (u = 0.5 on CylinderGeometry rotated by PI - 0.24 aims straight at oncoming traffic!).
  */
 export function createShibuya109Cylinder(THREE, textures) {
   const g = new THREE.Group();
   const sTex = getShibuyaVisualTextures(THREE);
-  const wingMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc2c4cc, roughness: 0.68, metalness: 0.14 }));
+  const wingMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xd0d4de,
+    map: sTex.modernRetailWall,
+    emissive: 0xffffff,
+    emissiveMap: sTex.modernRetailEmissive,
+    emissiveIntensity: 0.72,
+    roughness: 0.58,
+    metalness: 0.16,
+  }));
+  const stoneCapMat = markShared(new THREE.MeshStandardMaterial({ color: 0x626a7a, roughness: 0.62, metalness: 0.22 }));
   const cylMat = markShared(new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: sTex.shibuya109Face,
-    emissive: 0xffeef8,
-    emissiveMap: sTex.shibuya109Face,
-    emissiveIntensity: 0.72,
-    roughness: 0.48,
-    metalness: 0.14,
+    emissive: 0xffffff,
+    emissiveMap: sTex.shibuya109Emissive,
+    emissiveIntensity: 1.18,
+    roughness: 0.44,
+    metalness: 0.18,
   }));
   const redSignMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe6202a }));
-  const warmRetailMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe29c }));
+  const warmRetailMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: sTex.warmRetailBase,
+    emissive: 0xffffff,
+    emissiveMap: sTex.warmRetailEmissive,
+    emissiveIntensity: 1.0,
+    roughness: 0.36,
+    metalness: 0.22,
+  }));
 
-  // Iconic central ribbed concrete cylinder (-14..+46) rotated so "109 SHIBUYA" faces approaching road
-  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 60.0, 24), cylMat);
-  cyl.position.set(0, 16.0, 0);
-  cyl.rotation.y = -Math.PI * 0.5;
+  // Iconic central ribbed silver-grey cylinder (-14..+31 -> height 45 so magenta "109 SHIBUYA" crown sits proudly inside camera frame!)
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 45.0, 28), cylMat);
+  cyl.position.set(0, 8.5, 0);
+  cyl.rotation.y = Math.PI - 0.22;
   g.add(cyl);
 
-  // Subtle metallic rooftop rim + glowing magenta top halo ring
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(7.3, 7.3, 1.2, 24), wingMat);
-  cap.position.set(0, 46.2, 0);
-  g.add(cap);
+  // Architectural crown collar + glowing magenta halo ring framing the "109" logo
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(7.35, 7.35, 1.2, 28), stoneCapMat);
+  cap.position.set(0, 31.4, 0);
+  const haloRing = new THREE.Mesh(
+    new THREE.TorusGeometry(7.5, 0.24, 6, 28, Math.PI * 0.78),
+    markShared(new THREE.MeshBasicMaterial({ color: 0xff46c8 }))
+  );
+  haloRing.rotation.x = Math.PI / 2;
+  haloRing.rotation.z = -Math.PI * 0.14;
+  haloRing.position.set(0, 30.2, 0);
+  g.add(cap, haloRing);
 
-  // Flanking splayed retail wings behind the iconic cylinder + vertical UQ / H&M red lightboxes
-  const wingL = new THREE.Mesh(new THREE.BoxGeometry(14.0, 44.0, 18.0), wingMat);
-  wingL.position.set(9.0, 8.0, -10.5);
-  wingL.rotation.y = 0.28;
-  const wingR = new THREE.Mesh(new THREE.BoxGeometry(14.0, 40.0, 18.0), wingMat);
-  wingR.position.set(9.5, 6.0, 10.5);
-  wingR.rotation.y = -0.28;
+  // Flanking splayed retail wings set cleanly BEHIND the cylinder (-Z) so the circular tower projects forward toward the Scramble!
+  const wingL = new THREE.Mesh(new THREE.BoxGeometry(15.0, 39.0, 14.0), wingMat);
+  wingL.position.set(-9.2, 5.5, -9.8);
+  wingL.rotation.y = -0.34;
+  const wingR = new THREE.Mesh(new THREE.BoxGeometry(17.0, 41.0, 15.0), wingMat);
+  wingR.position.set(10.6, 6.5, -9.2);
+  wingR.rotation.y = 0.30;
   g.add(wingL, wingR);
 
-  const retailBase = new THREE.Mesh(new THREE.BoxGeometry(18.0, 6.5, 32.0), warmRetailMat);
-  retailBase.position.set(8.0, 3.2, 0);
+  // Warm illuminated glass-mullion ground-floor entrance canopy wrapping the cylinder base
+  const retailBase = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 7.9, 5.0, 24, 1, false, -Math.PI * 0.55, Math.PI * 1.1), warmRetailMat);
+  retailBase.position.set(0, 2.5, 0);
   g.add(retailBase);
 
-  const uqSign = new THREE.Mesh(new THREE.BoxGeometry(1.2, 10.5, 4.2), redSignMat);
-  uqSign.position.set(1.2, 29.0, -12.5);
-  const hmSign = new THREE.Mesh(new THREE.BoxGeometry(1.2, 8.5, 5.2), redSignMat);
-  hmSign.position.set(1.5, 25.0, 12.2);
+  // Vertical red fashion retail blade signs on the flanking wings facing +Z
+  const uqSign = new THREE.Mesh(new THREE.BoxGeometry(3.4, 9.2, 1.0), redSignMat);
+  uqSign.position.set(-11.8, 19.5, -1.8);
+  const hmSign = new THREE.Mesh(new THREE.BoxGeometry(4.0, 8.2, 1.0), redSignMat);
+  hmSign.position.set(12.2, 18.8, -1.5);
   g.add(uqSign, hmSign);
 
   if (textures?.glow) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: textures.glow, color: 0xff68c8, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false,
+      map: textures.glow, color: 0xff4ec8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    glow.position.set(-4.0, 38.0, 0);
-    glow.scale.set(28, 22, 1);
+    glow.position.set(-1.4, 26.5, 8.2);
+    glow.scale.set(24, 16, 1);
     g.add(glow);
   }
   return g;
 }
 
 /**
- * Iconic Shibuya Scramble QFRONT / Yakult Corner Mega-Screen Building (-14 buried):
- * Dense Japanese stacked commercial walls, blazing curved LED media screen, rooftop crown billboard
- * lined with glowing white floodlight bulbs, and golden 2-story glass cafe storefront.
+ * Iconic Shibuya Scramble Left Corner Building (L'Occitane / Yakult Curved Corner w/ Twin White Rooftop Mega-Billboards, -14 buried).
+ * Designed with yawAdd = 0 on the LEFT side of the road (-X) so its curved corner & rooftop billboards face (+X, +Z) toward approaching players!
  */
 export function createShibuyaQFrontHero(THREE, textures) {
   const g = new THREE.Group();
   const sTex = getShibuyaVisualTextures(THREE);
-  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c2230, roughness: 0.55, metalness: 0.48 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e2534, roughness: 0.55, metalness: 0.48 }));
+  const concreteMat = markShared(new THREE.MeshStandardMaterial({ color: 0x454e60, roughness: 0.72, metalness: 0.18 }));
   const bulbMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   const commMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: sTex.commercialWall, emissive: 0xffffff, emissiveMap: sTex.commercialWall, emissiveIntensity: 0.98, roughness: 0.40,
+    color: 0xffffff, map: sTex.commercialWall, emissive: 0xffffff, emissiveMap: sTex.commercialEmissive, emissiveIntensity: 1.02, roughness: 0.52,
   }));
-  const mediaMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: sTex.mediaWall, emissive: 0xffffff, emissiveMap: sTex.mediaWall, emissiveIntensity: 1.12, roughness: 0.34,
+  const warmAtriumMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: sTex.warmRetailBase, emissive: 0xffffff, emissiveMap: sTex.warmRetailEmissive, emissiveIntensity: 1.02, roughness: 0.34, metalness: 0.24,
   }));
 
-  // Main angled corner block (-14..+36)
-  const core = new THREE.Mesh(new THREE.BoxGeometry(22.0, 50.0, 26.0), commMat);
-  core.position.set(0, 11.0, 0);
+  // Main stepped corner block (-14..+35)
+  const core = new THREE.Mesh(new THREE.BoxGeometry(22.0, 49.0, 24.0), commMat);
+  core.position.set(-2.0, 10.5, 0);
   g.add(core);
 
-  // Curved / chamfered giant corner QFRONT LED screen angled 45° straight toward the Scramble!
-  const screenFace = new THREE.Mesh(new THREE.BoxGeometry(16.5, 36.0, 1.4), mediaMat);
-  screenFace.position.set(-10.8, 17.5, -10.8);
-  screenFace.rotation.y = Math.PI * 0.25;
-  g.add(screenFace);
+  // Curved corner facade cylinder projecting toward (+X, +Z) — the Scramble intersection!
+  const cornerCyl = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.4, 48.0, 20), commMat);
+  cornerCyl.position.set(7.5, 10.0, 9.2);
+  cornerCyl.rotation.y = Math.PI * 0.25;
+  g.add(cornerCyl);
 
-  // Iconic illuminated curved white/red rooftop crown billboard ("Yakult / SHIBUYA") with top floodlight dots!
-  const crownTex = makeNeonCanvasSign(THREE, 'SHIBUYA SCRAMBLE', 'Yakult · 渋谷', '#f8fafc', '#e61e2a', '#d91824');
-  const crownMat = new THREE.MeshBasicMaterial({ map: crownTex });
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(20.0, 8.8, 1.2), [
-    steelMat, steelMat, steelMat, steelMat, crownMat, crownMat,
+  // Warm glowing mullioned 2-story corner cafe / L'Occitane glass base
+  const cornerGlass = new THREE.Mesh(new THREE.CylinderGeometry(8.55, 8.6, 5.8, 20), warmAtriumMat);
+  cornerGlass.position.set(7.5, 2.9, 9.2);
+  g.add(cornerGlass);
+
+  // Rooftop mechanical parapet
+  const parapet = new THREE.Mesh(new THREE.BoxGeometry(20.0, 2.2, 22.0), concreteMat);
+  parapet.position.set(-2.0, 36.1, 0);
+  g.add(parapet);
+
+  // Twin bright white/cream rooftop mega-billboards (Photo-3 left iconic white illuminated rooftop signs!) facing (+X, +Z)
+  const crownTexA = makeNeonCanvasSign(THREE, 'SHIBUYA SCRAMBLE', 'Yakult · 渋谷', '#f8fafc', '#e61e2a', '#d91824');
+  const crownMatA = new THREE.MeshBasicMaterial({ map: crownTexA });
+  const crownA = new THREE.Mesh(new THREE.BoxGeometry(14.5, 7.6, 1.1), [
+    steelMat, steelMat, steelMat, steelMat, crownMatA, crownMatA,
   ]);
-  crown.position.set(-7.5, 40.6, -7.5);
-  crown.rotation.y = Math.PI * 0.25;
-  g.add(crown);
+  crownA.position.set(6.5, 39.8, 10.8);
+  crownA.rotation.y = 0.52;
+  g.add(crownA);
 
-  // Row of iconic bright white rooftop floodlight lamps along top edge of billboard (just like photo!)
-  for (let i = -8; i <= 8; i += 2) {
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42, 6, 6), bulbMat);
-    const rad = Math.PI * 0.25;
-    lamp.position.set(-7.5 + Math.cos(rad) * i, 45.4, -7.5 - Math.sin(rad) * i);
+  const crownTexB = makeNeonCanvasSign(THREE, 'SHIBUYA STATION', "L'OCCITANE · CAFE", '#fff9eb', '#d49a2a', '#262018');
+  const crownMatB = new THREE.MeshBasicMaterial({ map: crownTexB });
+  const crownB = new THREE.Mesh(new THREE.BoxGeometry(12.2, 6.8, 1.1), [
+    steelMat, steelMat, steelMat, steelMat, crownMatB, crownMatB,
+  ]);
+  crownB.position.set(-5.8, 39.4, 12.2);
+  crownB.rotation.y = 0.14;
+  g.add(crownB);
+
+  // Iconic bright white rooftop floodlight lamp array along top edge of main billboard
+  const rad = 0.52;
+  for (let i = -6; i <= 6; i += 2) {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.38, 6, 6), bulbMat);
+    lamp.position.set(6.5 + Math.cos(rad) * i, 44.1, 10.8 - Math.sin(rad) * i);
     g.add(lamp);
   }
 
   if (textures?.glow) {
     const wash = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: textures.glow, color: 0x56d8ff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false,
+      map: textures.glow, color: 0xffe6b8, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    wash.position.set(-13.0, 24.0, -13.0);
-    wash.scale.set(42, 34, 1);
+    wash.position.set(9.0, 39.0, 13.5);
+    wash.scale.set(34, 24, 1);
+    g.add(wash);
+  }
+  return g;
+}
+
+/**
+ * Iconic Shibuya QFRONT / Tsutaya / Starbucks Right Foreground Glass Curtain-Wall Hero Tower (-14 buried).
+ * Placed on the RIGHT foreground corner of Scramble (+X, yawAdd = 0) so its blazing LED screen & golden 2-story Starbucks atrium face (-X, +Z)!
+ */
+export function createShibuyaTsutayaHero(THREE, textures) {
+  const g = new THREE.Group();
+  const sTex = getShibuyaVisualTextures(THREE);
+  const frameMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1d2638, roughness: 0.42, metalness: 0.62 }));
+  const glassWallMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: sTex.mediaWall,
+    emissive: 0xffffff,
+    emissiveMap: sTex.mediaEmissive,
+    emissiveIntensity: 1.08,
+    roughness: 0.24,
+    metalness: 0.56,
+  }));
+  const warmAtriumMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: sTex.warmRetailBase, emissive: 0xffffff, emissiveMap: sTex.warmRetailEmissive, emissiveIntensity: 1.04, roughness: 0.34, metalness: 0.24,
+  }));
+  const screenTex = makeNeonCanvasSign(THREE, 'SHIBUYA TSUTAYA · QFRONT', 'SHIBUYA LIVE 4K', '#0a1e42', '#44e6ff', '#ffffff');
+  const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
+
+  // Tall sleek vertical-mullion glass tower (-14..+44)
+  const core = new THREE.Mesh(new THREE.BoxGeometry(22.0, 58.0, 26.0), glassWallMat);
+  core.position.set(2.0, 15.0, 0);
+  g.add(core);
+
+  // Crisp architectural dark steel side mullions (kept strictly behind the angled corner LED screen!) & parapet crown
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(22.8, 1.8, 26.8), frameMat);
+  crown.position.set(2.0, 44.8, 0);
+  g.add(crown);
+  for (const mz of [-12.6, -6.2, 0.2, 6.2]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.50, 50.0, 0.50), frameMat);
+    fin.position.set(-9.15, 19.0, mz);
+    g.add(fin);
+  }
+
+  // Signature QFRONT angled giant corner LED screen mounted cleanly PROUD in front of the facade (zero fin clipping!)
+  const led = new THREE.Mesh(new THREE.BoxGeometry(14.8, 14.2, 1.1), [
+    frameMat, frameMat, frameMat, frameMat, screenMat, screenMat,
+  ]);
+  led.position.set(-9.4, 21.0, 12.6);
+  led.rotation.y = -0.38;
+  g.add(led);
+
+  // Golden illuminated glass-mullion 2-story Starbucks viewing atrium facing the Scramble
+  const atrium = new THREE.Mesh(new THREE.BoxGeometry(18.0, 6.8, 22.0), warmAtriumMat);
+  atrium.position.set(-0.6, 3.4, 2.5);
+  g.add(atrium);
+  const starbucksSign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 1.6, 12.0),
+    new THREE.MeshBasicMaterial({ map: makeNeonCanvasSign(THREE, '2F VIEW LOUNGE', 'STARBUCKS · TSUTAYA', '#0b3826', '#72e8b0', '#ffffff') })
+  );
+  starbucksSign.position.set(-9.75, 7.6, 3.0);
+  g.add(starbucksSign);
+
+  if (textures?.glow) {
+    const wash = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textures.glow, color: 0x58d4ff, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    wash.position.set(-10.2, 21.0, 14.2);
+    wash.scale.set(34, 24, 1);
     g.add(wash);
   }
   return g;
@@ -8139,7 +8678,9 @@ export function createSeibuSkybridgeCorridor(THREE, textures) {
     color: 0x5c8ab8, emissive: 0x264872, emissiveIntensity: 0.85, roughness: 0.28, metalness: 0.45,
   }));
   const darkTrimMat = markShared(new THREE.MeshStandardMaterial({ color: 0x20242c, roughness: 0.65, metalness: 0.35 }));
-  const shopGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe8b2 }));
+  const shopGlowMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: sTex.warmRetailBase, emissive: 0xffffff, emissiveMap: sTex.warmRetailEmissive, emissiveIntensity: 1.0, roughness: 0.35, metalness: 0.22,
+  }));
   const smbcMat = markShared(new THREE.MeshBasicMaterial({
     map: makeNeonCanvasSign(THREE, 'SMBC · SEIBU SHIBUYA', '三井住友銀行 · 西武渋谷', '#113a26', '#72e89c', '#ffffff'),
   }));
@@ -8150,11 +8691,11 @@ export function createSeibuSkybridgeCorridor(THREE, textures) {
   const corridorLen = 54.0;
   // Flanking brutalist ribbed precast concrete Seibu A & B towers (-14..+32, clear road between -14.8..+14.8)
   for (const side of [-1, 1]) {
-    const bldg = new THREE.Mesh(new THREE.BoxGeometry(12.0, 46.0, corridorLen), ribMat);
-    bldg.position.set(side * 20.8, 9.0, 0); // inner wall at ±14.8
+    const bldg = new THREE.Mesh(new THREE.BoxGeometry(13.0, 46.0, corridorLen), ribMat);
+    bldg.position.set(side * 21.3, 9.0, 0); // inner wall at ±14.8
     g.add(bldg);
 
-    // Bright illuminated luxury ground-floor retail arcade + dark mezzanine band
+    // Bright illuminated glass-mullion luxury ground-floor retail arcade + dark mezzanine band
     const arcade = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, corridorLen - 2.0), shopGlowMat);
     arcade.position.set(side * 14.72, 2.7, 0);
     const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, corridorLen), darkTrimMat);
@@ -8169,7 +8710,7 @@ export function createSeibuSkybridgeCorridor(THREE, textures) {
     g.add(seibuSign, bankSign);
   }
 
-  // 3 Stacked Pedestrian Skybridges Spanning Overhead Across the Road (exact Seibu Shibuya silhouette!)
+  // 3 Stacked Pedestrian Skybridges Spanning Overhead Across the Road (widened to 36.4 so both ends seat solidly into Seibu A & B on curves!)
   const bridgeSpecs = [
     { y: 10.2, z: 10.0, h: 2.3, d: 4.8, warm: true },   // Lower glowing golden skybridge (soffit 9.05u)
     { y: 14.8, z: -4.0, h: 2.4, d: 5.0, warm: true },   // Middle glowing golden skybridge
@@ -8177,20 +8718,20 @@ export function createSeibuSkybridgeCorridor(THREE, textures) {
   ];
   for (const br of bridgeSpecs) {
     // Concrete structural underside belly + roof slab
-    const belly = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.72, br.d), soffitMat);
+    const belly = new THREE.Mesh(new THREE.BoxGeometry(36.4, 0.72, br.d), soffitMat);
     belly.position.set(0, br.y - br.h * 0.5 + 0.36, br.z);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.48, br.d + 0.2), darkTrimMat);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(36.4, 0.48, br.d + 0.2), darkTrimMat);
     roof.position.set(0, br.y + br.h * 0.5 - 0.24, br.z);
     // Continuous glowing glass corridor walls (warm frosted gold on lower two, cool twilight glass on top)
     const glass = new THREE.Mesh(
-      new THREE.BoxGeometry(30.0, br.h - 1.0, br.d - 0.35),
+      new THREE.BoxGeometry(36.0, br.h - 1.0, br.d - 0.35),
       br.warm ? warmGlassMat : coolGlassMat
     );
     glass.position.set(0, br.y + 0.08, br.z);
     g.add(belly, roof, glass);
 
     // Subtle dark window mullions along the bridge length
-    for (let mx = -12; mx <= 12; mx += 4) {
+    for (let mx = -14; mx <= 14; mx += 4) {
       const mull = new THREE.Mesh(new THREE.BoxGeometry(0.22, br.h - 0.9, br.d - 0.2), darkTrimMat);
       mull.position.set(mx, br.y + 0.08, br.z);
       g.add(mull);
@@ -8209,27 +8750,50 @@ export function createSeibuSkybridgeCorridor(THREE, textures) {
 }
 
 /**
- * Shibuya Scramble Full Multi-Directional Crosswalk + Traffic Signal Poles + Sidewalk Crowds.
+ * Shibuya Scramble Full Multi-Directional Crosswalk + White Lane Arrows + Red Corner Curbs + Traffic Signal Poles + Sidewalk Crowds.
  * All poles & crowd silhouettes stay strictly outside |x| >= 13.0 (never on the driving lanes).
  */
 export function createShibuyaScrambleIntersection(THREE, textures) {
   const g = new THREE.Group();
   const sTex = getShibuyaVisualTextures(THREE);
 
-  // Full criss-cross diagonal + perimeter Scramble zebra painting hugging the asphalt (polygonOffset prevents Z-fighting)
+  // Full criss-cross diagonal + perimeter Scramble zebra painting hugging the asphalt (lifted cleanly to y=0.11 so curved asphalt never clips it!)
   const crossMat = markShared(new THREE.MeshBasicMaterial({
     map: sTex.scrambleCrosswalk,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.94,
     depthWrite: false,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
   }));
   const crossMesh = new THREE.Mesh(new THREE.PlaneGeometry(24.5, 36.0), crossMat);
   crossMesh.rotation.x = -Math.PI / 2;
-  crossMesh.position.y = 0.05;
+  crossMesh.position.y = 0.11;
   g.add(crossMesh);
+
+  // Painted white Tokyo boulevard lane arrows & stop bar right ahead of the Scramble (approaching from +Z!)
+  const arrowMat = markShared(new THREE.MeshBasicMaterial({
+    map: sTex.laneArrows,
+    transparent: true,
+    opacity: 0.90,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  }));
+  const arrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 16.0), arrowMat);
+  arrowMesh.rotation.x = -Math.PI / 2;
+  arrowMesh.position.set(0, 0.112, 26.5);
+  g.add(arrowMesh);
+
+  // Subtle red Tokyo pedestrian-zone curb corner accents (photo-3 bottom-right touch!)
+  const redCurbMat = markShared(new THREE.MeshStandardMaterial({ color: 0x9e242a, roughness: 0.72 }));
+  for (const sx of [-1, 1]) {
+    const rc = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.24, 18.0), redCurbMat);
+    rc.position.set(sx * 10.25, 0.14, 24.0);
+    g.add(rc);
+  }
 
   // 4 Corner Traffic Signal Masts with glowing red/green signals + warm streetlamps
   const poleMat = markShared(new THREE.MeshStandardMaterial({ color: 0x222834, metalness: 0.65, roughness: 0.38 }));
@@ -8281,15 +8845,23 @@ export function createShibuyaScrambleSquareSkyscraper(THREE, textures) {
   const g = new THREE.Group();
   const sTex = getShibuyaVisualTextures(THREE);
   const glassMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff,
+    color: 0xd6e8ff,
     map: sTex.glassTower,
-    emissive: 0x72b6ff,
-    emissiveMap: sTex.glassTower,
-    emissiveIntensity: 0.58,
-    roughness: 0.22,
-    metalness: 0.52,
+    emissive: 0xd8ecff,
+    emissiveMap: sTex.glassTowerEmissive,
+    emissiveIntensity: 0.92,
+    roughness: 0.18,
+    metalness: 0.74,
   }));
-  const mediaScreenMat = markShared(new THREE.MeshBasicMaterial({ map: sTex.mediaWall }));
+  const mediaScreenMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: sTex.mediaWall,
+    emissive: 0xffffff,
+    emissiveMap: sTex.mediaEmissive,
+    emissiveIntensity: 1.0,
+    roughness: 0.28,
+    metalness: 0.45,
+  }));
   const beaconMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff3228 }));
 
   // Sleek tall reflective glass shaft (-14..+96)
@@ -8297,13 +8869,13 @@ export function createShibuyaScrambleSquareSkyscraper(THREE, textures) {
   tower.position.set(0, 41.0, 0);
   g.add(tower);
 
-  // Signature angular lower-facade glowing blue/magenta digital media wedge (just like Scramble Square photo!)
+  // Signature angular lower-facade glowing blue/magenta digital media wedge
   const wedge = new THREE.Mesh(new THREE.BoxGeometry(0.6, 20.0, 18.0), mediaScreenMat);
   wedge.position.set(-14.2, 24.0, 0);
   g.add(wedge);
 
   // Rooftop sky-deck rim + aviation beacons
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(28.8, 1.8, 22.8), markShared(new THREE.MeshBasicMaterial({ color: 0xbce6ff })));
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(28.8, 1.6, 22.8), markShared(new THREE.MeshBasicMaterial({ color: 0x9cd8ff })));
   crown.position.set(0, 96.4, 0);
   g.add(crown);
   for (const bx of [-12, 12]) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261223d';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261224b';
 import {
   BIOMES,
   STAGE_LEN,
@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261223d';
+} from './track3d.js?v=20261224b';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -34,6 +34,31 @@ const STORAGE_SFX_VOL_KEY = 'sunset_drive_86_sfx_vol';
 const STORAGE_COURSE_KEY = 'sunset_drive_86_course';
 const STORAGE_CAR_KEY = 'sunset_drive_86_car';
 const STORAGE_MODE_KEY = 'sunset_drive_86_mode';
+const STORAGE_DEV_KEY = 'sunset_drive_86_dev';
+
+const DEV_STAGE_LISTS = {
+  wangan: [
+    { biomeId: 'tokyo_c1', stageIndex: 0, tag: 'STG 1', label: 'TOKYO C1 LOOP', hist: ['tokyo_c1'] },
+    { biomeId: 'shibuya', stageIndex: 1, tag: 'STG 2L', label: 'SHIBUYA CROSSING', hist: ['tokyo_c1', 'shibuya'] },
+    { biomeId: 'tokyo_tower', stageIndex: 1, tag: 'STG 2R', label: 'TOKYO TOWER', hist: ['tokyo_c1', 'tokyo_tower'] },
+    { biomeId: 'airport', stageIndex: 2, tag: 'STG 3L', label: 'NARITA AIRPORT', hist: ['tokyo_c1', 'shibuya', 'airport'] },
+    { biomeId: 'factory', stageIndex: 2, tag: 'STG 3R', label: 'YOKOHAMA FACTORY', hist: ['tokyo_c1', 'tokyo_tower', 'factory'] },
+    { biomeId: 'harbor_tunnel', stageIndex: 3, tag: 'STG 4L', label: 'KASUMIGASEKI TUNNEL', hist: ['tokyo_c1', 'shibuya', 'airport', 'harbor_tunnel'] },
+    { biomeId: 'daikoku', stageIndex: 3, tag: 'STG 4R', label: 'DAIKOKU PA', hist: ['tokyo_c1', 'tokyo_tower', 'factory', 'daikoku'] },
+    { biomeId: 'tokyo_port', stageIndex: 4, tag: 'STG 5', label: 'TOKYO PORT', hist: ['tokyo_c1', 'shibuya', 'airport', 'daikoku', 'tokyo_port'] },
+  ],
+  coastal: [
+    { biomeId: 'beach', stageIndex: 0, tag: 'STG 1', label: 'COCONUT BEACH', hist: ['beach'] },
+    { biomeId: 'canyon', stageIndex: 1, tag: 'STG 2L', label: 'REDWOOD CANYON', hist: ['beach', 'canyon'] },
+    { biomeId: 'riviera', stageIndex: 1, tag: 'STG 2R', label: 'PALM RIVIERA', hist: ['beach', 'riviera'] },
+    { biomeId: 'alpine', stageIndex: 2, tag: 'STG 3L', label: 'ALPINE PASS', hist: ['beach', 'canyon', 'alpine'] },
+    { biomeId: 'cliffside', stageIndex: 2, tag: 'STG 3C', label: 'GOLDEN CLIFFSIDE', hist: ['beach', 'riviera', 'cliffside'] },
+    { biomeId: 'causeway', stageIndex: 2, tag: 'STG 3R', label: 'CORAL CAUSEWAY', hist: ['beach', 'riviera', 'causeway'] },
+    { biomeId: 'desert', stageIndex: 3, tag: 'STG 4L', label: 'MIRAGE DESERT', hist: ['beach', 'riviera', 'cliffside', 'desert'] },
+    { biomeId: 'viaduct', stageIndex: 3, tag: 'STG 4R', label: 'BAYFRONT VIADUCT', hist: ['beach', 'riviera', 'cliffside', 'viaduct'] },
+    { biomeId: 'neon', stageIndex: 4, tag: 'STG 5', label: 'SUNSET STRIP', hist: ['beach', 'riviera', 'cliffside', 'viaduct', 'neon'] },
+  ],
+};
 
 const PLAYER_CARS = {
   f40: { id: 'f40', label: 'F40', spec: 'V8 TWIN-TURBO · BALANCED' },
@@ -421,29 +446,29 @@ const STAGE_VISUALS = {
     shoreFoam: 0.0,
   },
   shibuya: {
-    top: 0x06102c,
-    upperMid: 0x16275a,
-    lowerMid: 0x342c6e,
-    horizon: 0x5c3e86,
-    sunColor: 0xff82c8,
-    sunBottom: 0xd93a98,
+    top: 0x051842,
+    upperMid: 0x0b3278,
+    lowerMid: 0x1652a8,
+    horizon: 0x2c72c8,
+    sunColor: 0x9cd0ff,
+    sunBottom: 0x3b7ad8,
     sunAzim: 0.14,
-    sunElev: -0.07,
-    sunLightColor: 0x9cb8ff,
-    sunIntensity: 1.12,
-    hemiSky: 0x7084d4,
-    hemiGround: 0x242038,
-    hemiIntensity: 0.90,
-    ambient: 0.38,
-    fogColor: 0x20224a,
-    fogDensity: 0.00235,
-    exposure: 1.10,
-    silNear: 0x0e1432,
-    silFar: 0x222656,
+    sunElev: -0.08,
+    sunLightColor: 0xc2dbff,
+    sunIntensity: 1.26,
+    hemiSky: 0x6ea6f5,
+    hemiGround: 0x242a3c,
+    hemiIntensity: 0.96,
+    ambient: 0.42,
+    fogColor: 0x132b56,
+    fogDensity: 0.00162,
+    exposure: 1.12,
+    silNear: 0x0a1c40,
+    silFar: 0x1a3870,
     cityMix: 1.0,
-    stars: 0.72,
-    waterDeep: 0x0a122e,
-    waterShallow: 0x1c2852,
+    stars: 0.24,
+    waterDeep: 0x081634,
+    waterShallow: 0x183464,
     shoreFoam: 0.0,
   },
   tokyo_tower: {
@@ -964,9 +989,22 @@ class Outrun3DGame {
     this.canvas = document.getElementById('game-canvas');
     this.ui = this.bindDom();
 
-    // Parse optional QA preview / autotest query params
+    // Parse optional QA preview / autotest / hidden dev query params
     const params = new URLSearchParams(window.location.search);
     this.autotest = params.get('autotest');
+    const devParam = params.get('dev') ?? params.get('debug');
+    if (devParam === '1' || devParam === 'true') {
+      this.devMode = true;
+      try { localStorage.setItem(STORAGE_DEV_KEY, '1'); } catch {}
+    } else if (devParam === '0' || devParam === 'false') {
+      this.devMode = false;
+      try { localStorage.removeItem(STORAGE_DEV_KEY); } catch {}
+    } else {
+      this.devMode = localStorage.getItem(STORAGE_DEV_KEY) === '1';
+    }
+    this.devSpawnFrac = 0;
+    this._devTapTimes = [];
+
     const savedCourse = (localStorage.getItem(STORAGE_COURSE_KEY) || 'coastal').toLowerCase();
     this.courseId = COURSES[savedCourse] ? savedCourse : 'coastal';
     const previewBiome = params.get('previewStage');
@@ -1193,6 +1231,8 @@ class Outrun3DGame {
     this.keys = { left: false, right: false, up: false, down: false, drift: false };
 
     this.buildStationButtons();
+    this.renderDevStageButtons();
+    this.syncDevUi();
     this.syncAudioUi();
     this.bindEvents();
     this.handleResize();
@@ -1271,6 +1311,35 @@ class Outrun3DGame {
     }
 
     this.exposeDebugHook();
+    if (this.devMode) {
+      const carParam = (params.get('car') || '').toLowerCase();
+      if (carParam && PLAYER_CARS[carParam]) {
+        this.setPlayerCar(carParam);
+      }
+      const warpParam = params.get('warp');
+      if (warpParam) {
+        const [wBiome, wFracStr, wSpdStr] = warpParam.split(',');
+        const allSpecs = [...DEV_STAGE_LISTS.wangan, ...DEV_STAGE_LISTS.coastal];
+        const spec = allSpecs.find((s) => s.biomeId === wBiome);
+        if (spec) {
+          this.courseId = DEV_STAGE_LISTS.wangan.includes(spec) ? 'wangan' : 'coastal';
+          this.syncCourseUi();
+          this.renderDevStageButtons();
+          this.devSpawnFrac = clamp(Number(wFracStr) || 0, 0, 0.92);
+          this.jumpToDevStage(spec);
+          this.physics.speed = Number(wSpdStr) || 52;
+          this.update(0.016);
+          this.update(0.016);
+          this.update(0.016);
+          if (this.ui.callout) this.ui.callout.classList.add('hidden');
+        }
+      }
+      if (params.get('pauseRender') === '1') {
+        this._devRenderHold = true;
+        this.renderer.render(this.scene, this.camera);
+        return;
+      }
+    }
     this.lastFrame = performance.now();
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -1594,6 +1663,14 @@ class Outrun3DGame {
       volSfxPause: id('vol-sfx-pause'),
       volSfxPauseVal: id('vol-sfx-pause-val'),
       btnDismissRotate: id('btn-dismiss-rotate'),
+      titleGameHeading: id('title-game-heading'),
+      pauseModalHeading: id('pause-modal-heading'),
+      devPanelTitle: id('dev-stage-panel-title'),
+      devPanelPause: id('dev-stage-panel-pause'),
+      devGridTitle: id('dev-stage-grid-title'),
+      devGridPause: id('dev-stage-grid-pause'),
+      devSpawnBtns: Array.from(document.querySelectorAll('.dev-spawn-btn')),
+      devHideBtns: Array.from(document.querySelectorAll('.dev-stage-hide')),
     };
   }
 
@@ -2387,6 +2464,99 @@ class Outrun3DGame {
     if (this.ui?.hudGearLabel) {
       this.ui.hudGearLabel.textContent = isEV ? 'REGEN / POWER' : 'GEAR';
     }
+    if (this.ui?.mobGear) {
+      this.ui.mobGear.classList.toggle('ev-badge', isEV);
+      if (isEV) this.ui.mobGear.textContent = 'EV';
+    }
+  }
+
+  syncDevUi() {
+    const show = Boolean(this.devMode);
+    if (this.ui?.devPanelTitle) this.ui.devPanelTitle.classList.toggle('hidden', !show);
+    if (this.ui?.devPanelPause) this.ui.devPanelPause.classList.toggle('hidden', !show);
+    if (this.ui?.devSpawnBtns) {
+      for (const btn of this.ui.devSpawnBtns) {
+        const val = Number(btn.dataset.spawn || 0);
+        btn.classList.toggle('selected', Math.abs(val - (this.devSpawnFrac || 0)) < 0.005);
+      }
+    }
+  }
+
+  setDevMode(enabled, announce = false) {
+    this.devMode = Boolean(enabled);
+    try {
+      if (this.devMode) localStorage.setItem(STORAGE_DEV_KEY, '1');
+      else localStorage.removeItem(STORAGE_DEV_KEY);
+    } catch {
+      // Ignore storage quota errors
+    }
+    this.renderDevStageButtons();
+    this.syncDevUi();
+    if (announce) {
+      this.showCallout(this.devMode ? 'DEV STAGE SELECTOR UNLOCKED' : 'DEV STAGE SELECTOR HIDDEN', this.devMode ? 'good' : 'neutral', 2.0);
+    }
+  }
+
+  registerDevSecretTap() {
+    const now = performance.now();
+    this._devTapTimes = (this._devTapTimes || []).filter((t) => now - t < 2400);
+    this._devTapTimes.push(now);
+    if (this._devTapTimes.length >= 5) {
+      this._devTapTimes = [];
+      this.audio.unlock();
+      this.audio.playSfx('ui_click');
+      this.setDevMode(!this.devMode, true);
+      if (this.devMode && this.mode === 'title') {
+        this.toggleTitleSettings(true);
+      }
+    }
+  }
+
+  setDevSpawnFrac(frac) {
+    const v = clamp(Number(frac) || 0, 0, 0.9);
+    this.devSpawnFrac = v;
+    this.syncDevUi();
+    this.audio.unlock();
+    this.audio.playSfx('ui_click');
+  }
+
+  renderDevStageButtons() {
+    const list = DEV_STAGE_LISTS[this.courseId] || DEV_STAGE_LISTS.coastal;
+    const grids = [this.ui?.devGridTitle, this.ui?.devGridPause].filter(Boolean);
+    for (const grid of grids) {
+      grid.innerHTML = '';
+      for (const spec of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dev-stage-btn';
+        btn.dataset.biome = spec.biomeId;
+        btn.innerHTML = `<span class="dev-stg-num">${spec.tag}</span><span class="dev-stg-name">${spec.label}</span>`;
+        btn.addEventListener('click', () => this.jumpToDevStage(spec));
+        grid.appendChild(btn);
+      }
+    }
+  }
+
+  jumpToDevStage(spec) {
+    if (!spec || !BIOMES[spec.biomeId]) return;
+    this.audio.unlock();
+    this.audio.playSfx('ui_click');
+    this.startRace(true);
+    this.initCourse(spec.biomeId, spec.stageIndex, spec.hist);
+    this.applyBiomeImmediate(BIOMES[spec.biomeId]);
+    const spawnS = Math.max(24, STAGE_LEN * (this.devSpawnFrac || 0));
+    this.physics.reset(spawnS, 0);
+    this.physics.speed = 54;
+    const darkBiomes = new Set(['tokyo_c1', 'shibuya', 'tokyo_tower', 'airport', 'factory', 'harbor_tunnel', 'daikoku', 'tokyo_port', 'neon']);
+    this.setHeadlightsIntensity(darkBiomes.has(spec.biomeId) ? 1.0 : 0.0);
+    this.audio.setTunnelReverb(spec.biomeId === 'harbor_tunnel' ? 0.85 : 0.0);
+    this.mode = 'playing';
+    this.ui.countdownOverlay.classList.add('hidden');
+    this.camInitialized = false;
+    this.syncEvHudMode();
+    this.updateRouteMap();
+    this.updateHud();
+    this.showCallout(`WARP · ${spec.label}`, 'good', 1.6);
   }
 
   setCourse(courseId) {
@@ -2420,6 +2590,8 @@ class Outrun3DGame {
     this.initCourse(this.initialBiome);
     this.applyBiomeImmediate(BIOMES[this.initialBiome]);
     this.syncCourseUi();
+    this.renderDevStageButtons();
+    this.syncDevUi();
     this.updateRouteMap();
     this.audio.playSfx('ui_click');
   }
@@ -2801,6 +2973,18 @@ class Outrun3DGame {
     if (this.ui.btnSteerTitle) this.ui.btnSteerTitle.addEventListener('click', () => this.toggleSteerMode());
     if (this.ui.btnSteerPause) this.ui.btnSteerPause.addEventListener('click', () => this.toggleSteerMode());
     if (this.ui.btnSettingsTitle) this.ui.btnSettingsTitle.addEventListener('click', () => this.toggleTitleSettings());
+    if (this.ui.titleGameHeading) this.ui.titleGameHeading.addEventListener('click', () => this.registerDevSecretTap());
+    if (this.ui.pauseModalHeading) this.ui.pauseModalHeading.addEventListener('click', () => this.registerDevSecretTap());
+    if (this.ui.devSpawnBtns) {
+      for (const btn of this.ui.devSpawnBtns) {
+        btn.addEventListener('click', () => this.setDevSpawnFrac(btn.dataset.spawn));
+      }
+    }
+    if (this.ui.devHideBtns) {
+      for (const btn of this.ui.devHideBtns) {
+        btn.addEventListener('click', () => this.setDevMode(false, true));
+      }
+    }
     if (this.ui.modeBtns) {
       for (const btn of this.ui.modeBtns) {
         btn.addEventListener('click', () => this.setGameMode(btn.dataset.mode));
@@ -3331,6 +3515,34 @@ class Outrun3DGame {
         ),
       };
     };
+
+    if (this.devMode) {
+      window.__OUTRUN_DEV__ = {
+        setCar: (id) => {
+          this.setPlayerCar(id);
+          this.renderer.render(this.scene, this.camera);
+        },
+        warp: (biomeId, frac = 0, speedMs = 52) => {
+          const allSpecs = [...DEV_STAGE_LISTS.wangan, ...DEV_STAGE_LISTS.coastal];
+          const spec = allSpecs.find((s) => s.biomeId === biomeId);
+          if (!spec) return false;
+          this.devSpawnFrac = clamp(Number(frac) || 0, 0, 0.92);
+          this.jumpToDevStage(spec);
+          this.physics.speed = speedMs;
+          this.update(0.016);
+          this.update(0.016);
+          this.renderer.render(this.scene, this.camera);
+          return true;
+        },
+        pauseRender: (flag) => {
+          this._devRenderHold = Boolean(flag);
+        },
+        snap: () => {
+          this.renderer.render(this.scene, this.camera);
+          return this.canvas.toDataURL('image/png');
+        },
+      };
+    }
   }
 
   // ==================== MAIN LOOP ====================
@@ -3344,9 +3556,15 @@ class Outrun3DGame {
     }
 
     if (this.mode !== 'paused') {
+      this._pausedRendered = false;
       this.update(dt);
+      if (!this._devRenderHold) {
+        this.renderer.render(this.scene, this.camera);
+      }
+    } else if (!this._pausedRendered) {
+      this._pausedRendered = true;
+      this.renderer.render(this.scene, this.camera);
     }
-    this.renderer.render(this.scene, this.camera);
     requestAnimationFrame((t) => this.loop(t));
   }
 
@@ -4460,8 +4678,11 @@ class Outrun3DGame {
 
     // Sync compact mobile telemetry pod (docked above steer pad)
     if (this.ui.mobSpeed) this.ui.mobSpeed.textContent = spdStr;
-    if (this.ui.mobGear) this.ui.mobGear.textContent = gearStr;
-    if (this.ui.mobRpmFill) this.ui.mobRpmFill.style.width = `${(rpmFrac * 100).toFixed(1)}%`;
+    if (this.ui.mobGear) {
+      this.ui.mobGear.textContent = isEV ? 'EV' : gearStr;
+      this.ui.mobGear.classList.toggle('ev-badge', isEV);
+    }
+    if (this.ui.mobRpmFill) this.ui.mobRpmFill.style.width = `${(dialFrac * 100).toFixed(1)}%`;
     if (this.ui.mobBoostFill) {
       this.ui.mobBoostFill.style.width = `${(boostFrac * 100).toFixed(1)}%`;
       this.ui.mobBoostFill.classList.toggle('ready', boostReady);

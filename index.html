@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261224a" />
+  <link rel="stylesheet" href="style.css?v=20261224b" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -390,7 +390,7 @@
       <div class="title-top-vignette" aria-hidden="true"></div>
       <div class="title-hero">
         <p id="title-kicker" class="eyebrow">COASTAL GRAND PRIX · 1986</p>
-        <h1 class="game-title">SUNSET DRIVE <span class="title-year">'86</span></h1>
+        <h1 id="title-game-heading" class="game-title">SUNSET DRIVE <span class="title-year">'86</span></h1>
         <p id="title-tagline" class="title-tagline">Five branching coastal highways · Golden coast to neon night</p>
 
         <div class="title-dock">
@@ -472,6 +472,21 @@
               <button id="btn-steer-title" class="btn-ghost btn-steer-toggle drawer-toggle-btn" type="button" aria-pressed="true">STEER: SLIDER</button>
               <button id="btn-crt-title" class="btn-ghost btn-crt-toggle drawer-toggle-btn" type="button" aria-pressed="false">CRT: OFF</button>
             </div>
+
+            <!-- Hidden Dev Stage Selector (unlocked via ?dev=1 or 5 quick taps on title/PAUSED heading) -->
+            <div id="dev-stage-panel-title" class="dev-stage-panel hidden" aria-label="Developer stage selector">
+              <div class="dev-stage-head">
+                <span class="dev-stage-badge">DEV · STAGE SELECTOR</span>
+                <div class="dev-spawn-pills" role="group" aria-label="Stage spawn offset">
+                  <button type="button" class="dev-spawn-btn selected" data-spawn="0">0%</button>
+                  <button type="button" class="dev-spawn-btn" data-spawn="0.11">11%</button>
+                  <button type="button" class="dev-spawn-btn" data-spawn="0.36">36%</button>
+                  <button type="button" class="dev-spawn-btn" data-spawn="0.74">74%</button>
+                </div>
+                <button type="button" class="dev-stage-hide" data-dev-hide="1">HIDE</button>
+              </div>
+              <div id="dev-stage-grid-title" class="dev-stage-grid"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -492,7 +507,7 @@
     <section id="pause-screen" class="overlay-screen modal-screen hidden" aria-label="Paused">
       <div class="modal-card">
         <p class="eyebrow">PIT STOP</p>
-        <h2 class="modal-title">PAUSED</h2>
+        <h2 id="pause-modal-heading" class="modal-title">PAUSED</h2>
         <div class="traffic-picker pause-traffic-picker" role="group" aria-label="Select traffic density">
           <span class="picker-label">TRAFFIC</span>
           <div id="traffic-buttons-pause" class="traffic-buttons">
@@ -513,6 +528,19 @@
             <input id="vol-sfx-pause" class="vol-slider" data-bus="sfx" type="range" min="0" max="100" value="85" />
             <span id="vol-sfx-pause-val" class="vol-val mono">85%</span>
           </label>
+        </div>
+        <div id="dev-stage-panel-pause" class="dev-stage-panel hidden" aria-label="Developer stage selector">
+          <div class="dev-stage-head">
+            <span class="dev-stage-badge">DEV · STAGE SELECTOR</span>
+            <div class="dev-spawn-pills" role="group" aria-label="Stage spawn offset">
+              <button type="button" class="dev-spawn-btn selected" data-spawn="0">0%</button>
+              <button type="button" class="dev-spawn-btn" data-spawn="0.11">11%</button>
+              <button type="button" class="dev-spawn-btn" data-spawn="0.36">36%</button>
+              <button type="button" class="dev-spawn-btn" data-spawn="0.74">74%</button>
+            </div>
+            <button type="button" class="dev-stage-hide" data-dev-hide="1">HIDE</button>
+          </div>
+          <div id="dev-stage-grid-pause" class="dev-stage-grid"></div>
         </div>
         <div class="modal-actions">
           <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
@@ -578,6 +606,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261224a"></script>
+  <script type="module" src="src/game3d.js?v=20261224b"></script>
 </body>
 </html>

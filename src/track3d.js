@@ -45,6 +45,7 @@ import {
   createKasumigasekiTrenchStrut,
   createShibuya109Cylinder,
   createShibuyaQFrontHero,
+  createShibuyaTsutayaHero,
   createSeibuSkybridgeCorridor,
   createShibuyaScrambleIntersection,
   createShibuyaScrambleSquareSkyscraper,
@@ -1258,8 +1259,8 @@ function mountShibuyaOverhaul(THREE, group, textures, sampleLocal, stageLen, tpl
     group.add(obj);
   };
 
-  // --- ZONE 1 (0%–26%): Iconic Shibuya Scramble Crossing, QFRONT Mega-Screen, Hachiko, 109 Cylinder & Center-Gai ---
-  // Full multi-directional Scramble crosswalk + sidewalk crowds right on the road at ~14%
+  // --- ZONE 1 (0%–27%): Iconic Shibuya Scramble Crossing (Photo-3 composition!), QFRONT, Tsutaya, Hachiko, 109 Cylinder & Center-Gai ---
+  // Full multi-directional Scramble crosswalk + white lane arrows + red corner curbs + sidewalk crowds at ~14%
   const pScramble = sampleLocal(stageLen * 0.14);
   if (pScramble) {
     const scramble = createShibuyaScrambleIntersection(THREE, textures);
@@ -1268,22 +1269,25 @@ function mountShibuyaOverhaul(THREE, group, textures, sampleLocal, stageLen, tpl
     group.add(scramble);
   }
 
-  // Left corner of Scramble: QFRONT / Yakult curved mega-screen building with rooftop floodlights (~15%)
-  place(createShibuyaQFrontHero(THREE, textures), stageLen * 0.15, -31, -0.4, Math.PI);
+  // Right foreground of Scramble: QFRONT / Tsutaya / Starbucks dark glass curtain-wall tower + giant LED screen (~14.2%)
+  place(createShibuyaTsutayaHero(THREE, textures), stageLen * 0.142, 29, -0.4, 0);
 
-  // Right corner of Scramble: Hachiko Memorial Statue Plaza & JR Shibuya Station Awning (~16%)
-  place(createHachikoPlaza(THREE, textures), stageLen * 0.16, 28, -0.4, 0);
+  // Left corner of Scramble: L'Occitane / Yakult curved corner building with twin white rooftop mega-billboards (~14.8%)
+  place(createShibuyaQFrontHero(THREE, textures), stageLen * 0.148, -30, -0.4, 0);
 
-  // Iconic Cylindrical SHIBUYA 109 Tower rising prominently right past the Scramble (~21%, right-ahead landmark)
-  place(createShibuya109Cylinder(THREE, textures), stageLen * 0.21, 30, -0.4, 0);
+  // Right side just past Scramble: Hachiko Memorial Statue Plaza & JR Shibuya Station Awning (~17.2%)
+  place(createHachikoPlaza(THREE, textures), stageLen * 0.172, 27, -0.4, 0);
 
-  // Shibuya Center-Gai Neon Gateway Arch (~25%, left roadside)
-  place(createShibuyaCenterGaiArch(THREE, textures), stageLen * 0.25, -26, -0.4, Math.PI);
+  // Iconic Cylindrical SHIBUYA 109 Tower rising straight ahead past the Scramble (~20.6%, facing oncoming player!)
+  place(createShibuya109Cylinder(THREE, textures), stageLen * 0.206, 25, -0.4, 0);
 
-  // Tall modern blue-glass skyscrapers (Scramble Square / Shibuya Stream) rising behind the neon wall
-  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.18, 66, -1.0, 0);
-  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.26, -68, -1.0, Math.PI);
-  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.34, 72, -1.0, 0.18);
+  // Shibuya Center-Gai Neon Gateway Arch (~24.2%, left roadside)
+  place(createShibuyaCenterGaiArch(THREE, textures), stageLen * 0.242, -26, -0.4, Math.PI);
+
+  // Tall modern blue-silver reflective glass skyscrapers (Scramble Square / Shibuya Stream) rising behind the skyline
+  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.18, 64, -1.0, 0);
+  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.25, -66, -1.0, Math.PI);
+  place(createShibuyaScrambleSquareSkyscraper(THREE, textures), stageLen * 0.33, 70, -1.0, 0.18);
 
   // --- ZONE 2 (34%–58%): Iconic Seibu Shibuya Triple-Skybridge Canyon (drive straight underneath!) ---
   for (const frac of [0.38, 0.52]) {
@@ -1471,11 +1475,17 @@ export function buildStageGroup(THREE, stageData, textures) {
     roughness: 0.78,
     metalness: 0.08,
   });
-  const curbMat = new THREE.MeshStandardMaterial({
-    map: textures.curb,
-    roughness: 0.65,
-    metalness: 0.05,
-  });
+  const curbMat = biome.isShibuya
+    ? new THREE.MeshStandardMaterial({
+        color: 0x3b4352,
+        roughness: 0.78,
+        metalness: 0.12,
+      })
+    : new THREE.MeshStandardMaterial({
+        map: textures.curb,
+        roughness: 0.65,
+        metalness: 0.05,
+      });
   const goreMat = new THREE.MeshStandardMaterial({
     map: textures.gore,
     roughness: 0.6,
@@ -2213,6 +2223,9 @@ export function buildStageGroup(THREE, stageData, textures) {
     shibaGlassSkyscraper: [],
     toranomonGlassTower: [],
     shibuyaNeonBuilding: [],
+    shibuyaTsutayaBlock: [],
+    shibuyaMagnetBlock: [],
+    shibuyaModernRetail: [],
     shibuyaGlassTower: [],
     shibuyaStreetTree: [],
     shibuyaSidewalkGuardrail: [],
@@ -2707,34 +2720,48 @@ export function buildStageGroup(THREE, stageData, textures) {
         pushProp('shibuyaPedestrianSignal', nd, -(hw + 5.1));
         pushProp('shibuyaPedestrianSignal', nd, hw + 5.1, { yawAdd: Math.PI });
       }
-      // Dense neon commercial storefronts along both sides
+      // Diverse Shibuya architectural commercial blocks along both sides (4 distinct Tokyo archetypes, zero copy-paste feel!)
       if (i % 7 === 2 && ls < propEndS) {
         const s = ls;
-        const inHeroCorner = s >= STAGE_LEN * 0.12 && s <= STAGE_LEN * 0.24;
+        const inHeroCorner = s >= STAGE_LEN * 0.115 && s <= STAGE_LEN * 0.258;
         const inSeibuCanyon =
           Math.abs(s - STAGE_LEN * 0.38) < 34 || Math.abs(s - STAGE_LEN * 0.52) < 34;
         if (s < STAGE_LEN * 0.61 && !inHeroCorner && !inSeibuCanyon) {
+          const shibuyaTypes = [
+            'shibuyaNeonBuilding',
+            'shibuyaTsutayaBlock',
+            'shibuyaMagnetBlock',
+            'shibuyaModernRetail',
+          ];
+          const slotIdx = Math.floor(i / 7);
           for (const side of [-1, 1]) {
-            pushProp('shibuyaNeonBuilding', nd, side * (hw + 17.5 + rng() * 4.5), {
+            const typeKey = shibuyaTypes[(slotIdx * 3 + (side > 0 ? 1 : 0)) % shibuyaTypes.length];
+            const hVar = typeKey === 'shibuyaTsutayaBlock'
+              ? 0.92 + rng() * 0.42
+              : typeKey === 'shibuyaMagnetBlock'
+                ? 0.80 + rng() * 0.34
+                : 0.84 + rng() * 0.52;
+            pushProp(typeKey, nd, side * (hw + 17.8 + rng() * 4.8), {
               y: 0,
-              sx: 0.92 + rng() * 0.35,
-              sy: 0.85 + rng() * 0.65,
-              sz: 0.95 + rng() * 0.3,
+              sx: 0.92 + rng() * 0.32,
+              sy: hVar,
+              sz: 0.94 + rng() * 0.28,
               yawAdd: side < 0 ? 0 : Math.PI,
               color: 0xffffff,
             });
           }
         }
       }
-      // Sleek high-rise glass towers rising behind the neon strip
-      if (i % 14 === 6) {
+      // Tall reflective cobalt-silver glass high-rises rising behind the Shibuya street wall
+      if (i % 13 === 5) {
+        const glassTints = [0xd4e8ff, 0xc0dcff, 0xe2eeff, 0xaecdf5];
         for (const side of [-1, 1]) {
-          pushProp('shibuyaGlassTower', nd, side * (hw + 42 + rng() * 22), {
+          pushProp('shibuyaGlassTower', nd, side * (hw + 44 + rng() * 24), {
             y: 0,
             sx: 0.9 + rng() * 0.65,
-            sy: 0.85 + rng() * 0.85,
+            sy: 0.85 + rng() * 0.92,
             sz: 0.9 + rng() * 0.65,
-            color: 0xd8e8ff,
+            color: glassTints[Math.floor(rng() * glassTints.length)],
           });
         }
       }
