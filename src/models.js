@@ -12704,117 +12704,362 @@ export function createChtExitBay(THREE) {
 }
 
 /**
- * 11. SOGO Causeway Bay (崇光百貨 — Iconic Corner Department Store with Giant Curved LED Mega-Screen!).
+ * 11. SOGO Causeway Bay (崇光百貨 — photo-1, photo-2, photo-5):
+ * Crisp WHITE diamond-patterned department store on the LEFT side of Hennessy Road,
+ * royal blue SOGO corner lettering + hourglass emblem, overhanging white corner canopy,
+ * giant black-framed LED mega-screen, and adjacent golden-bronze Island Beverley (金百利) tower!
  */
 export function createSogoCausewayBay(THREE, textures) {
   const g = new THREE.Group();
   const hkTex = getHongKongVisualTextures(THREE);
-  const wallMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262e3d, roughness: 0.45, metalness: 0.35 }));
-  const redFasciaMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe61e2a }));
+
+  // Procedural crisp white geometric diamond/chevron embossed SOGO cladding (photo-1!)
+  const tileCv = document.createElement('canvas');
+  tileCv.width = 256; tileCv.height = 256;
+  const tc = tileCv.getContext('2d');
+  tc.fillStyle = '#eff2f6';
+  tc.fillRect(0, 0, 256, 256);
+  tc.strokeStyle = 'rgba(155,165,180,0.42)';
+  tc.lineWidth = 3;
+  for (let y = 0; y < 256; y += 32) {
+    for (let x = 0; x < 256; x += 32) {
+      tc.beginPath();
+      tc.moveTo(x + 16, y); tc.lineTo(x + 32, y + 16);
+      tc.lineTo(x + 16, y + 32); tc.lineTo(x, y + 16);
+      tc.closePath();
+      tc.stroke();
+    }
+  }
+  const whiteTileTex = new THREE.CanvasTexture(tileCv);
+  whiteTileTex.wrapS = THREE.RepeatWrapping;
+  whiteTileTex.wrapT = THREE.RepeatWrapping;
+  whiteTileTex.repeat.set(3, 5);
+  if (THREE.SRGBColorSpace) whiteTileTex.colorSpace = THREE.SRGBColorSpace;
+  whiteTileTex.needsUpdate = true;
+  markShared(whiteTileTex);
+
+  const whiteWallMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: whiteTileTex,
+    emissive: 0x424854,
+    emissiveIntensity: 0.72,
+    roughness: 0.38,
+    metalness: 0.08,
+  }));
+  const crispWhiteMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xf4f6f9,
+    emissive: 0x3c424c,
+    emissiveIntensity: 0.65,
+    roughness: 0.34,
+  }));
+  const darkFrameMat = markShared(new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.55 }));
   const ledMat = markShared(new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: hkTex.sogoLedMap,
     emissive: 0xffffff,
     emissiveMap: hkTex.sogoLedEmissive,
-    emissiveIntensity: 1.15,
+    emissiveIntensity: 1.05,
     roughness: 0.25,
   }));
-  const warmShopMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe8a8 }));
+  const warmShopMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe8b4 }));
 
-  // Monumental SOGO corner retail block (-14..+38)
-  const body = new THREE.Mesh(new THREE.BoxGeometry(24.0, 52.0, 32.0), wallMat);
-  body.position.set(0, 12.0, 0);
+  // 1. Main Crisp WHITE SOGO Building Body (-14..+40, mounted on LEFT side so +X faces Hennessy Road!)
+  const body = new THREE.Mesh(new THREE.BoxGeometry(24.0, 54.0, 32.0), whiteWallMat);
+  body.position.set(0, 13.0, 0);
   g.add(body);
 
-  // Giant Blazing SOGO Corner LED Video Wall facing approaching road (-X & +Z)!
-  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 22.0, 24.0), ledMat);
-  screen.position.set(-12.3, 21.0, 0);
-  g.add(screen);
-  const frontScreen = new THREE.Mesh(new THREE.BoxGeometry(18.0, 22.0, 0.8), ledMat);
-  frontScreen.position.set(-2.5, 21.0, 16.3);
-  g.add(frontScreen);
+  // Giant Sleek Black-Framed SOGO LED Mega-Screen on the road-facing (+X) Hennessy Road facade
+  const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(0.9, 17.5, 22.8), darkFrameMat);
+  screenFrame.position.set(12.2, 19.5, -2.2);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.45, 16.4, 21.6), ledMat);
+  screen.position.set(12.55, 19.5, -2.2);
+  g.add(screenFrame, screen);
 
-  // Bold Crimson SOGO Crown & Glowing Ground-Floor Luxury Storefront Arcade
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(24.6, 3.2, 32.6), redFasciaMat);
-  crown.position.set(0, 36.2, 0);
-  const arcade = new THREE.Mesh(new THREE.BoxGeometry(24.5, 6.4, 30.8), warmShopMat);
-  arcade.position.set(0, 3.2, 0);
-  g.add(crown, arcade);
+  // Iconic White Corner Podium & Overhanging White Awning with ROYAL BLUE "SOGO" Logo (photo-1 & photo-2!)
+  const sogoLogoCv = document.createElement('canvas');
+  sogoLogoCv.width = 512; sogoLogoCv.height = 256;
+  const sc = sogoLogoCv.getContext('2d');
+  sc.fillStyle = '#f2f4f8';
+  sc.fillRect(0, 0, 512, 256);
+  // Blue circle-hourglass SOGO emblem
+  sc.fillStyle = '#0056a8';
+  sc.beginPath();
+  sc.arc(104, 128, 52, 0, Math.PI * 2);
+  sc.fill();
+  sc.fillStyle = '#f2f4f8';
+  sc.beginPath();
+  sc.moveTo(74, 96); sc.lineTo(134, 96); sc.lineTo(104, 128); sc.closePath(); sc.fill();
+  sc.beginPath();
+  sc.moveTo(74, 160); sc.lineTo(134, 160); sc.lineTo(104, 128); sc.closePath(); sc.fill();
+  // Royal Blue "SOGO" lettering
+  sc.fillStyle = '#0056a8';
+  sc.font = '900 104px "Trebuchet MS", Arial, sans-serif';
+  sc.textAlign = 'left';
+  sc.textBaseline = 'middle';
+  sc.fillText('SOGO', 178, 132);
+  const sogoLogoTex = new THREE.CanvasTexture(sogoLogoCv);
+  if (THREE.SRGBColorSpace) sogoLogoTex.colorSpace = THREE.SRGBColorSpace;
+  sogoLogoTex.needsUpdate = true;
+  markShared(sogoLogoTex);
+  const sogoLogoMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: sogoLogoTex,
+    emissive: 0xffffff,
+    emissiveMap: sogoLogoTex,
+    emissiveIntensity: 0.65,
+    roughness: 0.35,
+  });
 
-  if (textures?.glow) {
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: textures.glow, color: 0x5cc4ff, transparent: true, opacity: 0.52,
-      blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
-    glow.position.set(-13.5, 22.0, 8.0);
-    glow.scale.set(34, 24, 1);
-    g.add(glow);
-  }
+  // White corner fascia block facing both oncoming traffic (+Z) and Hennessy Road (+X)
+  const cornerFascia = new THREE.Mesh(new THREE.BoxGeometry(11.5, 5.8, 11.5), [
+    sogoLogoMat, crispWhiteMat, crispWhiteMat, crispWhiteMat, sogoLogoMat, crispWhiteMat,
+  ]);
+  cornerFascia.position.set(8.2, 10.6, 11.8);
+  const whiteAwning = new THREE.Mesh(new THREE.BoxGeometry(13.2, 1.4, 13.2), crispWhiteMat);
+  whiteAwning.position.set(8.6, 7.1, 12.2);
+  const groundGlass = new THREE.Mesh(new THREE.BoxGeometry(24.4, 6.4, 31.0), warmShopMat);
+  groundGlass.position.set(0.2, 3.2, 0.4);
+  g.add(cornerFascia, whiteAwning, groundGlass);
+
+  // 2. Adjacent Golden-Bronze Mirror Glass Tower (East Point Centre / Island Beverley 金百利 — photo-2 & photo-5!)
+  const goldGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xc29848,
+    emissive: 0x3b2a10,
+    emissiveIntensity: 0.65,
+    roughness: 0.22,
+    metalness: 0.72,
+  }));
+  const goldTower = new THREE.Mesh(new THREE.BoxGeometry(22.0, 58.0, 22.0), goldGlassMat);
+  goldTower.position.set(1.0, 27.0, -28.0);
+  const ibTex = makeHkNeonSignTex(THREE, ['LEISURE DINING', 'iB · 金百利 ISLAND BEVERLEY'], '#1e1c68', '#7aa4ff', '#ffffff', null, 384, 256);
+  const ibMat = new THREE.MeshBasicMaterial({ map: ibTex });
+  const ibSign = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8.5, 11.0), [
+    ibMat, ibMat, darkFrameMat, darkFrameMat, darkFrameMat, darkFrameMat,
+  ]);
+  ibSign.position.set(12.3, 14.5, -24.0);
+  g.add(goldTower, ibSign);
+
+  void textures;
   return g;
 }
 
 /**
- * 12. Yee Wo Street Circular Pedestrian Footbridge (銅鑼灣怡和街圓形天橋 — Hong Kong's Iconic Light-Pink Circular Bridge!).
- * Full 360° circular pastel-pink concrete overhead walkway ring spanning completely over Causeway Bay!
+ * 11B. Hysan Place Causeway Bay (希慎廣場 — photo-4):
+ * Iconic diagonal charcoal-louvered podium with crisp white "Hysan PLACE" + pink/yellow origami logo,
+ * cantilevered glowing lime-yellow "KITCHEN eleven" & blue-white "eslite 誠品" glass sky-boxes,
+ * and tall horizontal-louvered silver-white tower soaring over Hennessy Road!
+ */
+export function createHkHysanPlace(THREE, textures) {
+  const g = new THREE.Group();
+  const louverMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262b34, emissive: 0x10141c, roughness: 0.52, metalness: 0.45 }));
+  const silverTowerMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd0d8e2, emissive: 0x2a323e, roughness: 0.34, metalness: 0.35 }));
+  const warmGlassMat = markShared(new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffd278, emissiveIntensity: 0.85, roughness: 0.20 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.72 }));
+
+  // 1. Tall Sleek Horizontal-Louvered Silver-White Upper Tower (-14..+66)
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(24.0, 80.0, 30.0), silverTowerMat);
+  tower.position.set(3.0, 26.0, 0);
+  g.add(tower);
+  for (let ly = 26; ly <= 64; ly += 2.6) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.55, 30.6), louverMat);
+    fin.position.set(3.0, ly, 0);
+    g.add(fin);
+  }
+
+  // 2. Signature Diagonal Charcoal-Louvered Podium with "Hysan PLACE" + Pink/Yellow Origami Arrow Logo (photo-4!)
+  const hysanCv = document.createElement('canvas');
+  hysanCv.width = 512; hysanCv.height = 320;
+  const hc = hysanCv.getContext('2d');
+  hc.fillStyle = '#252a32';
+  hc.fillRect(0, 0, 512, 320);
+  // Fine horizontal architectural louvers
+  hc.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let y = 0; y < 320; y += 6) hc.fillRect(0, y, 512, 2);
+  // Pink & yellow origami arrow logo
+  hc.fillStyle = '#f2d024';
+  hc.beginPath(); hc.moveTo(224, 62); hc.lineTo(276, 62); hc.lineTo(286, 108); hc.lineTo(254, 82); hc.closePath(); hc.fill();
+  hc.fillStyle = '#e86ab0';
+  hc.beginPath(); hc.moveTo(212, 78); hc.lineTo(258, 78); hc.lineTo(268, 124); hc.lineTo(240, 96); hc.closePath(); hc.fill();
+  // Crisp white "Hysan PLACE" lettering
+  hc.fillStyle = '#ffffff';
+  hc.textAlign = 'center';
+  hc.textBaseline = 'middle';
+  hc.font = '700 84px Georgia, serif';
+  hc.fillText('Hysan', 256, 182);
+  hc.font = '600 44px "Trebuchet MS", sans-serif';
+  hc.fillText('PLACE', 284, 244);
+  const hysanTex = new THREE.CanvasTexture(hysanCv);
+  if (THREE.SRGBColorSpace) hysanTex.colorSpace = THREE.SRGBColorSpace;
+  hysanTex.needsUpdate = true;
+  markShared(hysanTex);
+  const hysanSignMat = new THREE.MeshBasicMaterial({ map: hysanTex });
+
+  // Road-facing (-X) & oncoming (+Z) podium block
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(26.0, 14.0, 32.0), [
+    louverMat, hysanSignMat, louverMat, louverMat, hysanSignMat, louverMat,
+  ]);
+  podium.position.set(0.5, 7.0, 0);
+  g.add(podium);
+
+  // 3. Cantilevered Glowing Glass Sky-Boxes (photo-4: "KITCHEN eleven" lime-yellow cube + "eslite 誠品" blue-white bay + golden atrium!)
+  const kitchenTex = makeHkNeonSignTex(THREE, ['KITCHEN eleven', 'Food Court'], '#c8d624', '#222810', '#182008', null, 384, 192);
+  const kitchenMat = new THREE.MeshBasicMaterial({ map: kitchenTex });
+  const kitchenBox = new THREE.Mesh(new THREE.BoxGeometry(10.5, 6.2, 12.0), [
+    kitchenMat, kitchenMat, darkMat, darkMat, kitchenMat, kitchenMat,
+  ]);
+  kitchenBox.position.set(-8.5, 17.5, 9.5);
+  g.add(kitchenBox);
+
+  const esliteTex = makeHkNeonSignTex(THREE, ['eslite 誠品書店', '8/F - 10/F'], '#1d324c', '#88c4ff', '#ffffff', null, 384, 144);
+  const esliteMat = new THREE.MeshBasicMaterial({ map: esliteTex });
+  const esliteBox = new THREE.Mesh(new THREE.BoxGeometry(9.0, 5.4, 16.0), [
+    esliteMat, esliteMat, darkMat, darkMat, esliteMat, esliteMat,
+  ]);
+  esliteBox.position.set(-7.5, 25.0, -6.5);
+  g.add(esliteBox);
+
+  const atriumBox = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.2, 22.0), warmGlassMat);
+  atriumBox.position.set(-7.8, 17.2, -7.5);
+  g.add(atriumBox);
+
+  void textures;
+  return g;
+}
+
+/**
+ * 12. Yee Wo Street Circular Pedestrian Footbridge (銅鑼灣怡和街圓形天橋 — photo-3, photo-7, photo-8):
+ * Solid 360° salmon-pink extruded circular walkway & canopy roof, continuous ring of 24 cream-white
+ * scalloped parabolic arches, dark forest-green railings, warm recessed ceiling downlights, chunky
+ * cream support columns, and wrap-around pink staircases with circular porthole windows!
  */
 export function createYeeWoCircularBridge(THREE, textures) {
   const g = new THREE.Group();
-  // Conspicuous retro pastel light-pink/coral concrete hues (iconic Yee Wo St landmark!)
-  const pinkConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0xeeb0b8, roughness: 0.62 }));
-  const roofMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8d0cc, roughness: 0.55 }));
-  const warmLightMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe4a2 }));
-  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b4452, metalness: 0.55, roughness: 0.45 }));
+  const pinkConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6a8ae, emissive: 0x381e22, emissiveIntensity: 0.48, roughness: 0.60 }));
+  const archCreamMat = markShared(new THREE.MeshStandardMaterial({ color: 0xeee6d8, emissive: 0x383228, emissiveIntensity: 0.45, roughness: 0.54 }));
+  const roofUnderMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd6d0c8, roughness: 0.62 }));
+  const greenRailMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e4d3a, metalness: 0.45, roughness: 0.48 }));
+  const warmLightMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe8aa }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.72 }));
 
-  const ringR = 20.5;
+  const ringR = 20.8;
+  const halfDeckW = 2.4;
   const deckY = 7.4;
+  const roofY = deckY + 4.1;
 
-  // Circular pedestrian walkway deck ring (high clearance y = 7.4..10.6 — cars fly right underneath!)
-  const deckGeo = new THREE.CylinderGeometry(ringR + 2.2, ringR + 2.2, 1.0, 36, 1, true);
-  const deckInner = new THREE.CylinderGeometry(ringR - 2.2, ringR - 2.2, 1.0, 36, 1, true);
-  const deckFloor = new THREE.TorusGeometry(ringR, 2.2, 8, 36);
-  deckFloor.rotateX(Math.PI / 2);
-  deckFloor.scale(1, 0.24, 1);
-  const floorMesh = new THREE.Mesh(deckFloor, pinkConcMat);
-  floorMesh.position.y = deckY;
-  g.add(floorMesh);
+  // Helper: solid extruded 360° circular ring (guaranteed solid from ALL angles — zero backface culling holes!)
+  const makeRingGeo = (outerR, innerR, height, segs = 40) => {
+    const outer = new THREE.Shape();
+    outer.absarc(0, 0, outerR, 0, Math.PI * 2, false);
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
+    outer.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(outer, { depth: height, bevelEnabled: false, curveSegments: segs });
+    geo.rotateX(-Math.PI / 2); // extrude upward along +Y
+    return geo;
+  };
 
-  // Iconic curved light-pink exterior parapet & overhanging circular canopy roof
-  const parapetOuter = new THREE.Mesh(deckGeo, pinkConcMat);
-  parapetOuter.scale.set(1, 1.6, 1);
-  parapetOuter.position.y = deckY + 1.0;
-  const parapetInner = new THREE.Mesh(deckInner, pinkConcMat);
-  parapetInner.scale.set(1, 1.6, 1);
-  parapetInner.position.y = deckY + 1.0;
-  g.add(parapetOuter, parapetInner);
+  // 1. Solid 360° Salmon-Pink Concrete Walkway Deck Ring (y = 7.4..8.65)
+  const deckMesh = new THREE.Mesh(makeRingGeo(ringR + halfDeckW, ringR - halfDeckW, 1.25, 44), pinkConcMat);
+  deckMesh.position.y = deckY;
+  g.add(deckMesh);
 
-  const roofRing = new THREE.TorusGeometry(ringR, 2.5, 8, 36);
-  roofRing.rotateX(Math.PI / 2);
-  roofRing.scale(1, 0.18, 1);
-  const roofMesh = new THREE.Mesh(roofRing, roofMat);
-  roofMesh.position.y = deckY + 3.4;
+  // 2. Solid 360° Overhanging Circular Roof Ring (y = 11.5..12.25) with salmon-pink rim fascia
+  const roofMesh = new THREE.Mesh(makeRingGeo(ringR + halfDeckW + 0.35, ringR - halfDeckW - 0.35, 0.75, 44), pinkConcMat);
+  roofMesh.position.y = roofY;
   g.add(roofMesh);
 
-  // Warm illuminated interior ring strip glowing underneath the circular canopy
-  const glowRing = new THREE.TorusGeometry(ringR, 0.26, 6, 36);
-  glowRing.rotateX(Math.PI / 2);
-  const glowMesh = new THREE.Mesh(glowRing, warmLightMat);
-  glowMesh.position.y = deckY + 2.9;
-  g.add(glowMesh);
+  // 3. Signature Ring of 24 Scalloped Cream-White Parabolic Arches (photo-3, photo-7, photo-8!)
+  const archCount = 24;
+  const archParts = [];
+  const lightParts = [];
+  for (let i = 0; i < archCount; i++) {
+    const a0 = (i / archCount) * Math.PI * 2;
+    const aMid = ((i + 0.5) / archCount) * Math.PI * 2;
+    const a1 = ((i + 1) / archCount) * Math.PI * 2;
+    for (const r of [ringR - halfDeckW + 0.32, ringR + halfDeckW - 0.32]) {
+      const p0x = Math.cos(a0) * r, p0z = Math.sin(a0) * r;
+      const pmx = Math.cos(aMid) * r, pmz = Math.sin(aMid) * r;
+      const p1x = Math.cos(a1) * r, p1z = Math.sin(a1) * r;
+      // Left leg of parabolic arch (deck -> crown)
+      const dxL = pmx - p0x, dzL = pmz - p0z, dy = 2.85;
+      const lenL = Math.hypot(dxL, dy, dzL);
+      const legL = new THREE.BoxGeometry(0.42, lenL, 0.42);
+      const mL = new THREE.Matrix4().lookAt(
+        new THREE.Vector3(p0x, deckY + 1.15, p0z),
+        new THREE.Vector3(pmx, deckY + 1.15 + dy, pmz),
+        new THREE.Vector3(0, 1, 0),
+      );
+      // Orient box Y axis along arch leg
+      const qL = new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(dxL, dy, dzL).normalize(),
+      );
+      legL.applyQuaternion(qL);
+      legL.translate((p0x + pmx) * 0.5, deckY + 1.15 + dy * 0.5, (p0z + pmz) * 0.5);
+      archParts.push(legL);
 
-  // Support piers & canopy mullions positioned strictly outside the 4-lane roadway (|x| >= 16.0)
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const px = Math.cos(a) * ringR;
-    const pz = Math.sin(a) * ringR;
-    const mul = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.6, 6), steelMat);
-    mul.position.set(px, deckY + 2.0, pz);
-    g.add(mul);
-    if (Math.abs(px) >= 15.8) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 18.0, 8), pinkConcMat);
-      col.position.set(px, deckY - 9.0, pz);
-      g.add(col);
+      // Right leg of parabolic arch (crown -> deck)
+      const dxR = p1x - pmx, dzR = p1z - pmz;
+      const lenR = Math.hypot(dxR, -dy, dzR);
+      const legR = new THREE.BoxGeometry(0.42, lenR, 0.42);
+      const qR = new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(dxR, -dy, dzR).normalize(),
+      );
+      legR.applyQuaternion(qR);
+      legR.translate((pmx + p1x) * 0.5, deckY + 1.15 + dy * 0.5, (pmz + p1z) * 0.5);
+      archParts.push(legR);
+      void mL;
+    }
+    // Warm recessed circular ceiling downlight disc on the underside of the roof ring (photo-7!)
+    const lx = Math.cos(aMid) * ringR;
+    const lz = Math.sin(aMid) * ringR;
+    const disc = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 10);
+    disc.translate(lx, roofY - 0.05, lz);
+    lightParts.push(disc);
+  }
+  const archGeo = mergeGeometries(THREE, archParts);
+  archParts.forEach((p) => p.dispose());
+  const lightGeo = mergeGeometries(THREE, lightParts);
+  lightParts.forEach((p) => p.dispose());
+  g.add(new THREE.Mesh(archGeo, archCreamMat), new THREE.Mesh(lightGeo, warmLightMat));
+
+  // 4. Dark Forest-Green Metal Pedestrian Railings around both inner and outer rims (photo-7!)
+  for (const r of [ringR - halfDeckW + 0.15, ringR + halfDeckW - 0.15]) {
+    for (const ry of [deckY + 1.75, deckY + 2.25]) {
+      const rail = new THREE.TorusGeometry(r, 0.08, 6, 44);
+      rail.rotateX(Math.PI / 2);
+      const railMesh = new THREE.Mesh(rail, greenRailMat);
+      railMesh.position.y = ry;
+      g.add(railMesh);
     }
   }
+
+  // 5. Chunky Cream-White Cylindrical Concrete Columns + Wrap-Around Pink Concrete Staircases with Portholes (strictly clear of roadway |x| >= 16.5!)
+  for (const sx of [-1, 1]) {
+    for (const sz of [-10.5, 10.5]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.92, 18.0, 12), archCreamMat);
+      col.position.set(sx * 18.6, deckY - 8.6, sz);
+      g.add(col);
+    }
+    // Iconic wrap-around pink concrete landing & staircase tower with circular porthole windows on each sidewalk (photo-7 & photo-8!)
+    const stairCore = new THREE.Mesh(new THREE.BoxGeometry(2.6, 12.2, 5.4), archCreamMat);
+    stairCore.position.set(sx * (ringR + 3.8), 5.6, 0);
+    const stairMidLand = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.85, 7.6), pinkConcMat);
+    stairMidLand.position.set(sx * (ringR + 3.8), deckY * 0.52, 0);
+    const stairRoof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.72, 8.0), pinkConcMat);
+    stairRoof.position.set(sx * (ringR + 3.8), roofY, 0);
+    g.add(stairCore, stairMidLand, stairRoof);
+    // Circular porthole cutouts on the stair core
+    for (const py of [3.2, 6.2]) {
+      const port = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.8, 12), darkMat);
+      port.rotation.z = Math.PI / 2;
+      port.position.set(sx * (ringR + 3.8), py, 1.4);
+      g.add(port);
+    }
+  }
+
+  void roofUnderMat;
   void textures;
   return g;
 }

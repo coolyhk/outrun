@@ -66,13 +66,14 @@ import {
   createHkChtExitInterchange,
   createChtExitBay,
   createSogoCausewayBay,
+  createHkHysanPlace,
   createYeeWoCircularBridge,
   createHkDingDingTram,
   createQuarryBayMonsterBuilding,
   createOneIslandEast,
   createCityplazaMall,
   createFireboatGrantham,
-} from './models.js?v=20261225f';
+} from './models.js?v=20261225g';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -3632,13 +3633,14 @@ export function buildStageGroup(THREE, stageData, textures) {
         pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
       if (i % 5 === 2 && ls > 24 && ls < propEndS - 28) {
-        const nearSogo = Math.abs(ls - STAGE_LEN * 0.165) < 46;
-        const nearBridge = Math.abs(ls - STAGE_LEN * 0.30) < 34;
+        const nearHysan = Math.abs(ls - STAGE_LEN * 0.145) < 44;
+        const nearSogo = ls > STAGE_LEN * 0.175 - 42 && ls < STAGE_LEN * 0.175 + 64;
+        const nearBridge = Math.abs(ls - STAGE_LEN * 0.30) < 40;
         const nearTimes = Math.abs(ls - STAGE_LEN * 0.56) < 42;
         for (const side of [-1, 1]) {
           if (nearBridge) continue;
-          if (side > 0 && nearSogo) continue;
-          if (side < 0 && nearTimes) continue;
+          if (side < 0 && (nearSogo || nearTimes)) continue;
+          if (side > 0 && nearHysan) continue;
           const slot = Math.floor(i / 5);
           const bKey = cwbBlocks[(slot * 5 + (side > 0 ? 0 : 3)) % cwbBlocks.length];
           pushProp(bKey, nd, side * (hw + 17.0 + (i % 3) * 1.4), {
@@ -3981,19 +3983,21 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 告士打道', 'CAUSEWAY BAY · GLOUCESTER RD', '4', true), stageLen * 0.96, 0, 0, 0);
   } else if (biomeId === 'hk_cwb') {
     // Causeway Bay Hennessy Road gantry
-    place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY · HENNESSY ROAD', '4', false, '崇光百貨 SOGO · 時代廣場'), stageLen * 0.055, 0, 0, 0);
-    // SOGO Causeway Bay (崇光百貨 — blazing giant corner LED mega-screen plain to see on right!)
-    place(createSogoCausewayBay(THREE, textures), stageLen * 0.165, 31, -0.4, 0);
-    // Yee Wo Street Circular Pedestrian Footbridge (怡和街圓形天橋 — iconic retro light-pink circular overhead ring!)
+    place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY · HENNESSY ROAD', '4', false, '希慎廣場 HYSAN · 崇光百貨 SOGO'), stageLen * 0.055, 0, 0, 0);
+    // Hysan Place (希慎廣場 — diagonal charcoal podium, lime KITCHEN eleven & blue eslite sky-boxes on RIGHT, photo-4!)
+    place(createHkHysanPlace(THREE, textures), stageLen * 0.145, 30, -0.4, 0);
+    // SOGO Causeway Bay (崇光百貨 — crisp WHITE diamond cladding, royal blue SOGO corner logo & golden Island Beverley on LEFT, photo-1/2/5!)
+    place(createSogoCausewayBay(THREE, textures), stageLen * 0.175, -29, -0.4, 0);
+    // Yee Wo Street Circular Pedestrian Footbridge (怡和街圓形天橋 — solid salmon-pink ring with 24 scalloped cream arches, photo-3/7/8!)
     place(createYeeWoCircularBridge(THREE, textures), stageLen * 0.30, 0, 0, 0);
-    // Blazing Causeway Bay Cantonese Neon Archways
-    place(createHkNeonStreetArch(THREE, textures, 4), stageLen * 0.44, 0, 0, 0);
+    // Causeway Bay Cantonese Neon Archways further down Yee Wo St / Causeway Rd
+    place(createHkNeonStreetArch(THREE, textures, 4), stageLen * 0.46, 0, 0, 0);
     place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.68, 0, 0, 0);
-    // Times Square / Hysan illuminated glass tower on left
+    // Times Square / Causeway Bay Plaza illuminated glass tower on left
     place(createOneIslandEast(THREE, textures), stageLen * 0.56, -34, -0.6, Math.PI);
-    // Iconic Hong Kong "Ding Ding" Double-Decker Trams along the right roadside tramway lane (x = +12.6, clear of driving lanes!)
-    const tramCols = [0x0f5c3e, 0xb81d24, 0x164a96, 0x0f5c3e, 0xd48c1c];
-    [0.10, 0.155, 0.25, 0.38, 0.56, 0.74].forEach((frac, idx) => {
+    // Iconic Hong Kong "Ding Ding" Double-Decker Trams along Hennessy Rd & Yee Wo St (sky blue, black/gold, green, crimson, photo-5!)
+    const tramCols = [0x1c84c8, 0x1c1e24, 0x0f5c3e, 0xb81d24, 0x1c84c8, 0xd48c1c];
+    [0.10, 0.165, 0.24, 0.35, 0.52, 0.72].forEach((frac, idx) => {
       place(createHkDingDingTram(THREE, textures, tramCols[idx % tramCols.length]), stageLen * frac, 12.6, 0.04, 0);
     });
     // Approaching Island Eastern Corridor green expressway gantry
