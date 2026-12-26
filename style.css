@@ -3297,22 +3297,22 @@ body.ev-mode .mob-ev-bar {
 .ev-regen-fill {
   width: 0%;
   height: 100%;
-  background: linear-gradient(270deg, #1de982, #6bffb8);
-  box-shadow: 0 0 10px rgba(29, 233, 130, 0.75);
+  background: linear-gradient(270deg, #1de982, #5ef5a8);
+  box-shadow: 0 0 10px rgba(29, 233, 130, 0.78);
   transition: width 0.06s linear;
 }
 
 .ev-power-fill {
   width: 0%;
   height: 100%;
-  background: linear-gradient(90deg, #dceeff, #4fd8ff);
-  box-shadow: 0 0 10px rgba(79, 216, 255, 0.65);
+  background: linear-gradient(90deg, #ff9a2e, #ff5b14);
+  box-shadow: 0 0 10px rgba(255, 126, 32, 0.78);
   transition: width 0.06s linear;
 }
 
 .ev-power-fill.boost {
-  background: linear-gradient(90deg, #7ef6ff, #ffffff);
-  box-shadow: 0 0 14px rgba(126, 246, 255, 0.95);
+  background: linear-gradient(90deg, #ff7315, #ffd452);
+  box-shadow: 0 0 14px rgba(255, 168, 46, 0.95);
 }
 
 .ev-bar-meta {
@@ -3325,11 +3325,24 @@ body.ev-mode .mob-ev-bar {
   letter-spacing: 0.08em;
 }
 
-.ev-tag-regen { color: #54f5a4; }
-.ev-tag-power { color: #8be6ff; }
+.ev-tag-regen { color: #4af59f; }
+.ev-tag-power { color: #ff9c38; }
 .ev-state-label { color: rgba(255, 246, 230, 0.72); }
-.ev-state-label.regen { color: #54f5a4; }
-.ev-state-label.power { color: #8be6ff; }
+.ev-state-label.regen { color: #4af59f; }
+.ev-state-label.power { color: #ff9c38; }
+
+body.ev-mode #tach-ice-face { display: none; }
+body.ev-mode #tach-ev-face { display: inline; }
+body.ev-mode .boost-fill {
+  background: linear-gradient(90deg, #ff7b1c, #ffb838);
+}
+body.ev-mode .boost-fill.ready {
+  background: linear-gradient(90deg, #ff5e14, #ffd454);
+  box-shadow: 0 0 12px rgba(255, 148, 36, 0.85);
+}
+body.ev-mode .turbo-state.ready {
+  color: #ffb347;
+}
 
 /* ==================== PORTRAIT MOBILE TITLE PAGE FIX (ZERO CLIPPING) ==================== */
 @media (max-width: 640px) and (orientation: portrait) {

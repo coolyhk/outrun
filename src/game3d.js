@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261226g';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226g';
+import { createTextureLibrary } from './textures.js?v=20261226h';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226h';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226g';
+} from './track3d.js?v=20261226h';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,8 +22,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261226g';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226g';
+} from './physics.js?v=20261226h';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226h';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -2244,8 +2244,12 @@ class Outrun3DGame {
       mobGearSegments: Array.from(document.querySelectorAll('#mob-gear-bar .mob-gear-dot')),
       hudNeedle: id('hud-needle'),
       hudRpmArc: id('hud-rpm-arc'),
+      tachIceFace: id('tach-ice-face'),
+      tachEvFace: id('tach-ev-face'),
+      hudEvRpmNum: id('hud-ev-rpm-num'),
       hudBoostArc: id('hud-boost-arc'),
       hudBoostFill: id('hud-boost-fill'),
+      hudTurboLabel: id('hud-turbo-label'),
       hudTurboState: id('hud-turbo-state'),
       hudSpeed: id('hud-speed'),
       mobGear: id('mob-gear'),
@@ -3562,8 +3566,16 @@ class Outrun3DGame {
     if (this.ui?.mobGearBar) this.ui.mobGearBar.classList.toggle('hidden', isEV);
     if (this.ui?.evPowerWrap) this.ui.evPowerWrap.classList.toggle('hidden', !isEV);
     if (this.ui?.mobEvBar) this.ui.mobEvBar.classList.toggle('hidden', !isEV);
+    if (this.ui?.tachIceFace) this.ui.tachIceFace.classList.toggle('hidden', isEV);
+    if (this.ui?.tachEvFace) this.ui.tachEvFace.classList.toggle('hidden', !isEV);
+    if (this.ui?.hudRpmArc) {
+      this.ui.hudRpmArc.setAttribute('stroke', isEV ? 'url(#evRpmGrad)' : 'url(#rpmGrad)');
+    }
     if (this.ui?.hudGearLabel) {
       this.ui.hudGearLabel.textContent = isEV ? 'REGEN / POWER' : 'GEAR';
+    }
+    if (this.ui?.hudTurboLabel) {
+      this.ui.hudTurboLabel.textContent = isEV ? 'OVERDRIVE' : 'TURBO';
     }
     if (this.ui?.mobGear) {
       this.ui.mobGear.classList.toggle('ev-badge', isEV);
@@ -5200,9 +5212,13 @@ class Outrun3DGame {
       const ev = events[ei];
       if (ev.type === 'boost') {
         this.audio.playSfx('drift_boost');
-        if (!this.player?.isEV) this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.22);
+        const isEvCar = Boolean(this.player?.isEV);
+        if (!isEvCar) this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.22);
         this.shake(0.24, ev.tier === 2 ? 0.36 : 0.24);
-        this.showCallout(ev.tier === 2 ? 'SUPER TURBO!' : 'TURBO BOOST!', 'good', 0.9);
+        const boostMsg = isEvCar
+          ? (ev.tier === 2 ? 'MAX OVERDRIVE!' : 'OVERDRIVE!')
+          : (ev.tier === 2 ? 'SUPER TURBO!' : 'TURBO BOOST!');
+        this.showCallout(boostMsg, 'good', 0.9);
       } else if (ev.type === 'drift_ready') {
         this.audio.playSfx('ui_click');
         navigator.vibrate?.(8);
@@ -6107,7 +6123,11 @@ class Outrun3DGame {
       }
     }
     this.evPowerSmooth = lerp(this.evPowerSmooth ?? 0, targetEv, 1 - Math.exp(-12.0 * dtSafe));
-    const dialFrac = isEV ? clamp(this.physics.speed / BOOST_SPEED, 0, 1) : rpmFrac;
+    // Authentic single-speed direct-drive EV motor RPM: 0 RPM at 0 km/h -> 18,000 RPM at TOP_SPEED, surging to 20,000 RPM in Overdrive!
+    const evBaseRpm = (Math.max(0, this.physics.speed) / TOP_SPEED) * 18000;
+    const evOverdriveExtra = this.physics.boostTimer > 0 ? clamp(this.physics.boostTimer, 0, 1.2) * 1650 : 0;
+    const evMotorRpm = isEV ? Math.round(clamp(evBaseRpm + evOverdriveExtra, 0, 20000)) : 0;
+    const dialFrac = isEV ? clamp(evMotorRpm / 20000, 0, 1) : rpmFrac;
     const boostFrac = clamp(this.physics.boostCharge / 100, 0, 1);
     const boostReady = Boolean(this.physics.driftBoostReady || this.physics.boostTimer > 0);
 
@@ -6118,10 +6138,10 @@ class Outrun3DGame {
 
     if (this.physics.drifting && this.physics.driftScore > 20) {
       if (this.physics.driftSuperReady) {
-        setText(this.ui.hudStatusBadge, 'statusTxt', `SUPER DRIFT! +${this.physics.driftScore}`);
+        setText(this.ui.hudStatusBadge, 'statusTxt', `${isEV ? 'MAX OVERDRIVE' : 'SUPER DRIFT'}! +${this.physics.driftScore}`);
         setClass(this.ui.hudStatusBadge, 'statusCls', 'status-badge drift-ready');
       } else if (this.physics.driftBoostReady) {
-        setText(this.ui.hudStatusBadge, 'statusTxt', `BOOST READY! +${this.physics.driftScore}`);
+        setText(this.ui.hudStatusBadge, 'statusTxt', `${isEV ? 'OVERDRIVE' : 'BOOST'} READY! +${this.physics.driftScore}`);
         setClass(this.ui.hudStatusBadge, 'statusCls', 'status-badge drift-ready');
       } else {
         setText(this.ui.hudStatusBadge, 'statusTxt', `DRIFT +${this.physics.driftScore}`);
@@ -6148,14 +6168,16 @@ class Outrun3DGame {
     setText(this.ui.hudSpeed, 'spdStr', spdStr);
     setText(this.ui.hudGear, 'gearStr', gearStr);
 
-    // Circular Ferrari-inspired analog RPM tachometer (-130° to +130° sweep around 78, 78)
+    // Circular analog RPM tachometer (-130° to +130° sweep around 78, 78)
     const needleQ = Math.round((-130 + dialFrac * 260) * 2) / 2;
     setAttrQ(this.ui.hudNeedle, 'needleDeg', 'transform', needleQ, `rotate(${needleQ.toFixed(1)} 78 78)`);
     const rpmOffQ = Math.round((267.7 * (1 - dialFrac)) * 2) / 2;
     setAttrQ(this.ui.hudRpmArc, 'rpmOff', 'stroke-dashoffset', rpmOffQ, rpmOffQ.toFixed(1));
 
-    // EV Regen / Power live bar update (Model 3 Highland)
+    // EV Regen (Green) / Power (Orange) + real direct-drive Motor RPM readout (Model 3 Highland)
     if (isEV) {
+      const evRpmRounded = Math.round(evMotorRpm / 50) * 50;
+      setText(this.ui.hudEvRpmNum, 'evRpmTxt', evRpmRounded.toLocaleString('en-US'));
       const evVal = clamp(this.evPowerSmooth ?? 0, -1, 1);
       const regenQ = evVal < 0 ? Math.round(-evVal * 500) / 5 : 0;
       const powerQ = evVal > 0 ? Math.round(evVal * 500) / 5 : 0;
@@ -6170,7 +6192,7 @@ class Outrun3DGame {
       setToggle(this.ui.mobEvPowerFill, 'mobEvPowerBoost', 'boost', evBoost);
       if (this.ui.evStateLabel) {
         if (evBoost) {
-          setText(this.ui.evStateLabel, 'evStateTxt', 'BOOST');
+          setText(this.ui.evStateLabel, 'evStateTxt', 'OVERDRIVE');
           setClass(this.ui.evStateLabel, 'evStateCls', 'ev-state-label power');
         } else if (evVal < -0.08) {
           setText(this.ui.evStateLabel, 'evStateTxt', 'REGEN');
@@ -6202,12 +6224,16 @@ class Outrun3DGame {
       }
     }
 
-    // Sleek horizontal Turbo meter
+    // Sleek horizontal Turbo / EV Overdrive meter
     const boostQ = Math.round(boostFrac * 500) / 5;
     const boostStr = `${boostQ.toFixed(1)}%`;
     setWidthQ(this.ui.hudBoostFill, 'boostFill', boostQ, boostStr);
     setToggle(this.ui.hudBoostFill, 'boostReady', 'ready', boostReady);
-    const turboTxt = this.physics.boostTimer > 0 ? 'BOOST!' : boostReady ? 'READY!' : `${Math.round(boostFrac * 100)}%`;
+    const turboTxt = this.physics.boostTimer > 0
+      ? (isEV ? 'OVERDRIVE!' : 'BOOST!')
+      : boostReady
+        ? 'READY!'
+        : `${Math.round(boostFrac * 100)}%`;
     setText(this.ui.hudTurboState, 'turboTxt', turboTxt);
     setToggle(this.ui.hudTurboState, 'turboReady', 'ready', boostReady);
 

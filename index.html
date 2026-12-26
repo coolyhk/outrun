@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261226g" />
+  <link rel="stylesheet" href="style.css?v=20261226h" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -252,6 +252,12 @@
                   <stop offset="78%" stop-color="#ff7a33" />
                   <stop offset="100%" stop-color="#ff2a2a" />
                 </linearGradient>
+                <linearGradient id="evRpmGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#1de982" />
+                  <stop offset="48%" stop-color="#ffb638" />
+                  <stop offset="82%" stop-color="#ff7a1c" />
+                  <stop offset="100%" stop-color="#ff4c0a" />
+                </linearGradient>
                 <radialGradient id="tachFace" cx="50%" cy="46%" r="54%">
                   <stop offset="0%" stop-color="#1f2836" />
                   <stop offset="75%" stop-color="#0d131c" />
@@ -263,36 +269,74 @@
               <circle cx="78" cy="78" r="68" fill="none" stroke="rgba(255,212,84,0.22)" stroke-width="1.2" />
               <!-- Background 260° track (from -130° to +130°, radius 59) -->
               <path d="M 32.8 115.9 A 59 59 0 1 1 123.2 115.9" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7.5" stroke-linecap="round" />
-              <!-- Redline sector (approx 7.0–9.0 ×1000 RPM) -->
-              <path d="M 122.4 39.2 A 59 59 0 0 1 123.2 115.9" fill="none" stroke="rgba(255,46,46,0.72)" stroke-width="9" stroke-linecap="round" />
+              <!-- ICE Tachometer Face (0–9 ×1000 RPM) -->
+              <g id="tach-ice-face">
+                <!-- Redline sector (approx 7.0–9.0 ×1000 RPM) -->
+                <path d="M 122.4 39.2 A 59 59 0 0 1 123.2 115.9" fill="none" stroke="rgba(255,46,46,0.72)" stroke-width="9" stroke-linecap="round" />
+                <!-- Major dial ticks (0–9 around -130° to +130°) -->
+                <g stroke="#fff6e6" stroke-width="2" stroke-linecap="round">
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(-130 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-101.1 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(-72.2 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-43.3 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(-14.4 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(14.4 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(43.3 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(72.2 78 78)" stroke="#ff5b3e" />
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(101.1 78 78)" stroke="#ff3b2f" />
+                  <line x1="78" y1="24" x2="78" y2="33" transform="rotate(130 78 78)" stroke="#ff2a2a" />
+                </g>
+                <!-- RPM numerals -->
+                <g fill="rgba(255,246,230,0.88)" font-family="Barlow Semi Condensed, sans-serif" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central">
+                  <text x="48" y="103">1</text>
+                  <text x="39" y="81">2</text>
+                  <text x="43" y="57">3</text>
+                  <text x="58" y="40">4</text>
+                  <text x="79" y="36">5</text>
+                  <text x="100" y="41">6</text>
+                  <text x="115" y="58" fill="#ff9c5a">7</text>
+                  <text x="118" y="82" fill="#ff6b4a">8</text>
+                  <text x="108" y="104" fill="#ff4242">9</text>
+                </g>
+                <text x="78" y="114" fill="rgba(255,212,84,0.82)" font-family="Barlow Semi Condensed, sans-serif" font-size="8.5" font-weight="800" letter-spacing="1.2" text-anchor="middle">×1000 RPM</text>
+              </g>
+              <!-- EV Direct-Drive Motor Tachometer Face (0–20 ×1000 RPM, with 18–20k OVERDRIVE zone!) -->
+              <g id="tach-ev-face" class="hidden">
+                <!-- Overdrive sector (18k–20k RPM: +104° to +130°) -->
+                <path d="M 135.2 92.3 A 59 59 0 0 1 123.2 115.9" fill="none" stroke="rgba(255,132,28,0.86)" stroke-width="9" stroke-linecap="round" />
+                <!-- Major dial ticks (0–20 by 2k around -130° to +130°, 26° step) -->
+                <g stroke="#e6fff4" stroke-width="1.8" stroke-linecap="round">
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(-130 78 78)" stroke="#3ef29c" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-104 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-78 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-52 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-26 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(0 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(26 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(52 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="31" transform="rotate(78 78 78)" />
+                  <line x1="78" y1="24" x2="78" y2="32" transform="rotate(104 78 78)" stroke="#ff9a2e" />
+                  <line x1="78" y1="24" x2="78" y2="33" transform="rotate(130 78 78)" stroke="#ff6214" />
+                </g>
+                <!-- EV Motor RPM numerals (0–20 ×1000) -->
+                <g fill="rgba(236,248,255,0.88)" font-family="Barlow Semi Condensed, sans-serif" font-size="9.5" font-weight="800" text-anchor="middle" dominant-baseline="central">
+                  <text x="45" y="105" fill="#4cf5a4">0</text>
+                  <text x="36" y="88">2</text>
+                  <text x="36" y="69">4</text>
+                  <text x="44" y="51">6</text>
+                  <text x="59" y="39">8</text>
+                  <text x="78" y="35">10</text>
+                  <text x="97" y="39">12</text>
+                  <text x="112" y="51">14</text>
+                  <text x="120" y="69">16</text>
+                  <text x="119" y="88" fill="#ffa338">18</text>
+                  <text x="110" y="105" fill="#ff6e1c">20</text>
+                </g>
+                <text id="hud-ev-rpm-num" x="78" y="104" fill="#ffb347" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="800" text-anchor="middle">0</text>
+                <text x="78" y="116" fill="rgba(255,176,78,0.85)" font-family="Barlow Semi Condensed, sans-serif" font-size="7.5" font-weight="800" letter-spacing="0.9" text-anchor="middle">MOTOR RPM</text>
+              </g>
               <!-- Live sweeping RPM arc (length ~267.7 -> dasharray 268) -->
               <path id="hud-rpm-arc" d="M 32.8 115.9 A 59 59 0 1 1 123.2 115.9" fill="none" stroke="url(#rpmGrad)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="267.7" stroke-dashoffset="267.7" />
-              <!-- Major dial ticks (0–9 around -130° to +130°) -->
-              <g stroke="#fff6e6" stroke-width="2" stroke-linecap="round">
-                <line x1="78" y1="24" x2="78" y2="32" transform="rotate(-130 78 78)" />
-                <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-101.1 78 78)" />
-                <line x1="78" y1="24" x2="78" y2="32" transform="rotate(-72.2 78 78)" />
-                <line x1="78" y1="24" x2="78" y2="31" transform="rotate(-43.3 78 78)" />
-                <line x1="78" y1="24" x2="78" y2="32" transform="rotate(-14.4 78 78)" />
-                <line x1="78" y1="24" x2="78" y2="31" transform="rotate(14.4 78 78)" />
-                <line x1="78" y1="24" x2="78" y2="32" transform="rotate(43.3 78 78)" />
-                <line x1="78" y1="24" x2="78" y2="32" transform="rotate(72.2 78 78)" stroke="#ff5b3e" />
-                <line x1="78" y1="24" x2="78" y2="32" transform="rotate(101.1 78 78)" stroke="#ff3b2f" />
-                <line x1="78" y1="24" x2="78" y2="33" transform="rotate(130 78 78)" stroke="#ff2a2a" />
-              </g>
-              <!-- RPM numerals -->
-              <g fill="rgba(255,246,230,0.88)" font-family="Barlow Semi Condensed, sans-serif" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central">
-                <text x="48" y="103">1</text>
-                <text x="39" y="81">2</text>
-                <text x="43" y="57">3</text>
-                <text x="58" y="40">4</text>
-                <text x="79" y="36">5</text>
-                <text x="100" y="41">6</text>
-                <text x="115" y="58" fill="#ff9c5a">7</text>
-                <text x="118" y="82" fill="#ff6b4a">8</text>
-                <text x="108" y="104" fill="#ff4242">9</text>
-              </g>
-              <text x="78" y="114" fill="rgba(255,212,84,0.82)" font-family="Barlow Semi Condensed, sans-serif" font-size="8.5" font-weight="800" letter-spacing="1.2" text-anchor="middle">×1000 RPM</text>
               <!-- Ferrari Rosso Corsa sweeping needle -->
               <g id="hud-needle" transform="rotate(-130 78 78)">
                 <polygon points="75.6,86 80.4,86 78,24" fill="#ff3b24" />
@@ -336,7 +380,7 @@
 
             <div class="turbo-meter">
               <div class="turbo-head">
-                <span class="mini-label">TURBO</span>
+                <span id="hud-turbo-label" class="mini-label">TURBO</span>
                 <span id="hud-turbo-state" class="turbo-state">READY</span>
               </div>
               <div class="boost-bar">
@@ -690,6 +734,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261226g"></script>
+  <script type="module" src="src/game3d.js?v=20261226h"></script>
 </body>
 </html>
