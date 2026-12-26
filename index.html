@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225b" />
+  <link rel="stylesheet" href="style.css?v=20261226a" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -377,14 +377,39 @@
       </div>
 
       <!-- Right-thumb action pad -->
-      <div class="touch-pad touch-action-pad" id="touch-action-pad" aria-label="Pedal and drift controls">
+      <div class="touch-pad touch-action-pad pedal-cluster" id="touch-action-pad" aria-label="Pedal and drift controls">
         <div class="tc-row">
-          <button id="tc-drift" class="tc-btn tc-drift" type="button" aria-label="Drift boost">DRFT</button>
-          <button id="tc-auto" class="tc-btn tc-auto active" type="button" aria-label="Toggle auto accelerate" aria-pressed="true">AUTO</button>
+          <button id="tc-drift" class="tc-btn tc-drift pedal-btn pedal-drift" type="button" aria-label="Drift boost">
+            <svg class="pedal-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M11 36 C16 26, 20 20, 29 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="5 4"/>
+              <path d="M19 39 C24 29, 28 23, 37 17" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="5 4"/>
+              <path d="M26 10 L38 12 L34 22" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="pedal-label">DRIFT</span>
+          </button>
+          <button id="tc-auto" class="tc-btn tc-auto active pedal-btn pedal-auto" type="button" aria-label="Toggle auto accelerate" aria-pressed="true">
+            <span class="auto-led" aria-hidden="true"></span>
+            <span class="pedal-label">AUTO</span>
+          </button>
         </div>
         <div class="tc-row">
-          <button id="tc-brake" class="tc-btn tc-brake" type="button" aria-label="Brake">BRK</button>
-          <button id="tc-gas" class="tc-btn tc-gas" type="button" aria-label="Accelerate">GAS</button>
+          <button id="tc-brake" class="tc-btn tc-brake pedal-btn pedal-brake" type="button" aria-label="Brake">
+            <svg class="pedal-svg pedal-svg-brake" viewBox="0 0 64 36" aria-hidden="true">
+              <rect x="4" y="4" width="56" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="2.6"/>
+              <path d="M16 10 L11 26 M26 10 L21 26 M36 10 L31 26 M46 10 L41 26 M54 10 L49 26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>
+            </svg>
+            <span class="pedal-label">BRAKE</span>
+          </button>
+          <button id="tc-gas" class="tc-btn tc-gas pedal-btn pedal-gas" type="button" aria-label="Accelerate">
+            <svg class="pedal-svg pedal-svg-gas" viewBox="0 0 40 72" aria-hidden="true">
+              <path d="M9 5 L31 5 C34 5 35 7 34 10 L29 63 C28.6 66 26.5 67 24 67 L16 67 C13.5 67 11.4 66 11 63 L6 10 C5 7 6 5 9 5 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+              <circle cx="20" cy="18" r="3.4" fill="currentColor" opacity="0.85"/>
+              <circle cx="20" cy="31" r="3.4" fill="currentColor" opacity="0.85"/>
+              <circle cx="20" cy="44" r="3.4" fill="currentColor" opacity="0.85"/>
+              <rect x="14" y="54" width="12" height="4" rx="2" fill="currentColor" opacity="0.78"/>
+            </svg>
+            <span class="pedal-label pedal-gas-label">GAS</span>
+          </button>
         </div>
       </div>
     </footer>
@@ -466,8 +491,8 @@
               <span class="picker-label">TRAFFIC</span>
               <div id="traffic-buttons-title" class="traffic-buttons">
                 <button type="button" class="traffic-btn" data-traffic="LOW">LOW</button>
-                <button type="button" class="traffic-btn" data-traffic="MID">MID</button>
-                <button type="button" class="traffic-btn selected" data-traffic="HIGH">HIGH</button>
+                <button type="button" class="traffic-btn selected" data-traffic="MID">MID</button>
+                <button type="button" class="traffic-btn" data-traffic="HIGH">HIGH</button>
                 <button type="button" class="traffic-btn" data-traffic="JAM">JAM</button>
               </div>
             </div>
@@ -538,8 +563,8 @@
           <span class="picker-label">TRAFFIC</span>
           <div id="traffic-buttons-pause" class="traffic-buttons">
             <button type="button" class="traffic-btn" data-traffic="LOW">LOW</button>
-            <button type="button" class="traffic-btn" data-traffic="MID">MID</button>
-            <button type="button" class="traffic-btn selected" data-traffic="HIGH">HIGH</button>
+            <button type="button" class="traffic-btn selected" data-traffic="MID">MID</button>
+            <button type="button" class="traffic-btn" data-traffic="HIGH">HIGH</button>
             <button type="button" class="traffic-btn" data-traffic="JAM">JAM</button>
           </div>
         </div>
@@ -640,6 +665,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261225g"></script>
+  <script type="module" src="src/game3d.js?v=20261226b"></script>
 </body>
 </html>

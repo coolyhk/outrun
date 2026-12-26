@@ -6214,22 +6214,40 @@ export function getBiomePropTemplates(THREE, textures) {
       ];
     })(),
 
-    // --- 19. Tokyo C1 Loop (Midnight): Jersey Sound Wall, Curved Sodium Lamps & Midnight Skyscrapers ---
+    // --- 19. Tokyo C1 / Wangan Expressway: Authentic Shutoko Double-Beam Guardrail, Hedge Fence, Cyan Chevrons & Realistic Bayside Architecture ---
     tokyoJerseyWall: (() => {
-      const wParts = [
+      // Authentic Shutoko Expressway white concrete parapet + double-tier bright white/silver corrugated W-beam metal guardrail!
+      const concParts = [
         // Deep -14 buried viaduct concrete skirt
-        (() => { const s = new THREE.BoxGeometry(1.4, 14.0, 10.4); s.translate(0, -7.0, 0); return s; })(),
-        // Sloped concrete jersey barrier base
-        (() => { const j = new THREE.BoxGeometry(0.95, 1.15, 10.4); j.translate(0, 0.58, 0); return j; })(),
-        // Upper ribbed expressway acoustic sound wall
-        (() => { const a = new THREE.BoxGeometry(0.32, 1.75, 10.4); a.translate(0, 2.02, 0); return a; })(),
-        // Vertical steel H-posts every 5m
-        (() => { const p1 = new THREE.BoxGeometry(0.46, 2.85, 0.28); p1.translate(0, 1.48, -2.6); return p1; })(),
-        (() => { const p2 = new THREE.BoxGeometry(0.46, 2.85, 0.28); p2.translate(0, 1.48, 2.6); return p2; })(),
+        (() => { const s = new THREE.BoxGeometry(1.5, 14.0, 10.4); s.translate(0, -7.0, 0); return s; })(),
+        // Crisp light-grey/white concrete jersey parapet wall
+        (() => { const j = new THREE.BoxGeometry(0.95, 1.38, 10.4); j.translate(0, 0.69, 0); return j; })(),
+        // Upper concrete coping lip
+        (() => { const c = new THREE.BoxGeometry(1.06, 0.24, 10.4); c.translate(0, 1.48, 0); return c; })(),
       ];
-      const geo = mergeGeometries(THREE, wParts);
-      wParts.forEach((g) => g.dispose());
-      return [{ geometry: geo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x626b78, roughness: 0.86, metalness: 0.14 })), receiveShadow: true }];
+      const concGeo = mergeGeometries(THREE, concParts);
+      concParts.forEach((g) => g.dispose());
+
+      // Bright white/silver double-tier corrugated W-beam steel guardrail rails + vertical galvanized posts
+      const railParts = [
+        (() => { const r1 = new THREE.BoxGeometry(1.18, 0.28, 10.45); r1.translate(0, 0.62, 0); return r1; })(),
+        (() => { const r2 = new THREE.BoxGeometry(1.18, 0.28, 10.45); r2.translate(0, 1.12, 0); return r2; })(),
+        (() => { const p1 = new THREE.CylinderGeometry(0.08, 0.08, 1.42, 6); p1.translate(0, 0.72, -3.2); return p1; })(),
+        (() => { const p2 = new THREE.CylinderGeometry(0.08, 0.08, 1.42, 6); p2.translate(0, 0.72, 0.0); return p2; })(),
+        (() => { const p3 = new THREE.CylinderGeometry(0.08, 0.08, 1.42, 6); p3.translate(0, 0.72, 3.2); return p3; })(),
+      ];
+      const railGeo = mergeGeometries(THREE, railParts);
+      railParts.forEach((g) => g.dispose());
+
+      // Amber Shutoko highway reflector studs along the rail
+      const refGeo = markShared(new THREE.BoxGeometry(1.24, 0.14, 0.34));
+      refGeo.translate(0, 0.90, 0);
+
+      return [
+        { geometry: concGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xc8ced6, roughness: 0.78, metalness: 0.06 })), receiveShadow: true },
+        { geometry: railGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.36, metalness: 0.42 })), receiveShadow: true },
+        { geometry: refGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffc838 })) },
+      ];
     })(),
 
     tokyoSodiumLampLeft: (() => {
@@ -6248,15 +6266,15 @@ export function getBiomePropTemplates(THREE, textures) {
       const haloGeo = mergeGeometries(THREE, [h1, h2]);
       h1.dispose(); h2.dispose();
       return [
-        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c6676, metalness: 0.65, roughness: 0.38 })) },
-        { geometry: bulbGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffb347 })) },
+        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x7e8896, metalness: 0.58, roughness: 0.38 })) },
+        { geometry: bulbGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xfff0cc })) },
         {
           geometry: haloGeo,
           material: markShared(new THREE.MeshBasicMaterial({
-            color: 0xff8c24,
+            color: 0xffd28a,
             map: textures.glow,
             transparent: true,
-            opacity: 0.62,
+            opacity: 0.42,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             side: THREE.DoubleSide,
@@ -6281,15 +6299,15 @@ export function getBiomePropTemplates(THREE, textures) {
       const haloGeo = mergeGeometries(THREE, [h1, h2]);
       h1.dispose(); h2.dispose();
       return [
-        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c6676, metalness: 0.65, roughness: 0.38 })) },
-        { geometry: bulbGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffb347 })) },
+        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x7e8896, metalness: 0.58, roughness: 0.38 })) },
+        { geometry: bulbGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xfff0cc })) },
         {
           geometry: haloGeo,
           material: markShared(new THREE.MeshBasicMaterial({
-            color: 0xff8c24,
+            color: 0xffd28a,
             map: textures.glow,
             transparent: true,
-            opacity: 0.62,
+            opacity: 0.42,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             side: THREE.DoubleSide,
@@ -6319,13 +6337,13 @@ export function getBiomePropTemplates(THREE, textures) {
         map: textures.tokyoSkyscraper || null,
         emissive: 0xffffff,
         emissiveMap: textures.tokyoSkyscraperEmissive || null,
-        emissiveIntensity: 1.35,
+        emissiveIntensity: 0.72,
         roughness: 0.42,
         metalness: 0.35,
       }));
       return [
         { geometry: bGeo, material: towerMat, useInstanceColor: true },
-        { geometry: roofGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x162034, roughness: 0.78, metalness: 0.25 })) },
+        { geometry: roofGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x36404e, roughness: 0.76, metalness: 0.24 })) },
         { geometry: beaconGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xff2828 })) },
         {
           geometry: beaconHalo,
@@ -6333,13 +6351,241 @@ export function getBiomePropTemplates(THREE, textures) {
             color: 0xff2424,
             map: textures.glow,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.48,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             side: THREE.DoubleSide,
           })),
         },
       ];
+    })(),
+
+    // --- 19B. Wangan Midnight Maximum Tune Authentic Roadside & Bayside Props ---
+    wanganHedgeFence: (() => {
+      // Lush trimmed green Yokohane/Heiwajima highway hedge + green wire-mesh anti-climb fence behind white W-beam guardrail!
+      const railParts = [
+        (() => { const s = new THREE.BoxGeometry(1.4, 14.0, 10.4); s.translate(0, -7.0, 0); return s; })(),
+        (() => { const c = new THREE.BoxGeometry(0.85, 0.55, 10.4); c.translate(0, 0.28, 0); return c; })(),
+        (() => { const r1 = new THREE.BoxGeometry(0.95, 0.32, 10.45); r1.translate(-0.18, 0.96, 0); return r1; })(),
+        (() => { const p1 = new THREE.CylinderGeometry(0.08, 0.08, 1.15, 6); p1.translate(-0.18, 0.58, -3.2); return p1; })(),
+        (() => { const p2 = new THREE.CylinderGeometry(0.08, 0.08, 1.15, 6); p2.translate(-0.18, 0.58, 3.2); return p2; })(),
+      ];
+      const railGeo = mergeGeometries(THREE, railParts);
+      railParts.forEach((g) => g.dispose());
+
+      // Dense sculpted green shrubbery/hedge sitting behind the guardrail (+X = outward from road)
+      const hedgeParts = [
+        (() => { const h = new THREE.BoxGeometry(1.75, 2.05, 10.3); h.translate(1.35, 1.05, 0); return h; })(),
+        (() => { const b1 = new THREE.DodecahedronGeometry(1.22, 0); b1.scale(0.85, 0.72, 1.25); b1.translate(1.45, 2.02, -3.2); return b1; })(),
+        (() => { const b2 = new THREE.DodecahedronGeometry(1.28, 0); b2.scale(0.88, 0.76, 1.32); b2.translate(1.35, 2.12, 0.2); return b2; })(),
+        (() => { const b3 = new THREE.DodecahedronGeometry(1.18, 0); b3.scale(0.84, 0.70, 1.22); b3.translate(1.48, 1.98, 3.5); return b3; })(),
+      ];
+      const hedgeGeo = mergeGeometries(THREE, hedgeParts);
+      hedgeParts.forEach((g) => g.dispose());
+
+      // Iconic green Shutoko highway mesh fence posts & horizontal bars right behind guardrail
+      const fenceParts = [
+        (() => { const fp1 = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6); fp1.translate(0.32, 1.75, -4.4); return fp1; })(),
+        (() => { const fp2 = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6); fp2.translate(0.32, 1.75, 0.0); return fp2; })(),
+        (() => { const fp3 = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6); fp3.translate(0.32, 1.75, 4.4); return fp3; })(),
+        (() => { const fb1 = new THREE.BoxGeometry(0.06, 0.07, 10.4); fb1.translate(0.32, 2.85, 0); return fb1; })(),
+        (() => { const fb2 = new THREE.BoxGeometry(0.06, 0.07, 10.4); fb2.translate(0.32, 2.05, 0); return fb2; })(),
+        (() => { const fb3 = new THREE.BoxGeometry(0.06, 0.07, 10.4); fb3.translate(0.32, 1.45, 0); return fb3; })(),
+      ];
+      const fenceGeo = mergeGeometries(THREE, fenceParts);
+      fenceParts.forEach((g) => g.dispose());
+
+      return [
+        { geometry: railGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.42, metalness: 0.34 })), receiveShadow: true },
+        { geometry: hedgeGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3e7438, roughness: 0.88 })), receiveShadow: true },
+        { geometry: fenceGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2d8a5e, roughness: 0.48, metalness: 0.32 })) },
+      ];
+    })(),
+
+    wanganCyanChevron: (() => {
+      // Iconic Wangan Midnight Maximum Tune glowing cyan-blue 3D chevron curve guide barrier (>>>)!
+      const frameParts = [
+        (() => { const u = new THREE.BoxGeometry(0.34, 2.15, 0.62); u.rotateX(0.64); u.translate(0, 2.65, 0); return u; })(),
+        (() => { const l = new THREE.BoxGeometry(0.34, 2.15, 0.62); l.rotateX(-0.64); l.translate(0, 1.25, 0); return l; })(),
+      ];
+      const frameGeo = mergeGeometries(THREE, frameParts);
+      frameParts.forEach((g) => g.dispose());
+      const glowParts = [
+        (() => { const u = new THREE.BoxGeometry(0.24, 1.95, 1.15); u.rotateX(0.64); u.translate(0.06, 2.65, 0.38); return u; })(),
+        (() => { const l = new THREE.BoxGeometry(0.24, 1.95, 1.15); l.rotateX(-0.64); l.translate(0.06, 1.25, 0.38); return l; })(),
+      ];
+      const glowGeo = mergeGeometries(THREE, glowParts);
+      glowParts.forEach((g) => g.dispose());
+      return [
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1b222c, roughness: 0.45, metalness: 0.55 })) },
+        { geometry: glowGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x48f2ff, transparent: true, opacity: 0.86 })) },
+      ];
+    })(),
+
+    ...(() => {
+      // Crisp Daylight Tokyo Bayside Office & Industrial Texture Factory
+      const makeDayFacadeTex = (cfg) => {
+        const cv = document.createElement('canvas');
+        cv.width = 512; cv.height = 1024;
+        const c = cv.getContext('2d');
+        const { base, rib, glassA, glassB, rows, cols, style } = cfg;
+        c.fillStyle = base;
+        c.fillRect(0, 0, 512, 1024);
+
+        if (style === 'taupe') {
+          // Warm taupe-brown ribbed Tokyo high-rise office tower (Wangan Screenshot 1!)
+          const rH = Math.floor(960 / rows);
+          for (let r = 0; r < rows; r++) {
+            const y = 24 + r * rH;
+            c.fillStyle = rib;
+            c.fillRect(0, y, 512, 8);
+            for (let k = 0; k < cols; k++) {
+              const x = 18 + k * Math.floor(476 / cols);
+              const w = Math.floor(476 / cols) - 10;
+              const g = c.createLinearGradient(x, y + 10, x, y + rH - 4);
+              g.addColorStop(0, glassA);
+              g.addColorStop(1, glassB);
+              c.fillStyle = g;
+              c.fillRect(x, y + 10, w, rH - 14);
+            }
+          }
+          // Vertical structural mullions
+          c.fillStyle = rib;
+          for (let x = 10; x < 512; x += Math.floor(476 / cols)) c.fillRect(x, 0, 6, 1024);
+        } else if (style === 'glass') {
+          // Crisp silver-white concrete & sky-reflecting blue glass Tokyo office tower (Wangan Screenshot 6!)
+          const rH = Math.floor(960 / rows);
+          for (let r = 0; r < rows; r++) {
+            const y = 20 + r * rH;
+            const g = c.createLinearGradient(0, y + 10, 512, y + rH - 8);
+            g.addColorStop(0, glassA);
+            g.addColorStop(0.5, glassB);
+            g.addColorStop(1, glassA);
+            c.fillStyle = g;
+            c.fillRect(14, y + 10, 484, rH - 18);
+            c.fillStyle = base;
+            for (let k = 0; k < cols; k++) c.fillRect(14 + k * Math.floor(484 / cols), y + 10, 7, rH - 18);
+            c.fillStyle = rib;
+            c.fillRect(0, y, 512, 10);
+          }
+        } else {
+          // Dark bayside concrete logistics warehouse with crisp floor seams & subtle windows (Wangan Screenshot 2!)
+          const rH = Math.floor(940 / rows);
+          for (let r = 0; r < rows; r++) {
+            const y = 32 + r * rH;
+            c.fillStyle = rib;
+            c.fillRect(0, y, 512, 12);
+            c.fillStyle = glassA;
+            c.fillRect(26, y + 20, 460, Math.max(14, rH * 0.34));
+            c.fillStyle = base;
+            for (let k = 1; k < cols; k++) c.fillRect(26 + k * Math.floor(460 / cols), y + 20, 10, Math.max(14, rH * 0.34));
+          }
+        }
+        const tex = new THREE.CanvasTexture(cv);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        return markShared(tex);
+      };
+
+      const taupeTex = makeDayFacadeTex({
+        base: '#7a685c', rib: '#56473d', glassA: '#7a95a8', glassB: '#384b5c', rows: 18, cols: 7, style: 'taupe',
+      });
+      const glassTex = makeDayFacadeTex({
+        base: '#cfd6de', rib: '#9aa4b0', glassA: '#4e7391', glassB: '#95bdd6', rows: 16, cols: 8, style: 'glass',
+      });
+      const wareTex = makeDayFacadeTex({
+        base: '#5c626a', rib: '#3d424a', glassA: '#2a3440', glassB: '#3b4a5a', rows: 9, cols: 6, style: 'warehouse',
+      });
+
+      const concRoofMat = markShared(new THREE.MeshStandardMaterial({ color: 0x8e96a0, roughness: 0.78 }));
+      const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x454e58, roughness: 0.56, metalness: 0.42 }));
+      const pipeMetalMat = markShared(new THREE.MeshStandardMaterial({ color: 0xaeb6be, roughness: 0.46, metalness: 0.45 }));
+      const plantConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb6b2a6, roughness: 0.84 }));
+
+      // 1. Wangan Office A: Tall warm taupe-brown Tokyo high-rise (Screenshot 1!)
+      const officeABody = markShared(new THREE.BoxGeometry(16.0, 62.0, 16.0));
+      officeABody.translate(0, 16.0, 0); // -15..+47
+      const officeATrimParts = [
+        (() => { const p = new THREE.BoxGeometry(16.6, 1.6, 16.6); p.translate(0, 47.8, 0); return p; })(),
+        (() => { const ph = new THREE.BoxGeometry(10.8, 4.4, 10.8); ph.translate(0, 50.6, 0); return ph; })(),
+      ];
+      const officeATrim = mergeGeometries(THREE, officeATrimParts);
+      officeATrimParts.forEach((g) => g.dispose());
+
+      // 2. Wangan Office B: Crisp silver-white & blue glass office tower + blue/white Japanese rooftop billboard (Screenshot 6!)
+      const officeBBody = markShared(new THREE.BoxGeometry(17.0, 54.0, 15.0));
+      officeBBody.translate(0, 12.0, 0); // -15..+39
+      const officeBTrimParts = [
+        (() => { const p = new THREE.BoxGeometry(17.5, 1.4, 15.5); p.translate(0, 39.7, 0); return p; })(),
+        (() => { const s1 = new THREE.BoxGeometry(0.4, 6.2, 0.4); s1.translate(-4.2, 43.2, 5.5); return s1; })(),
+        (() => { const s2 = new THREE.BoxGeometry(0.4, 6.2, 0.4); s2.translate(4.2, 43.2, 5.5); return s2; })(),
+      ];
+      const officeBTrim = mergeGeometries(THREE, officeBTrimParts);
+      officeBTrimParts.forEach((g) => g.dispose());
+      const jpSignTex = makeHkNeonSignTex(THREE, ['TRAIN SPOT', 'Watanabe · 湾岸'], '#1a5cb8', '#ffffff', '#ffffff', null, 384, 160);
+      const officeBSign = markShared(new THREE.BoxGeometry(11.4, 4.6, 0.55));
+      officeBSign.translate(0, 43.8, 5.8);
+
+      // 3. Wangan Logistics Warehouse with exterior steel zigzag fire-escape stairs (Screenshot 2!)
+      const wareBody = markShared(new THREE.BoxGeometry(18.0, 42.0, 20.0));
+      wareBody.translate(0, 7.0, 0); // -14..+28
+      const stairParts = [
+        (() => { const p = new THREE.BoxGeometry(18.4, 1.2, 20.4); p.translate(0, 28.6, 0); return p; })(),
+        (() => { const c1 = new THREE.BoxGeometry(0.28, 26.0, 0.28); c1.translate(-9.4, 13.0, -3.5); return c1; })(),
+        (() => { const c2 = new THREE.BoxGeometry(0.28, 26.0, 0.28); c2.translate(-9.4, 13.0, 3.5); return c2; })(),
+      ];
+      for (let sy = 4; sy <= 24; sy += 4) {
+        const fl = new THREE.BoxGeometry(1.4, 0.28, 7.2);
+        fl.rotateX(sy % 8 === 0 ? 0.42 : -0.42);
+        fl.translate(-9.5, sy, 0);
+        stairParts.push(fl);
+      }
+      const wareTrim = mergeGeometries(THREE, stairParts);
+      stairParts.forEach((g) => g.dispose());
+
+      // 4. Yokohane Massive Industrial Exhaust-Pipe Plant (Screenshot 3 signature foreground!)
+      const plantBody = markShared(new THREE.BoxGeometry(18.0, 44.0, 22.0));
+      plantBody.translate(0, 8.0, 0); // -14..+30
+      const pipeParts = [];
+      for (const pz of [-6.8, -1.2, 4.6]) {
+        // Huge vertical silver-grey cylindrical exhaust stacks hugging the road-facing (-X) concrete wall
+        const vPipe = new THREE.CylinderGeometry(1.45, 1.52, 32.0, 10);
+        vPipe.translate(-9.6, 15.0, pz);
+        pipeParts.push(vPipe);
+        // Curved horizontal elbow duct sweeping out & down into the plant base
+        const elbow = new THREE.CylinderGeometry(1.35, 1.35, 6.2, 10);
+        elbow.rotateZ(Math.PI / 2);
+        elbow.translate(-8.2, 10.5 + (pz > 0 ? 5.0 : 0), pz);
+        pipeParts.push(elbow);
+      }
+      // Steel horizontal catwalk balconies across the industrial pipes
+      for (const cy of [8.5, 16.5, 24.5]) {
+        const walk = new THREE.BoxGeometry(2.8, 0.32, 21.0);
+        walk.translate(-10.2, cy, 0);
+        pipeParts.push(walk);
+      }
+      const plantPipes = mergeGeometries(THREE, pipeParts);
+      pipeParts.forEach((g) => g.dispose());
+
+      return {
+        wanganOfficeA: [
+          { geometry: officeABody, material: markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, map: taupeTex, roughness: 0.56, metalness: 0.18 })) },
+          { geometry: officeATrim, material: concRoofMat },
+        ],
+        wanganOfficeB: [
+          { geometry: officeBBody, material: markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, map: glassTex, roughness: 0.38, metalness: 0.28 })) },
+          { geometry: officeBTrim, material: steelMat },
+          { geometry: officeBSign, material: markShared(new THREE.MeshBasicMaterial({ map: jpSignTex })) },
+        ],
+        wanganWarehouse: [
+          { geometry: wareBody, material: markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, map: wareTex, roughness: 0.78, metalness: 0.12 })) },
+          { geometry: wareTrim, material: steelMat },
+        ],
+        wanganIndustrialPipes: [
+          { geometry: plantBody, material: plantConcMat },
+          { geometry: plantPipes, material: pipeMetalMat },
+        ],
+      };
     })(),
 
     // --- 20. Harbor Tunnel (Undersea): High-Clearance Arched Ring (28u inner width x 12.6u crown height x 10.8u depth) ---
@@ -13235,6 +13481,196 @@ export function createFireboatGrantham(THREE) {
   const monitor = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 3.6, 8), brassMat);
   monitor.position.set(0, 8.8, -4.5);
   g.add(hull, bow, bridge, win, funnel, monitor);
+  return g;
+}
+
+/**
+ * Wangan Midnight Hero Landmark A: Heiwajima / Shutoko Express Toll Plaza & Overpass (Screenshot 2):
+ * Dark navy toll canopy with glowing purple ETC & green ↓ lane boxes, outer booth kiosks,
+ * white concrete pedestrian footbridge right behind, and green Japanese expressway overhead signs!
+ */
+export function createWanganTollPlaza(THREE, textures, spanWidth = 28) {
+  const g = new THREE.Group();
+  const halfW = spanWidth * 0.5;
+  const navyCanopyMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1d2c3d, roughness: 0.44, metalness: 0.35 }));
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8dde4, roughness: 0.68 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c6674, metalness: 0.55, roughness: 0.42 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x181f28, roughness: 0.72 }));
+
+  // 1. Dark Navy Shutoko Toll Canopy strictly clear of all 4 lanes (|x| = halfW + 1.2)
+  for (const sx of [-1, 1]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(1.4, 18.0, 2.2), steelMat);
+    col.position.set(sx * (halfW + 1.2), -1.0, 0);
+    g.add(col);
+    // Flanking toll booth kiosks on outer shoulders (clear of driving lanes)
+    const kiosk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.2, 3.8), navyCanopyMat);
+    kiosk.position.set(sx * (halfW + 3.2), 1.6, 0);
+    g.add(kiosk);
+  }
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 8.5, 1.35, 5.2), navyCanopyMat);
+  canopy.position.set(0, 7.6, 0);
+  const trimBand = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 8.8, 0.28, 5.4), concMat);
+  trimBand.position.set(0, 8.35, 0);
+  g.add(canopy, trimBand);
+
+  // Glowing purple "ETC" & green "↓" lane indicator boxes above the lanes (Screenshot 2!)
+  const etcTex = makeHkNeonSignTex(THREE, ['ETC', '専用'], '#3b1e86', '#b88cff', '#ffffff', null, 256, 128);
+  const etcMat = new THREE.MeshBasicMaterial({ map: etcTex });
+  const arrowTex = makeHkNeonSignTex(THREE, ['↓'], '#0c2416', '#32ff8a', '#32ff8a', null, 128, 128);
+  const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex });
+  for (const lx of [-6.4, -2.15, 2.15, 6.4]) {
+    const etcBox = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 0.3), [
+      darkMat, darkMat, darkMat, darkMat, etcMat, etcMat,
+    ]);
+    etcBox.position.set(lx, 8.95, 2.68);
+    const arrBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.28), [
+      darkMat, darkMat, darkMat, darkMat, arrowMat, arrowMat,
+    ]);
+    arrBox.position.set(lx, 6.65, 2.68);
+    g.add(etcBox, arrBox);
+  }
+
+  // 2. Iconic White Concrete Pedestrian Overpass spanning right behind the toll canopy (z = -24m, Screenshot 2!)
+  const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 28.0, 1.45, 4.2), concMat);
+  bridgeDeck.position.set(0, 8.2, -24.0);
+  const bridgeRailF = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 28.0, 1.1, 0.28), steelMat);
+  bridgeRailF.position.set(0, 9.45, -22.0);
+  g.add(bridgeDeck, bridgeRailF);
+  for (const sx of [-1, 1]) {
+    const bPier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 22.0, 2.8), concMat);
+    bPier.position.set(sx * (halfW + 3.2), -2.2, -24.0);
+    g.add(bPier);
+  }
+
+  // 3. Classic Green Japanese Overhead Expressway Signs ("本線 1 THRU TRAFFIC" + "平和島 EXIT 106") ahead of plaza (z = +18m)
+  const mainSignTex = makeHkHighwaySignTex(THREE, '本線 · 羽田 · 銀座', 'THRU TRAFFIC · HANEDA · GINZA', '1', true);
+  const exitSignTex = makeHkHighwaySignTex(THREE, '↖ 平和島 出口', 'HEIWAJIMA EXIT 106', '106', true);
+  const mainSignMat = new THREE.MeshBasicMaterial({ map: mainSignTex });
+  const exitSignMat = new THREE.MeshBasicMaterial({ map: exitSignTex });
+  for (const sx of [-1, 1]) {
+    const gLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 18.0, 1.1), concMat);
+    gLeg.position.set(sx * (halfW + 1.0), 0, 18.0);
+    g.add(gLeg);
+  }
+  const gBeam = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 2.6, 0.95, 0.95), concMat);
+  gBeam.position.set(0, 9.4, 18.0);
+  const mainBoard = new THREE.Mesh(new THREE.BoxGeometry(12.2, 4.0, 0.34), [
+    darkMat, darkMat, darkMat, darkMat, mainSignMat, mainSignMat,
+  ]);
+  mainBoard.position.set(4.5, 10.2, 18.6);
+  const exitBoard = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.0, 0.34), [
+    darkMat, darkMat, darkMat, darkMat, exitSignMat, exitSignMat,
+  ]);
+  exitBoard.position.set(-7.6, 10.2, 18.6);
+  g.add(gBeam, mainBoard, exitBoard);
+
+  void textures;
+  return g;
+}
+
+/**
+ * Wangan Midnight Hero Landmark B: Iconic Shutoko Teal-Steel Overhead Expressway Flyover (Screenshot 5):
+ * Muted blue-green painted steel I-beam viaduct girder with crisp white concrete parapet deck crossing
+ * diagonally over the expressway on chunky concrete T-piers, lined with tall highway light masts!
+ */
+export function createWanganTealFlyover(THREE, textures, angle = 0.28) {
+  const g = new THREE.Group();
+  const tealSteelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c969c, roughness: 0.50, metalness: 0.38 }));
+  const whiteParapetMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.66 }));
+  const pierConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc2c8d0, roughness: 0.78 }));
+  const poleMat = markShared(new THREE.MeshStandardMaterial({ color: 0x707a86, metalness: 0.55, roughness: 0.40 }));
+
+  const fly = new THREE.Group();
+  fly.rotation.y = angle;
+
+  // Main teal painted steel box girder spanning wide across the expressway (clearance y = 8.4m)
+  const girder = new THREE.Mesh(new THREE.BoxGeometry(108.0, 2.2, 12.2), tealSteelMat);
+  girder.position.set(0, 9.5, 0);
+  // Crisp white concrete parapet walls & overhanging lip on top of the teal girder (exact match to Screenshot 5!)
+  const deckLip = new THREE.Mesh(new THREE.BoxGeometry(108.4, 0.45, 13.4), whiteParapetMat);
+  deckLip.position.set(0, 10.8, 0);
+  const wallF = new THREE.Mesh(new THREE.BoxGeometry(108.4, 1.55, 0.65), whiteParapetMat);
+  wallF.position.set(0, 11.75, 6.2);
+  const wallB = new THREE.Mesh(new THREE.BoxGeometry(108.4, 1.55, 0.65), whiteParapetMat);
+  wallB.position.set(0, 11.75, -6.2);
+  fly.add(girder, deckLip, wallF, wallB);
+
+  // Chunky concrete T-piers strictly outside the roadway (|x| >= 22m)
+  for (const px of [-46, -24, 24, 46]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(3.2, 22.0, 3.8), pierConcMat);
+    col.position.set(px, -2.5, 0);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.0, 9.6), pierConcMat);
+    cap.position.set(px, 7.6, 0);
+    fly.add(col, cap);
+  }
+  // Upper-deck highway light poles crowning the flyover
+  for (let lx = -40; lx <= 40; lx += 16) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 7.8, 6), poleMat);
+    pole.position.set(lx, 15.8, 6.1);
+    fly.add(pole);
+  }
+
+  g.add(fly);
+  void textures;
+  return g;
+}
+
+/**
+ * Wangan Midnight Hero Landmark C: Iconic Cylindrical "namco" Corner Tower (Screenshot 6):
+ * Wide dark-slate cylindrical corner office tower with horizontal window bands, bright crisp
+ * white-and-red "namco" illuminated podium signage, and classic Tokyo bayside silhouette!
+ */
+export function createWanganNamcoTower(THREE, textures) {
+  const g = new THREE.Group();
+  const slateMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.56, metalness: 0.28 }));
+  const lightBandMat = markShared(new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.48, metalness: 0.22 }));
+  const winMat = markShared(new THREE.MeshStandardMaterial({ color: 0x263442, roughness: 0.24, metalness: 0.55 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a2028, roughness: 0.72 }));
+
+  // Monumental cylindrical corner tower (-14..+48)
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 16.5, 62.0, 20), slateMat);
+  cyl.position.set(0, 17.0, 0);
+  g.add(cyl);
+  // Signature crisp horizontal architectural window & concrete spandrel bands (Screenshot 6!)
+  for (let ty = 14.0; ty <= 42.0; ty += 4.2) {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(16.85, 16.85, 1.65, 20), winMat);
+    ring.position.set(0, ty, 0);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(16.7, 16.7, 0.55, 20), lightBandMat);
+    band.position.set(0, ty + 1.2, 0);
+    g.add(ring, band);
+  }
+  // Stepped cylindrical rooftop crown
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(15.2, 16.4, 4.5, 20), lightBandMat);
+  crown.position.set(0, 49.5, 0);
+  g.add(crown);
+
+  // Crisp glowing white podium fascia with bold red "namco" lettering facing approaching racers!
+  const namcoCv = document.createElement('canvas');
+  namcoCv.width = 512; namcoCv.height = 192;
+  const nc = namcoCv.getContext('2d');
+  nc.fillStyle = '#f8fafc';
+  nc.fillRect(0, 0, 512, 192);
+  nc.fillStyle = '#e5222a';
+  nc.font = '900 108px "Trebuchet MS", Arial, sans-serif';
+  nc.textAlign = 'center';
+  nc.textBaseline = 'middle';
+  nc.fillText('namco', 256, 98);
+  const namcoTex = new THREE.CanvasTexture(namcoCv);
+  if (THREE.SRGBColorSpace) namcoTex.colorSpace = THREE.SRGBColorSpace;
+  namcoTex.needsUpdate = true;
+  markShared(namcoTex);
+  const namcoMat = new THREE.MeshBasicMaterial({ map: namcoTex });
+
+  // Wrap-around glowing white podium + bold red namco signboard on road-facing side
+  const podium = new THREE.Mesh(new THREE.CylinderGeometry(17.1, 17.1, 11.0, 20), markShared(new THREE.MeshStandardMaterial({ color: 0xdfe4ea, roughness: 0.42 })));
+  podium.position.set(0, 5.5, 0);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(16.5, 5.8, 1.2), [
+    darkMat, darkMat, darkMat, darkMat, namcoMat, namcoMat,
+  ]);
+  sign.position.set(0, 12.2, 16.4);
+  g.add(podium, sign);
+
+  void textures;
   return g;
 }
 

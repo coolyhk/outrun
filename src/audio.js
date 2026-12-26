@@ -1713,7 +1713,7 @@ export class SoundEngine {
         this.evGain.gain.setTargetAtTime(0.0001, now, 0.05);
       } else {
         const evFreq = 190 + clampedSpeed * 670;
-        const evVol = 0.045 + clampedSpeed * 0.085 + (boosting ? 0.035 : 0);
+        const evVol = (0.045 + clampedSpeed * 0.085 + (boosting ? 0.035 : 0)) * 0.75;
         this.evOsc.frequency.setTargetAtTime(evFreq, now, 0.045);
         this.evGain.gain.setTargetAtTime(evVol, now, 0.05);
       }

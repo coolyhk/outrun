@@ -73,7 +73,10 @@ import {
   createOneIslandEast,
   createCityplazaMall,
   createFireboatGrantham,
-} from './models.js?v=20261225g';
+  createWanganTollPlaza,
+  createWanganTealFlyover,
+  createWanganNamcoTower,
+} from './models.js?v=20261226b';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -373,24 +376,24 @@ export const BIOMES = {
     coastal: false,
     isTokyoC1: true,
     sky: {
-      top: 0x05081a,
-      mid: 0x16193c,
-      horizon: 0x422a54,
-      sunColor: 0xffa654,
-      sunElev: -0.09,
-      sunAzim: 0.10,
-      stars: 0.95,
+      top: 0x4aa4d8,
+      mid: 0x94c8e6,
+      horizon: 0xdbe4ec,
+      sunColor: 0xfff8e8,
+      sunElev: 0.34,
+      sunAzim: 0.24,
+      stars: 0.0,
     },
-    fogColor: 0x1e1b36,
-    fogNear: 115,
-    fogFar: 460,
-    groundColor: 0x161b2a,
-    shoulderColor: 0x5c6472,
+    fogColor: 0xc6d3de,
+    fogNear: 165,
+    fogFar: 640,
+    groundColor: 0x56606c,
+    shoulderColor: 0x8e96a0,
     hillAmp: 0.15,
-    sunIntensity: 1.05,
-    hemiSky: 0x6c68a8,
-    hemiGround: 0x1c1c2e,
-    ambient: 0.34,
+    sunIntensity: 2.25,
+    hemiSky: 0xd8ecfc,
+    hemiGround: 0x4d5664,
+    ambient: 0.48,
     nextLeft: 'shibuya',
     nextRight: 'tokyo_tower',
     nextStage: null,
@@ -403,24 +406,24 @@ export const BIOMES = {
     coastal: false,
     isShibuya: true,
     sky: {
-      top: 0x091638,
-      mid: 0x162e66,
-      horizon: 0x2a3b72,
-      sunColor: 0xff82c8,
-      sunElev: -0.07,
-      sunAzim: 0.14,
-      stars: 0.72,
+      top: 0x2c6eb8,
+      mid: 0x629cd8,
+      horizon: 0xd2dce8,
+      sunColor: 0xfff0d4,
+      sunElev: 0.20,
+      sunAzim: 0.18,
+      stars: 0.0,
     },
-    fogColor: 0x20224a,
-    fogNear: 115,
-    fogFar: 470,
-    groundColor: 0x1c2030,
-    shoulderColor: 0x6c7484,
+    fogColor: 0xb0c2d8,
+    fogNear: 155,
+    fogFar: 600,
+    groundColor: 0x4a5260,
+    shoulderColor: 0x8a92a0,
     hillAmp: 0.0,
-    sunIntensity: 1.12,
-    hemiSky: 0x7084d4,
-    hemiGround: 0x242038,
-    ambient: 0.38,
+    sunIntensity: 1.85,
+    hemiSky: 0xbcd4f5,
+    hemiGround: 0x444c5e,
+    ambient: 0.46,
     nextLeft: 'airport',
     nextRight: 'factory',
     nextStage: null,
@@ -433,24 +436,24 @@ export const BIOMES = {
     coastal: false,
     isTokyoTower: true,
     sky: {
-      top: 0x05081a,
-      mid: 0x15183a,
-      horizon: 0x4f2c4e,
-      sunColor: 0xff9244,
-      sunElev: -0.09,
-      sunAzim: 0.12,
-      stars: 0.92,
+      top: 0x4298d0,
+      mid: 0x8cc2e2,
+      horizon: 0xdfe6ec,
+      sunColor: 0xfff2d6,
+      sunElev: 0.28,
+      sunAzim: 0.16,
+      stars: 0.0,
     },
-    fogColor: 0x201a34,
-    fogNear: 115,
-    fogFar: 470,
-    groundColor: 0x181c2c,
-    shoulderColor: 0x606878,
+    fogColor: 0xc8d4de,
+    fogNear: 165,
+    fogFar: 640,
+    groundColor: 0x525c68,
+    shoulderColor: 0x8c949e,
     hillAmp: 0.10,
-    sunIntensity: 1.08,
-    hemiSky: 0x706ca8,
-    hemiGround: 0x221d30,
-    ambient: 0.35,
+    sunIntensity: 2.20,
+    hemiSky: 0xd4eaf8,
+    hemiGround: 0x4c5460,
+    ambient: 0.46,
     nextLeft: 'airport',
     nextRight: 'factory',
     nextStage: null,
@@ -464,24 +467,24 @@ export const BIOMES = {
     isAirport: true,
     seaDrop: 4.5,
     sky: {
-      top: 0x04091b,
-      mid: 0x101c3f,
-      horizon: 0x2d3b66,
-      sunColor: 0x8cd2ff,
-      sunElev: -0.10,
-      sunAzim: 0.18,
-      stars: 0.95,
+      top: 0x48a0d6,
+      mid: 0x92c8e6,
+      horizon: 0xd8e4ee,
+      sunColor: 0xfff8e6,
+      sunElev: 0.30,
+      sunAzim: 0.22,
+      stars: 0.0,
     },
-    fogColor: 0x151f3c,
-    fogNear: 120,
-    fogFar: 485,
-    groundColor: 0x1b2230,
-    shoulderColor: 0x646e7e,
+    fogColor: 0xc2d2e0,
+    fogNear: 165,
+    fogFar: 640,
+    groundColor: 0x54606c,
+    shoulderColor: 0x8a929e,
     hillAmp: 0.0,
-    sunIntensity: 0.98,
-    hemiSky: 0x5c7ec2,
-    hemiGround: 0x1a2030,
-    ambient: 0.34,
+    sunIntensity: 2.18,
+    hemiSky: 0xd4eafc,
+    hemiGround: 0x4c5868,
+    ambient: 0.46,
     nextLeft: 'harbor_tunnel',
     nextRight: 'daikoku',
     nextStage: null,
@@ -495,24 +498,24 @@ export const BIOMES = {
     isFactory: true,
     seaDrop: 4.5,
     sky: {
-      top: 0x04081c,
-      mid: 0x0e1842,
-      horizon: 0x24365c,
-      sunColor: 0x78e6d0,
-      sunElev: -0.11,
-      sunAzim: 0.16,
-      stars: 0.90,
+      top: 0x4e9ec8,
+      mid: 0x8eb8d0,
+      horizon: 0xcfd9e0,
+      sunColor: 0xfff5e0,
+      sunElev: 0.26,
+      sunAzim: 0.20,
+      stars: 0.0,
     },
-    fogColor: 0x141e3a,
-    fogNear: 118,
-    fogFar: 475,
-    groundColor: 0x1c222e,
-    shoulderColor: 0x5f6876,
+    fogColor: 0xbcc8d2,
+    fogNear: 160,
+    fogFar: 620,
+    groundColor: 0x565e68,
+    shoulderColor: 0x88909a,
     hillAmp: 0.0,
-    sunIntensity: 0.96,
-    hemiSky: 0x5278b8,
-    hemiGround: 0x18222e,
-    ambient: 0.34,
+    sunIntensity: 2.15,
+    hemiSky: 0xcce2f0,
+    hemiGround: 0x4a525c,
+    ambient: 0.46,
     nextLeft: 'harbor_tunnel',
     nextRight: 'daikoku',
     nextStage: null,
@@ -556,24 +559,24 @@ export const BIOMES = {
     isDaikoku: true,
     seaDrop: 5.5,
     sky: {
-      top: 0x1c2452,
-      mid: 0x7c3e68,
-      horizon: 0xff9a48,
-      sunColor: 0xffe48c,
-      sunElev: 0.08,
-      sunAzim: 0.08,
-      stars: 0.14,
+      top: 0x2b6cb4,
+      mid: 0x80a6cc,
+      horizon: 0xf8cfa0,
+      sunColor: 0xfff2be,
+      sunElev: 0.14,
+      sunAzim: 0.12,
+      stars: 0.0,
     },
-    fogColor: 0xd97d54,
-    fogNear: 125,
-    fogFar: 520,
-    groundColor: 0x252a34,
-    shoulderColor: 0x707888,
+    fogColor: 0xdca888,
+    fogNear: 150,
+    fogFar: 600,
+    groundColor: 0x4c525e,
+    shoulderColor: 0x868e9a,
     hillAmp: 0.0,
-    sunIntensity: 2.15,
-    hemiSky: 0xffb878,
-    hemiGround: 0x2c3040,
-    ambient: 0.34,
+    sunIntensity: 2.25,
+    hemiSky: 0xf4d4b0,
+    hemiGround: 0x464e5c,
+    ambient: 0.42,
     nextLeft: null,
     nextRight: null,
     nextStage: 'tokyo_port',
@@ -587,24 +590,24 @@ export const BIOMES = {
     isPort: true,
     seaDrop: 4.5,
     sky: {
-      top: 0x091336,
-      mid: 0x2b295e,
-      horizon: 0xa64e78,
-      sunColor: 0xffcf84,
-      sunElev: -0.04,
+      top: 0x46a0d6,
+      mid: 0x90c6e4,
+      horizon: 0xd8e4ee,
+      sunColor: 0xfff6e2,
+      sunElev: 0.28,
       sunAzim: 0.24,
-      stars: 0.72,
+      stars: 0.0,
     },
-    fogColor: 0x3b2f58,
-    fogNear: 125,
-    fogFar: 500,
-    groundColor: 0x2a3140,
-    shoulderColor: 0x767f8e,
+    fogColor: 0xc2d2e0,
+    fogNear: 165,
+    fogFar: 640,
+    groundColor: 0x56606c,
+    shoulderColor: 0x8c94a0,
     hillAmp: 0.25,
-    sunIntensity: 1.45,
-    hemiSky: 0x7c86c4,
-    hemiGround: 0x1e2838,
-    ambient: 0.32,
+    sunIntensity: 2.22,
+    hemiSky: 0xd4eafc,
+    hemiGround: 0x4c5666,
+    ambient: 0.46,
     nextLeft: null,
     nextRight: null,
     nextStage: null,
@@ -2611,6 +2614,12 @@ export function buildStageGroup(THREE, stageData, textures) {
     tokyoSodiumLampLeft: [],
     tokyoSodiumLampRight: [],
     tokyoSkyscraper: [],
+    wanganHedgeFence: [],
+    wanganCyanChevron: [],
+    wanganOfficeA: [],
+    wanganOfficeB: [],
+    wanganWarehouse: [],
+    wanganIndustrialPipes: [],
     tunnelRing: [],
     portGantryCrane: [],
     portGantryCraneHoist: [],
@@ -3082,40 +3091,92 @@ export function buildStageGroup(THREE, stageData, textures) {
         }
       }
     } else if (biome.id === 'tokyo_c1') {
-      // Tokyo C1 Loop (Stage 1 Midnight): Jersey sound walls, sodium lamps, C1 sign gantries, dense skyline & distant Tokyo Tower
+      // Tokyo Wangan / C1 Yokohane Express (Wangan Midnight Maximum Tune style!):
+      // Alternating Shutoko white double-beam guardrails & lush green highway hedge+mesh fences,
+      // glowing cyan 3D curve chevrons, Heiwajima ETC Toll Plaza, Teal-Steel Flyovers, cylindrical NAMCO tower,
+      // taupe/glass Tokyo office towers, logistics warehouses with exterior stairs, and massive industrial exhaust-pipe plants!
+      const inHedgeZone = (i >= 50 && i <= 190) || (i >= 360 && i <= 470) || (i >= 620 && i <= 730);
       if (i % 2 === 0) {
-        pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
-        pushProp('tokyoJerseyWall', nd, hw + 4.35);
+        if (inHedgeZone) {
+          pushProp('wanganHedgeFence', nd, -(hw + 4.35), { yawAdd: Math.PI });
+          pushProp('wanganHedgeFence', nd, hw + 4.35);
+        } else {
+          pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
+          pushProp('tokyoJerseyWall', nd, hw + 4.35);
+        }
       }
-      if (i % 10 === 0) {
+      // Iconic glowing cyan 3D chevron curve guide gates along sweeping bends & flyover junctions (Screenshot 5!)
+      const inFlyoverZone = Math.abs(i - 295) < 28 || Math.abs(i - 645) < 24;
+      if (i % 4 === 0 && (Math.abs(nd.curvature) >= 0.0026 || inFlyoverZone) && ls < propEndS) {
+        const outerSide = Math.abs(nd.curvature) >= 0.0026 ? (nd.curvature > 0 ? -1 : 1) : -1;
+        pushProp('wanganCyanChevron', nd, outerSide * (hw + 4.05), {
+          y: 0.1,
+          yawAdd: outerSide < 0 ? 0 : Math.PI,
+        });
+      }
+      if (i % 10 === 0 && Math.abs(i - 130) > 10) {
         pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
         pushProp('tokyoSodiumLampRight', nd, hw + 4.8);
-        pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
-        pushProp('lightPool', nd, hw - 1.4, { y: 0.068 });
       }
-      if (i % 8 === 2) {
+      // Rich non-repeating Japanese Bayside Skyline: taupe office towers, silver-glass billboard towers,
+      // dark logistics warehouses w/ steel stairs, and massive Yokohane industrial exhaust-pipe plants!
+      const nearToll = Math.abs(i - 130) < 22;
+      const nearFly1 = Math.abs(i - 295) < 18;
+      const nearNamco = Math.abs(i - 485) < 24;
+      const nearFly2 = Math.abs(i - 645) < 18;
+      if (i % 7 === 2 && !nearFly1 && !nearFly2) {
+        const slot = Math.floor(i / 7);
+        const wanganArch = [
+          'wanganOfficeA',
+          'wanganOfficeB',
+          'wanganWarehouse',
+          'wanganIndustrialPipes',
+          'wanganOfficeA',
+          'wanganOfficeB',
+        ];
         for (const side of [-1, 1]) {
-          const sx = 0.85 + rng() * 0.9;
-          const sy = 0.72 + rng() * 1.15;
-          const sz = 0.85 + rng() * 0.8;
-          pushProp('tokyoSkyscraper', nd, side * (hw + 22 + rng() * 28), {
-            y: -4.0,
-            sx,
-            sy,
-            sz,
-            color: towerTints[Math.floor(rng() * towerTints.length)],
+          if (side < 0 && nearNamco) continue;
+          if (nearToll && i > 118 && i < 142) continue;
+          const pick = wanganArch[(slot * 5 + (side > 0 ? 1 : 0)) % wanganArch.length];
+          const isInd = pick === 'wanganIndustrialPipes' || pick === 'wanganWarehouse';
+          pushProp(pick, nd, side * (hw + (isInd ? 21.0 : 23.0) + rng() * 14.0), {
+            y: -2.0,
+            yawAdd: side > 0 ? 0 : Math.PI,
+            sx: 0.92 + rng() * 0.34,
+            sy: isInd ? (0.85 + rng() * 0.35) : (0.80 + rng() * 0.65),
+            sz: 0.92 + rng() * 0.28,
           });
         }
       }
-      if (i === 140) {
-        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '銀座  霞が関  芝浦', 'GINZA · KASUMIGASEKI · SHIBAURA', 28));
-      } else if (i === 430) {
-        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝公園  渋谷  都心環状', 'SHIBA PARK · SHIBUYA · C1 LOOP', 28));
-      } else if (i === 720) {
+      // Distant industrial red-and-white striped smokestacks & backdrop towers framing the bayside horizon (Screenshots 1 & 3!)
+      if (i % 24 === 12) {
+        pushProp('factorySmokestack', nd, hw + 58 + rng() * 24, { y: -4.0, scale: 0.88 + rng() * 0.28 });
+        pushProp('wanganOfficeA', nd, -(hw + 52 + rng() * 18), { y: -4.0, sx: 1.1, sy: 0.95 + rng() * 0.55, sz: 1.1 });
+      }
+      // Hero Wangan Midnight Maximum Tune Landmarks:
+      // 1. Heiwajima / Shutoko Express Toll Plaza + Pedestrian Overpass + Green Japanese Signs (Screenshot 2!)
+      if (i === 130) {
+        placeOn(nd, 0, createWanganTollPlaza(THREE, textures, 28));
+      }
+      // 2. Iconic Shutoko Teal-Steel Overhead Expressway Flyover (Screenshot 5!)
+      if (i === 295) {
+        placeOn(nd, 0, createWanganTealFlyover(THREE, textures, 0.26));
+      }
+      // 3. Classic Cylindrical "namco" Corner Tower looming ahead on the sweeping bend (Screenshot 6!)
+      if (i === 485) {
+        placeOn(nd, -(hw + 26.0), createWanganNamcoTower(THREE, textures), -1.0, 0.22);
+      }
+      // 4. Second Shutoko Teal-Steel Flyover & Japanese Route Gantries + Distant Tokyo Tower
+      if (i === 645) {
+        placeOn(nd, 0, createWanganTealFlyover(THREE, textures, -0.24));
+      }
+      if (i === 410) {
+        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝公園  羽田  都心環状', 'SHIBA PARK · HANEDA · C1 LOOP', 28));
+      } else if (i === 740) {
         placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '渋谷  東京タワー  分岐', 'SHIBUYA / TOKYO TOWER AHEAD', 28));
       }
-      if (i === 280) {
-        placeOn(nd, -(hw + 115), createTokyoTower(THREE, textures), -10);
+      if (i === 240) {
+        placeOn(nd, -(hw + 110), createTokyoTower(THREE, textures), -10);
       }
     } else if (biome.id === 'shibuya') {
       // Shibuya Crossing (Stage 2 Left — Blue-Hour / Neon Night):
@@ -3207,7 +3268,7 @@ export function buildStageGroup(THREE, stageData, textures) {
           pushProp('shibaParkTree', nd, -(hw + 10.0 + rng() * 5.0), { y: -1.6, scale: 0.85 + rng() * 0.35, color: 0x305232 });
         }
       }
-      // Left skyline: crisp C1-style glass skyscrapers + sleek curved-facade Toranomon Hills towers
+      // Left skyline: crisp daylight Wangan office towers (taupe/glass/billboards) + Toranomon Hills towers
       if (i % 8 === 3) {
         if (i % 32 === 11) {
           pushProp('toranomonGlassTower', nd, -(hw + 32 + rng() * 14), {
@@ -3215,14 +3276,18 @@ export function buildStageGroup(THREE, stageData, textures) {
             scale: 0.92 + rng() * 0.25,
           });
         } else {
-          pushProp('shibaGlassSkyscraper', nd, -(hw + 22 + rng() * 26), {
+          const tKey = i % 16 === 3 ? 'wanganOfficeA' : 'wanganOfficeB';
+          pushProp(tKey, nd, -(hw + 24 + rng() * 22), {
             y: -4.0,
-            sx: 0.9 + rng() * 0.78,
-            sy: 0.88 + rng() * 1.15,
-            sz: 0.9 + rng() * 0.72,
-            color: 0xa8c8ff,
+            yawAdd: Math.PI,
+            sx: 0.9 + rng() * 0.55,
+            sy: 0.85 + rng() * 0.85,
+            sz: 0.9 + rng() * 0.55,
           });
         }
+      }
+      if (i === 250) {
+        placeOn(nd, 0, createWanganTealFlyover(THREE, textures, 0.25));
       }
       // Zojoji Temple (Sangedatsumon vermilion gate + Dai-den Main Hall) framing the Tokyo Tower sightline on the RIGHT
       if (i === 435) {
@@ -3236,15 +3301,15 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, 0, createShibaSignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'airport') {
-      // C1 Airport Route (Stage 3 Left — Late Midnight Haneda Expressway):
-      // Left (inland tarmac): illuminated terminals, apron masts, ATC control tower.
-      // Right (outer bay): perimeter fence, blue/amber runway approach lights, open dark bay beyond (ZERO buildings in water!).
+      // C1 Airport Route (Stage 3 Left — Haneda Expressway):
+      // Left (inland tarmac): terminals, apron masts, ATC control tower.
+      // Right (outer bay): perimeter fence, blue/amber runway approach lights, open bay beyond.
       if (i % 2 === 0 && ls < propEndS) {
         pushProp('airportPerimeterFence', nd, hw + 5.0);
+        pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
       }
       if (i % 10 === 0) {
         pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
-        pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
       }
       // Left/inland illuminated terminal concourses & tall apron masts
       if (i % 22 === 6 && ls < propEndS) {
@@ -3276,22 +3341,34 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, 0, createAirportSignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'factory') {
-      // Yokohama Factory (Stage 3 Right — Dense Keihin Refinery Nightscape):
-      // ZERO office buildings! Dense multi-tower distillation complexes, glossy gas spheres, red/white striped smokestacks w/ steam,
-      // overhead steel pipe-bridge gantries, warm/cool floodlight masts, and concrete waterfront tank/loading-arm piers on the right!
+      // Yokohama Factory (Stage 3 Right — Yokohane / Keihin Industrial Bayside Daylight):
+      // White Shutoko double-beam guardrails, massive Yokohane exhaust-pipe plants, multi-tower cracking complexes,
+      // gas spheres, red/white striped smokestacks, teal overhead flyover & pipe-bridge gantries!
+      if (i % 2 === 0 && ls < propEndS) {
+        pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
+        pushProp('tokyoJerseyWall', nd, hw + 4.35);
+      }
       if (i % 8 === 0) {
         pushProp('factoryFloodlightMast', nd, -(hw + 6.5), { y: -0.1 });
         pushProp('tokyoSodiumLampRight', nd, hw + 5.2, { y: -0.1 });
-        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
-        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
-      // Dense petrochemical cracking & distillation complexes lining the LEFT concrete apron (foreground + mid-row)
+      // Alternating Yokohane giant silver exhaust-pipe plants (Screenshot 3!) & petrochemical cracking complexes along LEFT apron
       if (i % 7 === 2 && ls < propEndS) {
-        pushProp('factoryCrackingTower', nd, -(hw + 19.5 + rng() * 14.0), {
-          y: -0.2,
-          scale: 0.92 + rng() * 0.42,
-          yawAdd: (rng() - 0.5) * 0.5,
-        });
+        if (i % 14 === 2) {
+          pushProp('wanganIndustrialPipes', nd, -(hw + 19.5 + rng() * 6.0), {
+            y: -0.4,
+            yawAdd: Math.PI,
+            sx: 0.95 + rng() * 0.25,
+            sy: 0.95 + rng() * 0.30,
+            sz: 0.95 + rng() * 0.20,
+          });
+        } else {
+          pushProp('factoryCrackingTower', nd, -(hw + 19.5 + rng() * 14.0), {
+            y: -0.2,
+            scale: 0.92 + rng() * 0.42,
+            yawAdd: (rng() - 0.5) * 0.5,
+          });
+        }
       }
       // Glossy metallic spherical gas tanks & wide oil tanks alternating along the LEFT refinery yard
       if (i % 15 === 6 && ls < propEndS) {
@@ -3308,9 +3385,12 @@ export function buildStageGroup(THREE, stageData, textures) {
           scale: 0.95 + rng() * 0.28,
         });
       }
-      // Overhead industrial steel pipe-bridge gantries spanning the refinery expressway
-      if (i === 210 || i === 390 || i === 610) {
+      // Overhead industrial steel pipe-bridge gantries + iconic Shutoko teal-steel flyover spanning the refinery expressway
+      if (i === 210 || i === 610) {
         placeOn(nd, 0, createFactoryPipeGantry(THREE, textures, 28));
+      }
+      if (i === 380) {
+        placeOn(nd, 0, createWanganTealFlyover(THREE, textures, -0.22));
       }
       // Waterfront tank & marine loading-arm pier clusters seated squarely on RIGHT concrete quay edge
       if (i % 20 === 8 && ls < propEndS - 100) {
