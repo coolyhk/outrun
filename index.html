@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261226a" />
+  <link rel="stylesheet" href="style.css?v=20261226e" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -464,6 +464,13 @@
                 <button type="button" class="car-btn car-imp" data-car="imp" aria-pressed="false"><span class="car-swatch"></span>THE IMP</button>
               </div>
               <div id="car-spec-line" class="car-spec-line mono">V8 TWIN-TURBO · BALANCED</div>
+              <div id="car-stats-strip" class="car-stats-strip mono" aria-label="Car performance ratings">
+                <span class="car-stat"><i>SPD</i><b><em id="stat-spd" style="width:86%"></em></b></span>
+                <span class="car-stat"><i>ACC</i><b><em id="stat-acc" style="width:84%"></em></b></span>
+                <span class="car-stat"><i>GRP</i><b><em id="stat-grp" style="width:83%"></em></b></span>
+                <span class="car-stat"><i>DRF</i><b><em id="stat-drf" style="width:84%"></em></b></span>
+                <span class="car-stat"><i>STB</i><b><em id="stat-stb" style="width:80%"></em></b></span>
+              </div>
             </div>
           </div>
 
@@ -666,6 +673,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261226d"></script>
+  <script type="module" src="src/game3d.js?v=20261226e"></script>
 </body>
 </html>

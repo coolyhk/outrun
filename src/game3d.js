@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226d';
+import { createTextureLibrary } from './textures.js?v=20261226e';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226e';
 import {
   BIOMES,
   STAGE_LEN,
@@ -11,8 +11,9 @@ import {
   FORK_COMMIT_S,
   RoadCourse,
   buildStageGroup,
+  createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226d';
+} from './track3d.js?v=20261226e';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -21,7 +22,7 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261225b';
+} from './physics.js?v=20261226e';
 import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226a';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
@@ -38,9 +39,9 @@ const STORAGE_MODE_KEY = 'sunset_drive_86_mode';
 const STORAGE_DEV_KEY = 'sunset_drive_86_dev';
 
 const QUALITY_PRESETS = {
-  LOW:  { id: 'LOW',  maxDpr: 1.0,  shadows: false, shadowSize: 512,  camFar: 560, fogMul: 1.25, particleRate: 0.35, trafficCap: 12 },
-  MED:  { id: 'MED',  maxDpr: 1.35, shadows: true,  shadowSize: 512,  camFar: 760, fogMul: 1.06, particleRate: 0.70, trafficCap: 20 },
-  HIGH: { id: 'HIGH', maxDpr: 2.0,  shadows: true,  shadowSize: 1024, camFar: 950, fogMul: 1.00, particleRate: 1.00, trafficCap: 30 },
+  LOW:  { id: 'LOW',  maxDpr: 1.0, shadows: false, shadowSize: 512,  camFar: 560, fogMul: 1.25, particleRate: 0.45, trafficCap: 12, shadowSkip: 0 },
+  MED:  { id: 'MED',  maxDpr: 1.5, shadows: true,  shadowSize: 512,  camFar: 800, fogMul: 1.05, particleRate: 0.78, trafficCap: 20, shadowSkip: 2 },
+  HIGH: { id: 'HIGH', maxDpr: 2.0, shadows: true,  shadowSize: 1024, camFar: 960, fogMul: 1.00, particleRate: 1.00, trafficCap: 30, shadowSkip: 1 },
 };
 
 const DEV_STAGE_LISTS = {
@@ -76,13 +77,13 @@ const DEV_STAGE_LISTS = {
 };
 
 const PLAYER_CARS = {
-  f40: { id: 'f40', label: 'F40', spec: 'V8 TWIN-TURBO · BALANCED' },
-  blackbird: { id: 'blackbird', label: 'BLACKBIRD', spec: 'FLAT-6 TURBO · TOP SPEED' },
-  devilz: { id: 'devilz', label: 'DEVIL Z', spec: 'L28 TWIN-TURBO · DRIFT PUNCH' },
-  r34: { id: 'r34', label: 'GT-R R34', spec: 'RB26 TWIN-TURBO · AWD GRIP' },
-  model3: { id: 'model3', label: 'MODEL 3', spec: 'DUAL-MOTOR EV · INSTANT TORQUE' },
-  tofu: { id: 'tofu', label: 'TOFU', spec: '4A-GE 16V · TOUGE DRIFT' },
-  imp: { id: 'imp', label: 'THE IMP', spec: 'EJ20 BOXER AWD · TOUGE KING' },
+  f40:       { id: 'f40',       label: 'F40',       spec: 'V8 TWIN-TURBO · BALANCED',       stats: { spd: 86, acc: 84, grp: 83, drf: 84, stb: 80 } },
+  blackbird: { id: 'blackbird', label: 'BLACKBIRD', spec: 'FLAT-6 TURBO · TOP SPEED',       stats: { spd: 98, acc: 78, grp: 86, drf: 77, stb: 84 } },
+  devilz:    { id: 'devilz',    label: 'DEVIL Z',   spec: 'L28 TWIN-TURBO · DRIFT PUNCH',   stats: { spd: 93, acc: 86, grp: 74, drf: 94, stb: 72 } },
+  r34:       { id: 'r34',       label: 'GT-R R34',  spec: 'RB26 TWIN-TURBO · AWD GRIP',     stats: { spd: 88, acc: 92, grp: 96, drf: 76, stb: 96 } },
+  model3:    { id: 'model3',    label: 'MODEL 3',   spec: 'DUAL-MOTOR EV · INSTANT TORQUE', stats: { spd: 83, acc: 98, grp: 88, drf: 82, stb: 94 } },
+  tofu:      { id: 'tofu',      label: 'TOFU',      spec: '4A-GE 16V · TOUGE DRIFT',        stats: { spd: 79, acc: 88, grp: 88, drf: 99, stb: 68 } },
+  imp:       { id: 'imp',       label: 'THE IMP',   spec: 'EJ20 BOXER AWD · TOUGE KING',    stats: { spd: 90, acc: 95, grp: 98, drf: 90, stb: 89 } },
 };
 
 const COURSES = {
@@ -1358,8 +1359,9 @@ class Outrun3DGame {
       (navigator.maxTouchPoints || 0) > 0 ||
       isCoarse ||
       params.get('mobilePreview') === '1';
-    // Visual Quality preset (auto-defaults to MED on touch/mobile phones, HIGH on desktop)
-    const defaultQuality = (this.isTouch || isCoarse) ? 'MED' : 'HIGH';
+    // Visual Quality preset: flagship high-DPI phones (e.g. iPhone 17 ProMotion) default to HIGH; other phones MED; desktop HIGH
+    const isFlagshipMobile = this.isTouch && (window.devicePixelRatio || 1) >= 2.8 && (navigator.hardwareConcurrency || 0) >= 6;
+    const defaultQuality = (this.isTouch || isCoarse) ? (isFlagshipMobile ? 'HIGH' : 'MED') : 'HIGH';
     const urlQuality = (params.get('quality') || '').toUpperCase();
     const savedQuality = (localStorage.getItem(STORAGE_QUALITY_KEY) || defaultQuality).toUpperCase();
     this.visualQuality = QUALITY_PRESETS[urlQuality]
@@ -1381,7 +1383,10 @@ class Outrun3DGame {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = getStageVisual(this.initialBiome, 0, this.courseId).exposure;
     this.renderer.shadowMap.enabled = this.qualityPreset.shadows;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this._shadowFrameCounter = 0;
     if (THREE.SRGBColorSpace) {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
@@ -1397,7 +1402,7 @@ class Outrun3DGame {
     // Add camera to scene so camera-space peripheral speed-line pool renders!
     this.scene.add(this.camera);
 
-    // Pre-allocated zero-GC scratch math objects for hot loops (smoke, skids, sparks, hood cam)
+    // Pre-allocated zero-GC scratch math objects for hot loops (smoke, skids, sparks, wake, hood cam)
     this._tmpColor = new THREE.Color();
     this._tmpSunVec = new THREE.Vector3();
     this._v0 = new THREE.Vector3();
@@ -1408,9 +1413,19 @@ class Outrun3DGame {
     this._v5 = new THREE.Vector3();
     this._v6 = new THREE.Vector3();
     this._v7 = new THREE.Vector3();
+    this._v8 = new THREE.Vector3();
+    this._v9 = new THREE.Vector3();
     this._m0 = new THREE.Matrix4();
     this._mZero = new THREE.Matrix4().makeScale(0, 0, 0);
     this._upVec = new THREE.Vector3(0, 1, 0);
+    this._hudCache = {};
+
+    // Zero-lag background stage streaming & GPU pre-warm queues
+    this._uploadedTextures = new WeakSet();
+    this._compiledMaterials = new WeakSet();
+    this._stageBuildJobs = [];
+    this._gpuWarmQueue = [];
+    this._disposeQueue = [];
 
     // Custom sky dome + pre-cached procedural sunset PMREM env maps for all stages (0ms runtime swap!)
     this.sky = createSkyDome();
@@ -1680,11 +1695,58 @@ class Outrun3DGame {
           this.update(0.016);
           this.update(0.016);
           this.update(0.016);
+          const vfxTest = (params.get('vfxTest') || '').toLowerCase();
+          if (vfxTest === 'drift') {
+            this.keys.up = true;
+            this.keys.right = true;
+            this.keys.drift = true;
+            for (let i = 0; i < 48; i++) {
+              this.globalTime += 0.016;
+              this.update(0.016);
+            }
+            this.keys.up = false;
+            this.keys.right = false;
+            this.keys.drift = false;
+          } else if (vfxTest === 'crash') {
+            const lead = this.traffic[0];
+            if (lead) {
+              lead.s = this.physics.s + 3.2;
+              lead.d = this.physics.d + 0.3;
+              lead.targetD = lead.d;
+              lead.speed = 22;
+              lead.baseSpeed = 22;
+              lead.previewBranch = null;
+            }
+            this.keys.up = true;
+            for (let i = 0; i < 24; i++) {
+              this.globalTime += 0.016;
+              this.update(0.016);
+            }
+            this.keys.up = false;
+          } else if (vfxTest === 'slip') {
+            const lead = this.traffic[0];
+            if (lead) {
+              lead.s = this.physics.s + 24;
+              lead.d = this.physics.d;
+              lead.targetD = lead.d;
+              lead.speed = this.physics.speed - 3;
+              lead.baseSpeed = this.physics.speed - 3;
+              lead.previewBranch = null;
+            }
+            this.keys.up = true;
+            for (let i = 0; i < 36; i++) {
+              this.globalTime += 0.016;
+              this.update(0.016);
+            }
+            this.keys.up = false;
+          }
           if (this.ui.callout) this.ui.callout.classList.add('hidden');
         }
       }
       if (params.get('pauseRender') === '1') {
+        if (!warpParam) this.update(0.016);
         this._devRenderHold = true;
+        if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
         this.renderer.render(this.scene, this.camera);
         return;
       }
@@ -1754,8 +1816,8 @@ class Outrun3DGame {
     }
   }
 
-  applyEnvMap(biome) {
-    if (!biome) return;
+  warmEnvMap(biome) {
+    if (!biome) return null;
     const envKey = this.courseId === 'wangan_night' ? `${biome.id}_night` : biome.id;
     let cached = this.envMaps?.[envKey];
     if (!cached && this._envPmrem && this._envScene && this._envUniforms) {
@@ -1774,6 +1836,12 @@ class Outrun3DGame {
         cached = null;
       }
     }
+    return cached;
+  }
+
+  applyEnvMap(biome) {
+    if (!biome) return;
+    const cached = this.warmEnvMap(biome);
     if (cached && this.scene.environment !== cached) {
       this.scene.environment = cached;
     }
@@ -1806,7 +1874,7 @@ class Outrun3DGame {
       if (!child.isMesh || !child.material) return;
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       for (const m of mats) {
-        if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue;
+        if (!m || seen.has(m) || !m.isMeshStandardMaterial || m.userData?.pbrEnhanced) continue;
         seen.add(m);
 
         if (m.map === t.asphalt) {
@@ -2033,65 +2101,162 @@ class Outrun3DGame {
     };
   }
 
+  _createBillboardPool(maxCount, texture, blending) {
+    const base = new THREE.PlaneGeometry(1, 1);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('position', base.getAttribute('position'));
+    geo.setAttribute('uv', base.getAttribute('uv'));
+    geo.setIndex(base.getIndex());
+    geo.instanceCount = maxCount;
+    base.dispose();
+
+    const centers = new Float32Array(maxCount * 3);
+    const scaleAlpha = new Float32Array(maxCount * 2);
+    const tints = new Float32Array(maxCount * 3);
+    const centerAttr = new THREE.InstancedBufferAttribute(centers, 3);
+    const scaleAlphaAttr = new THREE.InstancedBufferAttribute(scaleAlpha, 2);
+    const tintAttr = new THREE.InstancedBufferAttribute(tints, 3);
+    centerAttr.setUsage(THREE.DynamicDrawUsage);
+    scaleAlphaAttr.setUsage(THREE.DynamicDrawUsage);
+    tintAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aCenter', centerAttr);
+    geo.setAttribute('aScaleAlpha', scaleAlphaAttr);
+    geo.setAttribute('aTint', tintAttr);
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: texture } },
+      vertexShader: `
+        attribute vec3 aCenter;
+        attribute vec2 aScaleAlpha;
+        attribute vec3 aTint;
+        varying vec2 vUv;
+        varying vec3 vTint;
+        varying float vAlpha;
+        void main() {
+          vUv = uv;
+          vTint = aTint;
+          vAlpha = aScaleAlpha.y;
+          if (aScaleAlpha.y <= 0.001 || aScaleAlpha.x <= 0.001) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            return;
+          }
+          vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+          vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+          vec3 worldPos = aCenter + (camRight * position.x + camUp * position.y) * aScaleAlpha.x;
+          gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        varying vec2 vUv;
+        varying vec3 vTint;
+        varying float vAlpha;
+        void main() {
+          vec4 tex = texture2D(uMap, vUv);
+          float a = tex.a * vAlpha;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(tex.rgb * vTint, a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending,
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = blending === THREE.AdditiveBlending ? 12 : 10;
+    this.particleGroup.add(mesh);
+
+    const slots = [];
+    for (let i = 0; i < maxCount; i++) {
+      slots.push({
+        active: false,
+        vx: 0, vy: 0, vz: 0,
+        life: 0, maxLife: 0.5,
+        sz: 1, grow: 1,
+        baseAlpha: 0.5,
+        type: 'smoke',
+      });
+    }
+    return {
+      maxCount,
+      mesh,
+      centers,
+      scaleAlpha,
+      tints,
+      centerAttr,
+      scaleAlphaAttr,
+      tintAttr,
+      slots,
+      cursor: 0,
+      dirty: false,
+    };
+  }
+
   initParticlePool() {
-    this.particles = [];
     this.particleGroup = new THREE.Group();
     this.scene.add(this.particleGroup);
-    const maxP = 420;
-    for (let i = 0; i < maxP; i++) {
-      const mat = new THREE.SpriteMaterial({
-        map: this.textures.smoke,
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      });
-      const sp = new THREE.Sprite(mat);
-      sp.visible = false;
-      this.particleGroup.add(sp);
-      this.particles.push({ sprite: sp, active: false, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.5, sz: 1, grow: 1, type: 'smoke' });
-    }
-    this.particleCursor = 0;
+    // 2 total draw calls for ALL smoke/sand/dark_smoke + spark/cyan_spark/ember/firework particles!
+    this.smokePool = this._createBillboardPool(320, this.textures.smoke, THREE.NormalBlending);
+    this.sparkPool = this._createBillboardPool(240, this.textures.glow, THREE.AdditiveBlending);
+    this.particles = [...this.smokePool.slots, ...this.sparkPool.slots];
   }
 
   spawnParticle(wx, wy, wz, type = 'smoke', vx = 0, vy = 1.2, vz = 0, sz = 0.8) {
     const pRate = this.qualityPreset?.particleRate ?? 1.0;
-    if (pRate < 0.99 && type !== 'firework' && Math.random() > pRate) return;
-    const p = this.particles[this.particleCursor];
-    this.particleCursor = (this.particleCursor + 1) % this.particles.length;
+    if (pRate < 0.99 && type !== 'firework' && type !== 'ember' && Math.random() > pRate) return;
+    const isAdditive = type === 'spark' || type === 'cyan_spark' || type === 'firework' || type === 'ember';
+    const pool = isAdditive ? this.sparkPool : this.smokePool;
+    const idx = pool.cursor;
+    pool.cursor = (idx + 1) % pool.maxCount;
+    const p = pool.slots[idx];
+
     p.active = true;
     p.type = type;
-    p.sprite.visible = true;
-    p.sprite.position.set(wx, wy, wz);
     p.vx = vx;
     p.vy = vy;
     p.vz = vz;
     p.life = 0;
-    const isAdditive = type === 'spark' || type === 'cyan_spark' || type === 'firework';
-    p.maxLife = type === 'spark' || type === 'cyan_spark' ? 0.34 : type === 'firework' ? 0.95 : type === 'smoke' ? 1.18 : 0.62;
+    p.maxLife =
+      type === 'spark' || type === 'cyan_spark' || type === 'ember' ? 0.34
+      : type === 'firework' ? 0.95
+      : type === 'dark_smoke' ? 0.95
+      : type === 'smoke' ? 1.18
+      : 0.62;
     p.sz = sz;
-    p.grow = type === 'smoke' ? 2.75 : type === 'sand' ? 2.2 : 0.22;
-    p.sprite.material.map = isAdditive ? this.textures.glow : this.textures.smoke;
-    p.sprite.material.blending = isAdditive ? THREE.AdditiveBlending : THREE.NormalBlending;
-    p.sprite.material.color.setHex(
-      type === 'spark'
-        ? 0xffa832
-        : type === 'cyan_spark'
-          ? 0x5ef0ff
-          : type === 'sand'
-            ? 0xebc682
-            : type === 'firework'
-              ? 0xff5b3e
-              : 0xffffff
-    );
-    p.sprite.scale.set(sz, sz, 1);
+    p.grow = type === 'smoke' ? 2.75 : type === 'dark_smoke' ? 2.45 : type === 'sand' ? 2.2 : 0.24;
+    p.baseAlpha = type === 'dark_smoke' ? 0.56 : type === 'smoke' ? 0.48 : 0.94;
+
+    const hex =
+      type === 'spark' ? 0xffa832
+      : type === 'cyan_spark' ? 0x5ef0ff
+      : type === 'ember' ? 0xffe596
+      : type === 'sand' ? 0xebc682
+      : type === 'dark_smoke' ? 0x363a42
+      : type === 'firework' ? 0xff5b3e
+      : 0xffffff;
+    this._tmpColor.setHex(hex);
+    const i3 = idx * 3;
+    const i2 = idx * 2;
+    pool.centers[i3] = wx;
+    pool.centers[i3 + 1] = wy;
+    pool.centers[i3 + 2] = wz;
+    pool.scaleAlpha[i2] = sz;
+    pool.scaleAlpha[i2 + 1] = p.baseAlpha;
+    pool.tints[i3] = this._tmpColor.r;
+    pool.tints[i3 + 1] = this._tmpColor.g;
+    pool.tints[i3 + 2] = this._tmpColor.b;
+    pool.dirty = true;
   }
 
   initSkidMarks() {
-    this.maxSkids = 560;
+    this.maxSkids = 900;
     this.skidWrite = 0;
-    this.skidLife = 7.5;
-    this.skidFadeStart = 4.5;
+    this.skidLife = 10.0;
+    this.skidFadeStart = 6.0;
     this.skidAges = new Float32Array(this.maxSkids);
     this.skidAges.fill(-1);
     this.skidBasePos = new Float32Array(this.maxSkids * 3);
@@ -2101,13 +2266,15 @@ class Outrun3DGame {
 
     this.skidGroup = new THREE.Group();
     this.scene.add(this.skidGroup);
-    // Unit quad in XZ plane scaled/oriented per segment to connect prev->curr tire points with ZERO gaps
+    // Unit quad in XZ plane using procedural vulcanized rubber tread texture
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({
-      color: 0x0b0d14,
+      color: 0xffffff,
+      map: this.textures.tireTrack || null,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.72,
+      alphaTest: 0.02,
       side: THREE.DoubleSide,
       depthWrite: false,
       polygonOffset: true,
@@ -2115,16 +2282,24 @@ class Outrun3DGame {
       polygonOffsetUnits: -3,
     });
     this.skidMesh = new THREE.InstancedMesh(geo, mat, this.maxSkids);
-    for (let i = 0; i < this.maxSkids; i++) this.skidMesh.setMatrixAt(i, this._mZero);
+    this._tmpColor.setHex(0x0c0e14);
+    for (let i = 0; i < this.maxSkids; i++) {
+      this.skidMesh.setMatrixAt(i, this._mZero);
+      this.skidMesh.setColorAt(i, this._tmpColor);
+    }
     this.skidMesh.instanceMatrix.needsUpdate = true;
+    if (this.skidMesh.instanceColor) this.skidMesh.instanceColor.needsUpdate = true;
     this.skidMesh.frustumCulled = false;
     this.skidGroup.add(this.skidMesh);
     this.prevSkidL = new THREE.Vector3();
     this.prevSkidR = new THREE.Vector3();
+    this.prevSkidFL = new THREE.Vector3();
+    this.prevSkidFR = new THREE.Vector3();
     this.hasPrevSkid = false;
+    this.hasPrevFrontSkid = false;
   }
 
-  stampSkidSegment(prevPt, currPt, width = 0.30) {
+  stampSkidSegment(prevPt, currPt, width = 0.34, colorHex = 0x0c0e14) {
     const dx = currPt.x - prevPt.x;
     const dy = currPt.y - prevPt.y;
     const dz = currPt.z - prevPt.z;
@@ -2166,8 +2341,11 @@ class Outrun3DGame {
     this._m0.makeBasis(right, realUp, fwd);
     this._m0.setPosition(mx, my, mz);
     this.skidMesh.setMatrixAt(idx, this._m0);
+    this._tmpColor.setHex(colorHex);
+    this.skidMesh.setColorAt(idx, this._tmpColor);
     this.skidWrite = (idx + 1) % this.maxSkids;
     this.skidMesh.instanceMatrix.needsUpdate = true;
+    if (this.skidMesh.instanceColor) this.skidMesh.instanceColor.needsUpdate = true;
   }
 
   updateSkidMarks(dt) {
@@ -2209,106 +2387,154 @@ class Outrun3DGame {
     for (let i = 0; i < this.maxSkids; i++) this.skidMesh.setMatrixAt(i, this._mZero);
     this.skidMesh.instanceMatrix.needsUpdate = true;
     this.hasPrevSkid = false;
+    this.hasPrevFrontSkid = false;
   }
 
   initSlipstreamRibbons() {
     this.slipGroup = new THREE.Group();
     this.slipGroup.visible = false;
 
-    const stripGeo = new THREE.PlaneGeometry(0.11, 2.35);
+    const stripGeo = new THREE.PlaneGeometry(0.24, 3.6);
     stripGeo.rotateX(-Math.PI / 2);
     this.slipStrips = [];
-    for (let i = 0; i < 8; i++) {
+    // 12 contoured airflow ribbons wrapping fenders, hood shoulders & roofline
+    for (let i = 0; i < 12; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const tier = Math.floor(i / 2); // 0..3
+      const tier = Math.floor(i / 2); // 0..5
       const mat = new THREE.MeshBasicMaterial({
-        map: this.textures.glow,
-        color: i % 4 < 2 ? 0xe8f9ff : 0x8be2ff,
+        map: this.textures.slipStreak || this.textures.glow,
+        color: i % 4 < 2 ? 0xe8fbff : 0x6ddcff,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.48,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
       const strip = new THREE.Mesh(stripGeo, mat);
-      strip.position.set(side * (1.16 + tier * 0.14), 0.38 + (tier % 2) * 0.34, -2.5);
-      strip.rotation.z = side * (0.28 + (tier % 2) * 0.35);
+      const isRoof = tier >= 4;
+      strip.position.set(
+        isRoof ? side * (0.42 + (tier - 4) * 0.34) : side * (1.06 + tier * 0.14),
+        isRoof ? 1.24 + (tier - 4) * 0.18 : 0.36 + (tier % 2) * 0.34,
+        -2.6
+      );
+      strip.rotation.z = isRoof ? side * 0.08 : side * (0.28 + (tier % 2) * 0.35);
       this.slipGroup.add(strip);
-      this.slipStrips.push({ mesh: strip, phase: tier * 0.25 + (side > 0 ? 0.12 : 0), side, tier });
+      this.slipStrips.push({ mesh: strip, phase: (tier / 6) + (side > 0 ? 0.08 : 0), side, tier, isRoof });
     }
 
-    const arcGeo = new THREE.TorusGeometry(1.58, 0.032, 6, 20, Math.PI);
+    const arcGeo = new THREE.TorusGeometry(1.65, 0.042, 6, 24, Math.PI * 1.15);
+    arcGeo.rotateZ(-Math.PI * 0.075);
     this.slipRings = [];
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const mat = new THREE.MeshBasicMaterial({
-        color: 0xdff6ff,
+        color: i === 1 ? 0x7ceeff : 0xdff8ff,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.30,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
       const ring = new THREE.Mesh(arcGeo, mat);
-      ring.position.set(0, 0.32, -3.2 - i * 1.6);
+      ring.position.set(0, 0.34, -3.4 - i * 1.4);
       this.slipGroup.add(ring);
       this.slipRings.push(ring);
     }
     this.player.group.add(this.slipGroup);
+
+    // World-space aerodynamic wake tether filaments linking the drafted lead car straight into our front fenders!
+    this.slipWakeGroup = new THREE.Group();
+    this.slipWakeGroup.visible = false;
+    const wakeGeo = new THREE.PlaneGeometry(0.34, 1.0);
+    wakeGeo.rotateX(-Math.PI / 2);
+    this.slipWakeFilaments = [];
+    for (let i = 0; i < 2; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: this.textures.slipStreak || this.textures.glow,
+        color: i === 0 ? 0xaef0ff : 0xdaf8ff,
+        transparent: true,
+        opacity: 0.44,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const m = new THREE.Mesh(wakeGeo, mat);
+      m.frustumCulled = false;
+      this.slipWakeGroup.add(m);
+      this.slipWakeFilaments.push(m);
+    }
+    this.scene.add(this.slipWakeGroup);
   }
 
   initSpeedLines() {
     this.speedLinesGroup = new THREE.Group();
     this.speedLinesGroup.visible = false;
     this.speedLines = [];
-    const geo = new THREE.PlaneGeometry(0.016, 0.92);
-    const count = 28;
+    const geo = new THREE.PlaneGeometry(0.032, 1.15);
+    const count = 32;
+    const mat = new THREE.MeshBasicMaterial({
+      map: this.textures.slipStreak || this.textures.glow,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.speedLinesMesh = new THREE.InstancedMesh(geo, mat, count);
+    this.speedLinesMesh.renderOrder = 50;
+    this.speedLinesMesh.frustumCulled = false;
+    this._tmpColor.setHex(0xfff4d4);
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + ((i % 3) - 1) * 0.06;
-      const baseR = 1.18 + (i % 4) * 0.16;
-      const mat = new THREE.MeshBasicMaterial({
-        map: this.textures.glow,
-        color: i % 3 === 0 ? 0xaeeeff : 0xfff5d6,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthTest: false,
-        depthWrite: false,
-      });
-      const m = new THREE.Mesh(geo, mat);
-      m.renderOrder = 50;
-      m.rotation.z = angle - Math.PI * 0.5;
-      this.speedLinesGroup.add(m);
-      this.speedLines.push({ mesh: m, angle, baseR, phase: (i * 0.37) % 1 });
+      const baseR = 1.16 + (i % 4) * 0.16;
+      this.speedLinesMesh.setMatrixAt(i, this._mZero);
+      this.speedLinesMesh.setColorAt(i, this._tmpColor);
+      this.speedLines.push({ angle, baseR, phase: (i * 0.37) % 1, isCyan: i % 3 === 0 });
     }
+    this.speedLinesMesh.instanceMatrix.needsUpdate = true;
+    if (this.speedLinesMesh.instanceColor) this.speedLinesMesh.instanceColor.needsUpdate = true;
+    this.speedLinesGroup.add(this.speedLinesMesh);
     this.camera.add(this.speedLinesGroup);
   }
 
   updateSpeedLines(dt) {
     const kmh = this.physics.speed * MS_TO_KMH;
     const boosting = this.physics.boostTimer > 0;
-    const active = this.mode === 'playing' && (kmh > 220 || boosting);
+    const slipAmt = this.physics.slipstream || 0;
+    const active = this.mode === 'playing' && (kmh > 215 || boosting || slipAmt > 0.25);
     if (!active) {
       this.speedLinesGroup.visible = false;
       return;
     }
     this.speedLinesGroup.visible = true;
-    const baseInt = clamp((kmh - 220) / 95, 0, 1);
-    const intensity = boosting ? Math.min(1, baseInt + 0.55) : baseInt;
-    const rate = boosting ? 5.6 : 3.2;
+    const baseInt = clamp((kmh - 215) / 95, 0, 1);
+    const intensity = Math.min(1, baseInt + (boosting ? 0.55 : 0) + slipAmt * 0.35);
+    const rate = boosting ? 5.8 : slipAmt > 0.25 ? 4.4 : 3.2;
     const aspect = clamp(this.camera.aspect || 1.77, 0.65, 2.2);
+    this.speedLinesMesh.material.opacity = boosting ? 0.58 : slipAmt > 0.25 ? 0.48 : 0.34;
+    const q = this._qTmp || (this._qTmp = new THREE.Quaternion());
+    const zAxis = this._zAxis || (this._zAxis = new THREE.Vector3(0, 0, 1));
+    const useCyan = boosting || slipAmt > 0.28;
     for (let i = 0; i < this.speedLines.length; i++) {
       const sl = this.speedLines[i];
       sl.phase = (sl.phase + dt * rate) % 1;
-      const r = sl.baseR + sl.phase * 0.55;
-      sl.mesh.position.set(
+      const pulse = Math.sin(sl.phase * Math.PI);
+      const r = sl.baseR + sl.phase * 0.58;
+      this._v4.set(
         Math.cos(sl.angle) * r * (aspect * 0.72),
         Math.sin(sl.angle) * r * 0.85,
         -2.35
       );
-      const lenScale = 0.65 + intensity * 1.15;
-      sl.mesh.scale.set(0.85 + intensity * 0.45, lenScale, 1);
-      sl.mesh.material.opacity = Math.sin(sl.phase * Math.PI) * intensity * (boosting ? 0.52 : 0.30);
+      q.setFromAxisAngle(zAxis, sl.angle - Math.PI * 0.5);
+      const lenScale = (0.65 + intensity * 1.25) * (0.4 + pulse * 0.8);
+      this._v5.set((0.8 + intensity * 0.5) * pulse, lenScale, 1);
+      this._m0.compose(this._v4, q, this._v5);
+      this.speedLinesMesh.setMatrixAt(i, this._m0);
+      this._tmpColor.setHex(useCyan && (sl.isCyan || i % 2 === 0) ? 0x7ceeff : 0xfff4d4);
+      this.speedLinesMesh.setColorAt(i, this._tmpColor);
     }
+    this.speedLinesMesh.instanceMatrix.needsUpdate = true;
+    if (this.speedLinesMesh.instanceColor) this.speedLinesMesh.instanceColor.needsUpdate = true;
   }
 
   initPassFlash() {
@@ -2316,7 +2542,7 @@ class Outrun3DGame {
     geo.rotateX(-Math.PI / 2);
     geo.rotateZ(Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({
-      map: this.textures.glow,
+      map: this.textures.slipStreak || this.textures.glow,
       color: 0xbff5ff,
       transparent: true,
       opacity: 0,
@@ -2330,7 +2556,52 @@ class Outrun3DGame {
   }
 
   // ==================== COURSE & STAGE LIFECYCLE ====================
+  _disposeSingleObject(child) {
+    if (child.geometry && !child.geometry.userData?.shared) {
+      child.geometry.dispose();
+    }
+    if (child.material) {
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (let mIdx = 0; mIdx < mats.length; mIdx++) {
+        const m = mats[mIdx];
+        if (!m) continue;
+        if (m.emissiveMap && m.emissiveMap.userData?.shared === false) {
+          m.emissiveMap.dispose();
+        }
+        if (m.userData?.shared) continue;
+        if (m.map && m.map.userData?.shared === false) {
+          m.map.dispose();
+        }
+        m.dispose();
+      }
+    }
+  }
+
+  _enqueueDisposeTree(group) {
+    group.traverse((child) => {
+      if (child.geometry || child.material) this._disposeQueue.push(child);
+    });
+  }
+
   clearCourseMeshes() {
+    // Cancel & dispose any in-flight incremental builds or warming queues so nothing leaks or mounts late
+    for (const q of this._stageBuildJobs) {
+      const partial = q.job?.getResult?.()?.group;
+      if (partial) {
+        this.disposeStageExtras(partial);
+        disposeObjectTree(THREE, partial);
+      }
+    }
+    this._stageBuildJobs = [];
+    for (const w of this._gpuWarmQueue) {
+      this.disposeStageExtras(w.group);
+      disposeObjectTree(THREE, w.group);
+    }
+    this._gpuWarmQueue = [];
+    while (this._disposeQueue.length > 0) {
+      this._disposeSingleObject(this._disposeQueue.pop());
+    }
+
     for (const sg of this.stageGroups) {
       this.scene.remove(sg.group);
       this.disposeStageExtras(sg.group);
@@ -2343,6 +2614,16 @@ class Outrun3DGame {
     }
     this.trafficPool = [];
     this.traffic = [];
+    if (this.slipWakeGroup) this.slipWakeGroup.visible = false;
+    for (const pool of [this.smokePool, this.sparkPool]) {
+      if (!pool) continue;
+      for (let i = 0; i < pool.maxCount; i++) {
+        pool.slots[i].active = false;
+        pool.scaleAlpha[i * 2 + 1] = 0;
+      }
+      pool.scaleAlphaAttr.needsUpdate = true;
+      pool.dirty = false;
+    }
     this.clearSkidMarks();
   }
 
@@ -2360,25 +2641,220 @@ class Outrun3DGame {
     this.stageSplits = [];
     this.nextStagePending = null;
     this.cpBannerTimer = 0;
+    if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
     if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
     if (this.ui.checkpointBanner) this.ui.checkpointBanner.classList.add('hidden');
     if (this.ui.passStack) this.ui.passStack.innerHTML = '';
     this.updateRouteMap();
   }
 
+  _collectWarmTargets(group) {
+    const texSet = new Set();
+    const texturesToUpload = [];
+    const meshesToCompile = [];
+    const matSeen = new Set();
+    group.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      let needsCompile = false;
+      for (const m of mats) {
+        if (!m) continue;
+        const maps = [m.map, m.emissiveMap, m.roughnessMap, m.bumpMap];
+        for (const t of maps) {
+          if (t && !this._uploadedTextures.has(t) && !texSet.has(t)) {
+            texSet.add(t);
+            texturesToUpload.push(t);
+          }
+        }
+        if (!this._compiledMaterials.has(m) && !matSeen.has(m)) {
+          matSeen.add(m);
+          needsCompile = true;
+        }
+      }
+      if (needsCompile) meshesToCompile.push(child);
+    });
+    return { texturesToUpload, meshesToCompile };
+  }
+
+  queueStageBuild(stageData, previewSide = null) {
+    if (!stageData) return;
+    const match = (x) => x.stageData?.stageIndex === stageData.stageIndex || x.stageIndex === stageData.stageIndex;
+    if (this.stageGroups.some((sg) => sg.stageIndex === stageData.stageIndex && sg.previewSide === previewSide)) return;
+    if (this._stageBuildJobs.some((q) => match(q) && q.previewSide === previewSide)) return;
+    if (this._gpuWarmQueue.some((w) => match(w) && w.previewSide === previewSide)) return;
+    const job = createStageBuildJob(THREE, stageData, this.textures, {
+      wanganNight: this.courseId === 'wangan_night',
+    });
+    this._stageBuildJobs.push({ stageData, previewSide, job });
+  }
+
+  stepBackgroundStreaming() {
+    // One budgeted slice per frame so frame times stay locked <8.3ms at 120fps!
+    if (this._stageBuildJobs.length > 0) {
+      const q = this._stageBuildJobs[0];
+      const done = q.job.step(2.4);
+      if (done) {
+        this._stageBuildJobs.shift();
+        const { group, animated, stubs } = q.job.getResult();
+        this.enhanceStageMaterials(group, q.stageData);
+        group.visible = false;
+        const { texturesToUpload, meshesToCompile } = this._collectWarmTargets(group);
+        this._gpuWarmQueue.push({
+          stageData: q.stageData,
+          previewSide: q.previewSide,
+          group,
+          animated,
+          stubs,
+          envWarmed: false,
+          texturesToUpload,
+          texIdx: 0,
+          meshesToCompile,
+          compileIdx: 0,
+        });
+      }
+      return;
+    }
+
+    if (this._gpuWarmQueue.length > 0) {
+      const w = this._gpuWarmQueue[0];
+      if (!w.envWarmed) {
+        this.warmEnvMap(w.stageData.biome);
+        w.envWarmed = true;
+        return;
+      }
+      if (w.texIdx < w.texturesToUpload.length) {
+        const end = Math.min(w.texturesToUpload.length, w.texIdx + 2);
+        for (let i = w.texIdx; i < end; i++) {
+          const tex = w.texturesToUpload[i];
+          try {
+            this.renderer.initTexture?.(tex);
+          } catch {}
+          this._uploadedTextures.add(tex);
+        }
+        w.texIdx = end;
+        return;
+      }
+      if (w.compileIdx < w.meshesToCompile.length) {
+        const end = Math.min(w.meshesToCompile.length, w.compileIdx + 3);
+        for (let i = w.compileIdx; i < end; i++) {
+          const mesh = w.meshesToCompile[i];
+          try {
+            this.renderer.compile?.(mesh, this.camera, this.scene);
+          } catch {}
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const m of mats) if (m) this._compiledMaterials.add(m);
+        }
+        w.compileIdx = end;
+        return;
+      }
+      this._gpuWarmQueue.shift();
+      w.group.visible = w.previewSide === null;
+      this.scene.add(w.group);
+      this.stageGroups.push({
+        stageIndex: w.stageData.stageIndex,
+        previewSide: w.previewSide,
+        group: w.group,
+        animated: w.animated,
+        stubs: w.stubs,
+        startGlobalS: w.stageData.startGlobalS,
+        endGlobalS: w.stageData.endGlobalS,
+        discardAfterS: null,
+      });
+      return;
+    }
+
+    if (this._disposeQueue.length > 0) {
+      const count = Math.min(30, this._disposeQueue.length);
+      for (let i = 0; i < count; i++) {
+        this._disposeSingleObject(this._disposeQueue.pop());
+      }
+    }
+  }
+
+  flushQueuedStage(stageIndex, previewSide) {
+    const existing = this.stageGroups.find(
+      (sg) => sg.stageIndex === stageIndex && sg.previewSide === previewSide
+    );
+    if (existing) return existing;
+
+    const jobIdx = this._stageBuildJobs.findIndex(
+      (q) => q.stageData.stageIndex === stageIndex && q.previewSide === previewSide
+    );
+    if (jobIdx >= 0) {
+      const q = this._stageBuildJobs.splice(jobIdx, 1)[0];
+      while (!q.job.isDone()) q.job.step(Infinity);
+      const { group, animated, stubs } = q.job.getResult();
+      this.enhanceStageMaterials(group, q.stageData);
+      group.visible = previewSide === null;
+      this.scene.add(group);
+      const entry = {
+        stageIndex: q.stageData.stageIndex,
+        previewSide,
+        group,
+        animated,
+        stubs,
+        startGlobalS: q.stageData.startGlobalS,
+        endGlobalS: q.stageData.endGlobalS,
+        discardAfterS: null,
+      };
+      this.stageGroups.push(entry);
+      return entry;
+    }
+
+    const warmIdx = this._gpuWarmQueue.findIndex(
+      (w) => w.stageData.stageIndex === stageIndex && w.previewSide === previewSide
+    );
+    if (warmIdx >= 0) {
+      const w = this._gpuWarmQueue.splice(warmIdx, 1)[0];
+      w.group.visible = previewSide === null;
+      this.scene.add(w.group);
+      const entry = {
+        stageIndex: w.stageData.stageIndex,
+        previewSide,
+        group: w.group,
+        animated: w.animated,
+        stubs: w.stubs,
+        startGlobalS: w.stageData.startGlobalS,
+        endGlobalS: w.stageData.endGlobalS,
+        discardAfterS: null,
+      };
+      this.stageGroups.push(entry);
+      return entry;
+    }
+    return null;
+  }
+
+  _cancelQueuedStage(stageIndex, previewSide) {
+    const jobIdx = this._stageBuildJobs.findIndex(
+      (q) => q.stageData.stageIndex === stageIndex && q.previewSide === previewSide
+    );
+    if (jobIdx >= 0) {
+      const q = this._stageBuildJobs.splice(jobIdx, 1)[0];
+      const partial = q.job?.getResult?.()?.group;
+      if (partial) this._enqueueDisposeTree(partial);
+    }
+    const warmIdx = this._gpuWarmQueue.findIndex(
+      (w) => w.stageData.stageIndex === stageIndex && w.previewSide === previewSide
+    );
+    if (warmIdx >= 0) {
+      const w = this._gpuWarmQueue.splice(warmIdx, 1)[0];
+      this._enqueueDisposeTree(w.group);
+    }
+  }
+
   mountStage(stageData, previewSide = null) {
-    // Avoid duplicating a stage group that was already pre-mounted
     const existing = this.stageGroups.find(
       (sg) => sg.stageIndex === stageData.stageIndex && sg.previewSide === previewSide
     );
     if (existing) return existing;
 
+    const flushed = this.flushQueuedStage(stageData.stageIndex, previewSide);
+    if (flushed) return flushed;
+
     const { group, animated, stubs } = buildStageGroup(THREE, stageData, this.textures, {
       wanganNight: this.courseId === 'wangan_night',
     });
-    // Upgrade stage meshes with Phase 1 PBR roughnessMap/bumpMap/emissiveMap sets without touching track3d.js!
     this.enhanceStageMaterials(group, stageData);
-    // Keep pre-built candidate stages hidden until fork commit so unchosen biome hills/props NEVER bleed across!
     if (previewSide !== null) {
       group.visible = false;
     }
@@ -2400,7 +2876,10 @@ class Outrun3DGame {
   ensurePreviewMounted(stageIndex, side) {
     const previewData = this.course.ensurePreviewStage(stageIndex, side);
     if (!previewData) return null;
-    return this.mountStage(previewData, side);
+    this.queueStageBuild(previewData, side);
+    return this.stageGroups.find(
+      (sg) => sg.stageIndex === previewData.stageIndex && sg.previewSide === side
+    ) || null;
   }
 
   getTrafficPreset() {
@@ -2853,6 +3332,7 @@ class Outrun3DGame {
       this.ui.mobGear.classList.toggle('ev-badge', isEV);
       if (isEV) this.ui.mobGear.textContent = 'EV';
     }
+    this._hudCache = {};
   }
 
   syncDevUi() {
@@ -3000,6 +3480,23 @@ class Outrun3DGame {
     }
     if (this.ui?.carSpecLine) {
       this.ui.carSpecLine.textContent = car.spec;
+    }
+    const stats = car.stats;
+    if (stats && typeof document !== 'undefined') {
+      if (!this._statEls) {
+        this._statEls = {
+          spd: document.getElementById('stat-spd'),
+          acc: document.getElementById('stat-acc'),
+          grp: document.getElementById('stat-grp'),
+          drf: document.getElementById('stat-drf'),
+          stb: document.getElementById('stat-stb'),
+        };
+      }
+      if (this._statEls.spd) this._statEls.spd.style.width = `${stats.spd}%`;
+      if (this._statEls.acc) this._statEls.acc.style.width = `${stats.acc}%`;
+      if (this._statEls.grp) this._statEls.grp.style.width = `${stats.grp}%`;
+      if (this._statEls.drf) this._statEls.drf.style.width = `${stats.drf}%`;
+      if (this._statEls.stb) this._statEls.stb.style.width = `${stats.stb}%`;
     }
   }
 
@@ -3277,6 +3774,8 @@ class Outrun3DGame {
     if (this.ui?.touchSteerSlider) {
       this.ui.touchSteerSlider.classList.remove('active', 'steer-left', 'steer-right');
       this.ui.touchSteerSlider.setAttribute('aria-valuenow', '0');
+      this.ui.touchSteerSlider.style.setProperty('--steer-abs', '0');
+      this.ui.touchSteerSlider.style.setProperty('--steer-shift', '0%');
     }
     if (this.ui?.steerSliderPuck) {
       this.ui.steerSliderPuck.style.transform = 'translate(-50%, -50%)';
@@ -3548,12 +4047,13 @@ class Outrun3DGame {
         syncBtnVisual(this.ui.tcRight, r);
       };
       const pickDir = (clientX) => {
-        const rect = steerPad.getBoundingClientRect();
+        const rect = this._steerPadRect || (this._steerPadRect = steerPad.getBoundingClientRect());
         return clientX < rect.left + rect.width * 0.5 ? 'left' : 'right';
       };
       steerPad.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         this.audio.unlock();
+        this._steerPadRect = steerPad.getBoundingClientRect();
         steerPad.setPointerCapture?.(e.pointerId);
         steerTouches.set(e.pointerId, pickDir(e.clientX));
         applySteerState();
@@ -3575,16 +4075,16 @@ class Outrun3DGame {
       steerPad.addEventListener('lostpointercapture', clearSteer);
     }
 
-    // Left-thumb spring-centered analog steering slider (SLIDER mode, dedicated pointerId + pointer capture)
+    // Left-thumb spring-centered analog steering slider (SLIDER mode, dedicated pointerId + zero-reflow rect cache)
     if (this.ui.touchSteerSlider && this.ui.steerSliderTrack && this.ui.steerSliderPuck) {
       const sliderEl = this.ui.touchSteerSlider;
       const trackEl = this.ui.steerSliderTrack;
       const puckEl = this.ui.steerSliderPuck;
-      const DEADZONE = 0.05;
+      const DEADZONE = 0.035;
 
       const updateFromClientX = (clientX) => {
-        const rect = trackEl.getBoundingClientRect();
-        const puckHalf = (puckEl.offsetWidth || 44) * 0.5;
+        const rect = this._sliderTrackRect || (this._sliderTrackRect = trackEl.getBoundingClientRect());
+        const puckHalf = this._sliderPuckHalf || (this._sliderPuckHalf = (puckEl.offsetWidth || 44) * 0.5);
         const usableHalf = Math.max(12, rect.width * 0.5 - puckHalf - 4);
         const centerX = rect.left + rect.width * 0.5;
         const raw = clamp((clientX - centerX) / usableHalf, -1, 1);
@@ -3593,15 +4093,18 @@ class Outrun3DGame {
         if (Math.abs(raw) > DEADZONE) {
           v = Math.sign(raw) * ((Math.abs(raw) - DEADZONE) / (1 - DEADZONE));
         }
-        const shaped = Math.sign(v) * Math.pow(Math.abs(v), 1.35);
+        const av = Math.abs(v);
+        const shaped = Math.sign(v) * (0.55 * av + 0.45 * Math.pow(av, 1.85));
 
         this.analogSteer = shaped;
         this.analogSteerActive = true;
         const px = raw * usableHalf;
         puckEl.style.transform = `translate(calc(-50% + ${px.toFixed(1)}px), -50%)`;
+        sliderEl.style.setProperty('--steer-abs', Math.abs(raw).toFixed(3));
+        sliderEl.style.setProperty('--steer-shift', raw < 0 ? '-100%' : '0%');
         sliderEl.classList.add('active');
-        sliderEl.classList.toggle('steer-left', shaped < -0.05);
-        sliderEl.classList.toggle('steer-right', shaped > 0.05);
+        sliderEl.classList.toggle('steer-left', shaped < -0.04);
+        sliderEl.classList.toggle('steer-right', shaped > 0.04);
         sliderEl.setAttribute('aria-valuenow', String(Math.round(shaped * 100)));
       };
 
@@ -3609,6 +4112,8 @@ class Outrun3DGame {
         if (this.steerSliderPointerId !== null) return;
         e.preventDefault();
         this.audio.unlock();
+        this._sliderTrackRect = trackEl.getBoundingClientRect();
+        this._sliderPuckHalf = (puckEl.offsetWidth || 44) * 0.5;
         this.steerSliderPointerId = e.pointerId;
         sliderEl.setPointerCapture?.(e.pointerId);
         updateFromClientX(e.clientX);
@@ -3724,6 +4229,9 @@ class Outrun3DGame {
   }
 
   handleResize() {
+    this._steerPadRect = null;
+    this._sliderTrackRect = null;
+    this._sliderPuckHalf = 0;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const w = Math.max(320, Math.floor(rect.width));
     const h = Math.max(240, Math.floor(rect.height));
@@ -3753,6 +4261,7 @@ class Outrun3DGame {
     }
     this.initCourse(this.initialBiome);
     this.applyBiomeImmediate(BIOMES[this.initialBiome]);
+    if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
     this.physics.reset(18, 0);
     this.timeLeft = START_TIME;
     this.elapsedTime = 0;
@@ -3791,6 +4300,7 @@ class Outrun3DGame {
       this.audio.startMusic();
       this.audio.playVoiceCue('get_ready');
     }
+    this._hudCache = {};
     this.updateHud();
   }
 
@@ -3991,6 +4501,7 @@ class Outrun3DGame {
           this.physics.speed = speedMs;
           this.update(0.016);
           this.update(0.016);
+          if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
           this.renderer.render(this.scene, this.camera);
           return true;
         },
@@ -3998,6 +4509,7 @@ class Outrun3DGame {
           this._devRenderHold = Boolean(flag);
         },
         snap: () => {
+          if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
           this.renderer.render(this.scene, this.camera);
           return this.canvas.toDataURL('image/png');
         },
@@ -4012,17 +4524,30 @@ class Outrun3DGame {
     this.lastFrame = now;
     this.globalTime += dt;
     if (rawDt > 0.001 && rawDt < 0.25) {
-      this.smoothedFps = lerp(this.smoothedFps, 1 / rawDt, 0.12);
+      this.smoothedFps = lerp(this.smoothedFps, 1 / rawDt, 1 - Math.exp(-7.5 * dt));
     }
+
+    const requestShadowRefresh = () => {
+      if (!this.renderer.shadowMap.enabled) return;
+      this._shadowFrameCounter = (this._shadowFrameCounter + 1) | 0;
+      const skip = this.smoothedFps > 75
+        ? Math.max(2, this.qualityPreset?.shadowSkip || 1)
+        : (this.qualityPreset?.shadowSkip || 1);
+      if (skip <= 1 || (this._shadowFrameCounter % skip) === 0) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+    };
 
     if (this.mode !== 'paused') {
       this._pausedRendered = false;
       this.update(dt);
       if (!this._devRenderHold) {
+        requestShadowRefresh();
         this.renderer.render(this.scene, this.camera);
       }
     } else if (!this._pausedRendered) {
       this._pausedRendered = true;
+      this.renderer.shadowMap.needsUpdate = true;
       this.renderer.render(this.scene, this.camera);
     }
     requestAnimationFrame((t) => this.loop(t));
@@ -4052,6 +4577,7 @@ class Outrun3DGame {
     }
 
     this.blendBiomeTowards(this.targetBiome, dt);
+    this.stepBackgroundStreaming();
 
     const throttleHeld = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
 
@@ -4122,17 +4648,20 @@ class Outrun3DGame {
         this.shake(0.06, 0.085);
       }
 
-      // Fork banner, staggered pre-mounting beyond fog & zero-teleport branch/linear stage transitions!
+      // Fork banner, early time-sliced background builds & zero-teleport branch/linear stage transitions!
       const curStage = this.course.getCurrentStage();
       const localS = this.physics.s - curStage.startGlobalS;
       if (!curStage.isFinal && !curStage.committedSide) {
         if (curStage.hasFork) {
-          // Pre-mount both candidate next stages on separate frames >950m before the checkpoint
-          if (localS >= STAGE_LEN - 1150) {
+          // Kick off time-sliced background build & GPU warm well before fork (>2000m ahead)
+          if (localS >= STAGE_LEN * 0.32) {
             this.ensurePreviewMounted(curStage.stageIndex, 'left');
-          }
-          if (localS >= STAGE_LEN - 950) {
-            this.ensurePreviewMounted(curStage.stageIndex, 'right');
+            const leftBuilding = this._stageBuildJobs.some(
+              (q) => q.stageData.stageIndex === curStage.stageIndex + 1 && q.previewSide === 'left'
+            );
+            if (localS >= STAGE_LEN * 0.50 || !leftBuilding) {
+              this.ensurePreviewMounted(curStage.stageIndex, 'right');
+            }
           }
 
           if (!this.forkAnnounced && localS >= FORK_WIDEN_START - 210) {
@@ -4216,16 +4745,19 @@ class Outrun3DGame {
               }
             }
 
-            // Promote & reveal already-built chosen stage (zero rebuild hitch!), hide its fork stub, and keep unchosen hidden!
+            // Promote & reveal already-built chosen stage (zero rebuild hitch!), hide its fork stub, and cancel/expire unchosen!
             const oldGroup = this.stageGroups.find(
               (sg) => sg.stageIndex === commit.oldStage.stageIndex && sg.previewSide === null
             );
             if (oldGroup?.stubs?.[commit.side]) {
               oldGroup.stubs[commit.side].visible = false;
             }
-            const chosenGroup = this.stageGroups.find(
+            let chosenGroup = this.stageGroups.find(
               (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.side
             );
+            if (!chosenGroup) {
+              chosenGroup = this.flushQueuedStage(commit.nextStage.stageIndex, commit.side);
+            }
             if (chosenGroup) {
               chosenGroup.group.visible = true;
               chosenGroup.previewSide = null;
@@ -4233,6 +4765,7 @@ class Outrun3DGame {
             } else {
               this.mountStage(commit.nextStage, null);
             }
+            this._cancelQueuedStage(commit.nextStage.stageIndex, commit.unchosenSide);
             const unchosenGroup = this.stageGroups.find(
               (sg) => sg.stageIndex === commit.nextStage.stageIndex && sg.previewSide === commit.unchosenSide
             );
@@ -4250,12 +4783,30 @@ class Outrun3DGame {
               this.ui.hudNextStage.classList.remove('hidden');
             }
           }
-        } else if (curStage.nextStageId && localS >= STAGE_LEN - 1100) {
-          // Linear converging stage (Stage 2 -> Stage 3 Golden Cliffside, Stage 4 -> Stage 5 Sunset Strip):
-          // mount visible beyond fog so road & checkpoint gate connect seamlessly!
-          const lin = this.course.commitLinearStage(curStage.stageIndex);
-          if (lin) {
-            this.mountStage(lin.nextStage, null);
+        } else if (curStage.nextStageId) {
+          if (localS >= STAGE_LEN * 0.35 && localS < STAGE_LEN - 1100) {
+            const linPreview = this.course.ensureLinearPreviewStage(curStage.stageIndex);
+            if (linPreview) this.queueStageBuild(linPreview, 'linear');
+          }
+          if (localS >= STAGE_LEN - 1100) {
+            // Linear converging stage (e.g., Stage 2 -> Stage 3 Golden Cliffside, HK stages):
+            // reveal already-built & GPU-warmed preview beyond fog so road & checkpoint gate connect seamlessly!
+            const lin = this.course.commitLinearStage(curStage.stageIndex);
+            if (lin) {
+              let linGroup = this.stageGroups.find(
+                (sg) => sg.stageIndex === lin.nextStage.stageIndex && sg.previewSide === 'linear'
+              );
+              if (!linGroup) {
+                linGroup = this.flushQueuedStage(lin.nextStage.stageIndex, 'linear');
+              }
+              if (linGroup) {
+                linGroup.group.visible = true;
+                linGroup.previewSide = null;
+                linGroup.discardAfterS = null;
+              } else {
+                this.mountStage(lin.nextStage, null);
+              }
+            }
           }
         }
       }
@@ -4319,14 +4870,14 @@ class Outrun3DGame {
         this.updateRouteMap();
       }
 
-      // Dispose old stage & unchosen preview meshes cleanly once safely behind player
+      // Enqueue old stage & unchosen preview meshes for chunked disposal once safely behind player
       for (let i = this.stageGroups.length - 1; i >= 0; i--) {
         const sg = this.stageGroups[i];
         const expireS = sg.discardAfterS !== null ? sg.discardAfterS : sg.endGlobalS + 220;
         if (this.physics.s > expireS) {
           this.scene.remove(sg.group);
           this.disposeStageExtras(sg.group);
-          disposeObjectTree(THREE, sg.group);
+          this._enqueueDisposeTree(sg.group);
           this.stageGroups.splice(i, 1);
         }
       }
@@ -4376,7 +4927,7 @@ class Outrun3DGame {
     this.updateParticles(dt);
     this.updateCamera(dt);
     this.updateSpeedLines(dt);
-    this.updateHud();
+    this.updateHud(dt);
   }
 
   updateAttract(dt) {
@@ -4410,6 +4961,7 @@ class Outrun3DGame {
         this.showCallout(ev.tier === 2 ? 'SUPER TURBO!' : 'TURBO BOOST!', 'good', 0.9);
       } else if (ev.type === 'drift_ready') {
         this.audio.playSfx('ui_click');
+        navigator.vibrate?.(8);
       } else if (ev.type === 'drift_end') {
         this.showCallout(`DRIFT +${ev.score}`, 'good', 0.75);
       } else if (ev.type === 'gear_shift') {
@@ -4420,17 +4972,50 @@ class Outrun3DGame {
           }
         }
       } else if (ev.type === 'bump') {
+        const sev = clamp(ev.severity || 0.8, 0.45, 1.45);
         this.audio.playSfx('bump');
-        this.shake(0.28, 0.48);
+        this.shake(0.28, 0.38 + sev * 0.16);
+        navigator.vibrate?.(18);
         const wp = this.player.group.position;
-        for (let i = 0; i < 8; i++) {
-          this.spawnParticle(wp.x, wp.y + 0.8, wp.z, 'spark', (Math.random() - 0.5) * 9, 2 + Math.random() * 4, (Math.random() - 0.5) * 9, 0.65);
+        const sideBias = ev.side ? ev.side * 0.75 : 0;
+        for (let i = 0; i < 14; i++) {
+          this.spawnParticle(
+            wp.x + sideBias + (Math.random() - 0.5) * 0.7,
+            wp.y + 0.65 + Math.random() * 0.35,
+            wp.z + (Math.random() - 0.5) * 1.1,
+            i % 3 === 0 ? 'ember' : 'spark',
+            (Math.random() - 0.5) * 11 * sev + sideBias * 2.5,
+            2.2 + Math.random() * 4.5 * sev,
+            (Math.random() - 0.5) * 11 * sev,
+            (0.55 + Math.random() * 0.35) * sev
+          );
+        }
+        for (let i = 0; i < 4; i++) {
+          this.spawnParticle(
+            wp.x + (Math.random() - 0.5) * 1.2,
+            wp.y + 0.22 + Math.random() * 0.18,
+            wp.z + 0.6 + (Math.random() - 0.5) * 0.8,
+            'dark_smoke',
+            (Math.random() - 0.5) * 2.8,
+            0.8 + Math.random() * 1.2,
+            (Math.random() - 0.5) * 2.8,
+            (0.95 + Math.random() * 0.45) * sev
+          );
         }
       } else if (ev.type === 'scrape') {
         this.shake(0.1, 0.16);
-        if (Math.random() < 0.6) {
+        if (Math.random() < 0.7) {
           const wp = this.player.group.position;
-          this.spawnParticle(wp.x + ev.side * 0.9, wp.y + 0.4, wp.z, 'spark', -ev.side * 5, 2 + Math.random() * 3, 0, 0.55);
+          this.spawnParticle(
+            wp.x + ev.side * 0.9,
+            wp.y + 0.4,
+            wp.z,
+            Math.random() < 0.35 ? 'ember' : 'spark',
+            -ev.side * (4.5 + Math.random() * 2.5),
+            1.8 + Math.random() * 3.0,
+            (Math.random() - 0.5) * 2.0,
+            0.52 + Math.random() * 0.22
+          );
         }
       } else if (ev.type === 'near_miss') {
         this.audio.playSfx('pass');
@@ -4496,9 +5081,10 @@ class Outrun3DGame {
     this.chassisDriftYaw = lerp(this.chassisDriftYaw, targetVisualYaw, kDyn);
 
     this.player.group.position.set(pw.x, pw.y, pw.z);
-    // Align car forward (-Z) to road heading yaw + drift slip yaw offset
+    // Align car forward (-Z) to road heading yaw + drift slip yaw offset + damped collision yaw wobble
     this.player.group.rotation.order = 'YXZ';
-    this.player.group.rotation.y = -pw.yaw + this.physics.driftAngle + this.chassisDriftYaw;
+    this.player.group.rotation.y =
+      -pw.yaw + this.physics.driftAngle + this.chassisDriftYaw + (this.physics.crashYawImpulse || 0);
     this.player.group.rotation.x = Math.atan(pw.slope);
     this.player.group.rotation.z = pw.bank;
 
@@ -4600,24 +5186,70 @@ class Outrun3DGame {
 
     this.player.group.updateMatrixWorld(true);
 
-    // Slipstream aerodynamic silver-white side wind ribbons + overhead crest arcs
-    this.slipGroup.visible = this.physics.slipstream > 0.16 && this.mode === 'playing';
+    // Slipstream aerodynamic silver-cyan airflow ribbons + overhead crest arcs
+    const slipStr = this.physics.slipstream || 0;
+    this.slipGroup.visible = slipStr > 0.14 && this.mode === 'playing';
     if (this.slipGroup.visible) {
-      const slipStr = this.physics.slipstream;
       for (let i = 0; i < this.slipStrips.length; i++) {
         const st = this.slipStrips[i];
-        const t = (this.globalTime * 4.8 + st.phase) % 1;
-        st.mesh.position.z = lerp(-3.8, 3.6, t);
-        st.mesh.position.x = st.side * (1.08 + st.tier * 0.13 + Math.sin(t * Math.PI) * 0.16);
-        st.mesh.scale.set(1, 0.7 + 0.6 * slipStr, 1);
-        st.mesh.material.opacity = Math.sin(t * Math.PI) * slipStr * 0.56;
+        const t = (this.globalTime * (4.6 + (st.tier % 2) * 0.8) + st.phase) % 1;
+        st.mesh.position.z = lerp(-3.9, 3.8, t);
+        if (st.isRoof) {
+          const arc = Math.sin(t * Math.PI);
+          st.mesh.position.x = st.side * (0.40 + (st.tier - 4) * 0.34 + (1 - arc) * 0.12);
+          st.mesh.position.y = 0.88 + arc * 0.56 + (st.tier - 4) * 0.14;
+          st.mesh.rotation.x = Math.cos(t * Math.PI) * 0.24;
+        } else {
+          st.mesh.position.x = st.side * (1.04 + st.tier * 0.12 + Math.sin(t * Math.PI) * 0.18);
+          st.mesh.position.y = 0.34 + (st.tier % 2) * 0.34 + Math.sin(t * Math.PI) * 0.08;
+          st.mesh.rotation.x = 0;
+        }
+        st.mesh.scale.set(0.85 + 0.35 * slipStr, 1.0, 0.78 + 0.65 * slipStr);
+        st.mesh.material.opacity = Math.sin(t * Math.PI) * slipStr * (st.isRoof ? 0.46 : 0.62);
       }
       for (let i = 0; i < this.slipRings.length; i++) {
-        const t = (this.globalTime * 4.0 + i * 0.5) % 1;
+        const t = (this.globalTime * 4.2 + i / this.slipRings.length) % 1;
         const r = this.slipRings[i];
-        r.position.z = lerp(-4.8, 2.8, t);
-        r.scale.setScalar(lerp(0.62, 1.24, t));
-        r.material.opacity = (1 - t) * slipStr * 0.34;
+        r.position.z = lerp(-5.0, 2.9, t);
+        r.scale.setScalar(lerp(0.60, 1.28, t));
+        r.material.opacity = (1 - t) * Math.min(1, t * 5.0) * slipStr * 0.36;
+      }
+    }
+
+    // World-space wake tether filaments connecting drafted lead car's rear corners to player front fenders
+    const slipTarget = this.physics.slipTarget;
+    if (this.slipWakeGroup && this.slipWakeFilaments) {
+      if (slipStr > 0.14 && slipTarget && this.mode === 'playing') {
+        const halfW = slipTarget.halfWid || 0.92;
+        const tailS = slipTarget.s - (slipTarget.halfLen || 2.1);
+        if (tailS > this.physics.s + 1.8) {
+          this.slipWakeGroup.visible = true;
+          for (let i = 0; i < 2; i++) {
+            const side = i === 0 ? -1 : 1;
+            const leadCorner = this.course.worldPos(tailS, slipTarget.d + side * halfW * 0.86, 0.56);
+            this._v4.set(side * 0.94, 0.56, -2.05).applyMatrix4(this.player.group.matrixWorld);
+            this._v5.set(leadCorner.x, leadCorner.y, leadCorner.z);
+            const dist = this._v4.distanceTo(this._v5);
+            const m = this.slipWakeFilaments[i];
+            if (dist > 0.5 && dist < 80) {
+              m.visible = true;
+              m.position.set(
+                (this._v4.x + this._v5.x) * 0.5,
+                (this._v4.y + this._v5.y) * 0.5,
+                (this._v4.z + this._v5.z) * 0.5
+              );
+              m.lookAt(this._v5);
+              m.scale.set(0.8 + 0.55 * slipStr, 1.0, dist);
+              m.material.opacity = (0.28 + 0.34 * slipStr) * (0.78 + 0.22 * Math.sin(this.globalTime * 22 + i * 2.1));
+            } else {
+              m.visible = false;
+            }
+          }
+        } else {
+          this.slipWakeGroup.visible = false;
+        }
+      } else {
+        this.slipWakeGroup.visible = false;
       }
     }
 
@@ -4631,10 +5263,20 @@ class Outrun3DGame {
       this.passFlashMesh.visible = false;
     }
 
-    // Exact world-space F40 anchor socket extraction (zero allocations!)
+    // Exact world-space 4-wheel & diffuser anchor socket extraction (zero allocations!)
     this.player.rearLeftContact.getWorldPosition(this._v0);
     this.player.rearRightContact.getWorldPosition(this._v1);
     this.player.diffuserEdge.getWorldPosition(this._v2);
+    if (this.player.frontLeftContact) {
+      this.player.frontLeftContact.getWorldPosition(this._v8);
+    } else {
+      this._v8.copy(this._v0);
+    }
+    if (this.player.frontRightContact) {
+      this.player.frontRightContact.getWorldPosition(this._v9);
+    } else {
+      this._v9.copy(this._v1);
+    }
 
     const emitRearTireBurst = (type, puffsPerTire = 1, driftBillow = false) => {
       const dd = this.physics.driftDir || 0;
@@ -4649,7 +5291,7 @@ class Outrun3DGame {
               px,
               py,
               pz,
-              'smoke',
+              type,
               -roadPose.fx * 6.0 - dd * roadPose.rx * 2.5 + (Math.random() - 0.5) * 1.5,
               0.9 + Math.random() * 1.0,
               -roadPose.fz * 6.0 - dd * roadPose.rz * 2.5 + (Math.random() - 0.5) * 1.5,
@@ -4664,7 +5306,7 @@ class Outrun3DGame {
               (Math.random() - 0.5) * 1.4,
               0.85 + Math.random() * 1.1,
               (Math.random() - 0.5) * 1.4,
-              type === 'smoke' ? 0.92 : 0.70
+              type === 'smoke' || type === 'dark_smoke' ? 0.92 : 0.70
             );
           }
         }
@@ -4672,67 +5314,156 @@ class Outrun3DGame {
     };
 
     if (this.mode === 'playing') {
-      if (this.physics.drifting) {
-        const dd = this.physics.driftDir || 0;
-        const lW = this._v0;
-        const rW = this._v1;
+      const lW = this._v0;
+      const rW = this._v1;
+      const flW = this._v8;
+      const frW = this._v9;
+      let skidMode = '';
+      if ((this.physics.crashSkidTimer || 0) > 0 && this.physics.speed > 8) {
+        skidMode = 'crash';
+      } else if (this.physics.drifting) {
+        skidMode = 'drift';
+      } else if (brakingNow && this.physics.speed > 22 && !this.physics.offroad) {
+        skidMode = 'brake';
+      } else if (this.physics.offroad && this.physics.speed > 12) {
+        skidMode = 'offroad';
+      } else if (this.physics.normalSlipFactor > 0.62 && !this.physics.offroad) {
+        skidMode = 'corner';
+      }
 
+      if (skidMode !== this._prevSkidMode) {
+        this._prevSkidMode = skidMode;
+        this.hasPrevSkid = false;
+        this.hasPrevFrontSkid = false;
+      }
+
+      if (skidMode === 'crash') {
         if (this.hasPrevSkid) {
-          this.stampSkidSegment(this.prevSkidL, lW, 0.28);
-          this.stampSkidSegment(this.prevSkidR, rW, 0.28);
+          if (this.prevSkidL.distanceTo(lW) >= 0.40 || this.prevSkidR.distanceTo(rW) >= 0.40) {
+            this.stampSkidSegment(this.prevSkidL, lW, 0.42, 0x050609);
+            this.stampSkidSegment(this.prevSkidR, rW, 0.42, 0x050609);
+            this.prevSkidL.copy(lW);
+            this.prevSkidR.copy(rW);
+          }
+        } else {
+          this.prevSkidL.copy(lW);
+          this.prevSkidR.copy(rW);
+          this.hasPrevSkid = true;
+        }
+        if (this.hasPrevFrontSkid) {
+          if (this.prevSkidFL.distanceTo(flW) >= 0.40 || this.prevSkidFR.distanceTo(frW) >= 0.40) {
+            this.stampSkidSegment(this.prevSkidFL, flW, 0.34, 0x050609);
+            this.stampSkidSegment(this.prevSkidFR, frW, 0.34, 0x050609);
+            this.prevSkidFL.copy(flW);
+            this.prevSkidFR.copy(frW);
+          }
+        } else {
+          this.prevSkidFL.copy(flW);
+          this.prevSkidFR.copy(frW);
+          this.hasPrevFrontSkid = true;
+        }
+        if (Math.random() < Math.min(1, dt * 32)) {
+          emitRearTireBurst('dark_smoke', 1, false);
+        }
+        if (Math.random() < Math.min(1, dt * 22)) {
+          const sidePt = Math.random() < 0.5 ? flW : frW;
+          this.spawnParticle(
+            sidePt.x + (Math.random() - 0.5) * 0.25,
+            sidePt.y + 0.08,
+            sidePt.z,
+            Math.random() < 0.38 ? 'ember' : 'spark',
+            -roadPose.fx * 7.5 + (Math.random() - 0.5) * 3.8,
+            1.4 + Math.random() * 2.6,
+            -roadPose.fz * 7.5 + (Math.random() - 0.5) * 3.8,
+            0.38 + Math.random() * 0.22
+          );
+        }
+      } else if (skidMode === 'drift') {
+        const dd = this.physics.driftDir || 0;
+        if (this.hasPrevSkid) {
+          const distL = this.prevSkidL.distanceTo(lW);
+          const distR = this.prevSkidR.distanceTo(rW);
+          if (distL >= 0.42 || distR >= 0.42) {
+            this.stampSkidSegment(this.prevSkidL, lW, 0.36, 0x0c0e14);
+            this.stampSkidSegment(this.prevSkidR, rW, 0.36, 0x0c0e14);
 
-          // Spawn continuous thick white tire-smoke ribbons trailing behind exact rearLeft/RightContact sockets
-          const tbX = -roadPose.fx * 1.05;
-          const tbZ = -roadPose.fz * 1.05;
-          for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
-            const prevA = sideIdx === 0 ? this.prevSkidL : this.prevSkidR;
-            const currB = sideIdx === 0 ? lW : rW;
-            const dist = prevA.distanceTo(currB);
-            if (dist < 24.0) {
-              const steps = Math.max(2, Math.min(5, Math.ceil(dist / 0.9)));
-              for (let s = 0; s < steps; s++) {
-                const frac = s / steps;
-                const sx = lerp(prevA.x, currB.x, frac) + tbX + (Math.random() - 0.5) * 0.22;
-                const sy = lerp(prevA.y, currB.y, frac) + 0.14 + Math.random() * 0.10;
-                const sz = lerp(prevA.z, currB.z, frac) + tbZ + (Math.random() - 0.5) * 0.22;
-                this.spawnParticle(
-                  sx,
-                  sy,
-                  sz,
-                  'smoke',
-                  -roadPose.fx * 6.5 - dd * roadPose.rx * 2.1 + (Math.random() - 0.5) * 1.2,
-                  0.55 + Math.random() * 0.65,
-                  -roadPose.fz * 6.5 - dd * roadPose.rz * 2.1 + (Math.random() - 0.5) * 1.2,
-                  1.08 + Math.random() * 0.36
-                );
+            // Distance-gated continuous thick tire smoke trailing behind exact rear contact sockets (120fps invariant!)
+            const tbX = -roadPose.fx * 1.05;
+            const tbZ = -roadPose.fz * 1.05;
+            for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+              const prevA = sideIdx === 0 ? this.prevSkidL : this.prevSkidR;
+              const currB = sideIdx === 0 ? lW : rW;
+              const dist = sideIdx === 0 ? distL : distR;
+              if (dist < 24.0) {
+                const steps = Math.max(1, Math.min(4, Math.ceil(dist / 0.95)));
+                for (let s = 0; s < steps; s++) {
+                  const frac = s / steps;
+                  this.spawnParticle(
+                    lerp(prevA.x, currB.x, frac) + tbX + (Math.random() - 0.5) * 0.22,
+                    lerp(prevA.y, currB.y, frac) + 0.14 + Math.random() * 0.10,
+                    lerp(prevA.z, currB.z, frac) + tbZ + (Math.random() - 0.5) * 0.22,
+                    'smoke',
+                    -roadPose.fx * 6.5 - dd * roadPose.rx * 2.1 + (Math.random() - 0.5) * 1.2,
+                    0.55 + Math.random() * 0.65,
+                    -roadPose.fz * 6.5 - dd * roadPose.rz * 2.1 + (Math.random() - 0.5) * 1.2,
+                    1.08 + Math.random() * 0.36
+                  );
+                }
               }
             }
+            this.prevSkidL.copy(lW);
+            this.prevSkidR.copy(rW);
           }
         } else {
           emitRearTireBurst('smoke', 2, true);
+          this.prevSkidL.copy(lW);
+          this.prevSkidR.copy(rW);
+          this.hasPrevSkid = true;
         }
 
-        // Deep sustained drift directional orange sparks from diffuserEdge & outside rear tire edge
+        // Outer front wheel lays subtle scrubbing rubber under deep drift angle
+        if (this.physics.driftIntensity > 0.65) {
+          if (this.hasPrevFrontSkid) {
+            const useLeft = dd >= 0;
+            const prevF = useLeft ? this.prevSkidFL : this.prevSkidFR;
+            const currF = useLeft ? flW : frW;
+            if (prevF.distanceTo(currF) >= 0.45) {
+              this.stampSkidSegment(prevF, currF, 0.24, 0x0f1218);
+              this.prevSkidFL.copy(flW);
+              this.prevSkidFR.copy(frW);
+            }
+          } else {
+            this.prevSkidFL.copy(flW);
+            this.prevSkidFR.copy(frW);
+            this.hasPrevFrontSkid = true;
+          }
+        } else {
+          this.hasPrevFrontSkid = false;
+        }
+
+        // Deep sustained drift directional sparks from diffuserEdge & outside rear tire (dt-scaled)
         const driftTime = this.physics.driftTime ?? this.physics.driftIntensity * 0.5;
         if (driftTime > 0.25 || this.physics.driftIntensity > 0.65) {
           const sparkType = this.physics.driftSuperReady ? 'cyan_spark' : 'spark';
           const outTire = dd >= 0 ? lW : rW;
-          this.spawnParticle(
-            this._v2.x + (Math.random() - 0.5) * 0.4,
-            this._v2.y + 0.04,
-            this._v2.z,
-            sparkType,
-            -roadPose.fx * 11.0 - dd * roadPose.rx * 3.0 + (Math.random() - 0.5) * 3.2,
-            1.6 + Math.random() * 2.5,
-            -roadPose.fz * 11.0 - dd * roadPose.rz * 3.0 + (Math.random() - 0.5) * 3.2,
-            0.38 + Math.random() * 0.22
-          );
-          if (Math.random() < 0.72) {
+          if (Math.random() < Math.min(1, dt * 48)) {
+            this.spawnParticle(
+              this._v2.x + (Math.random() - 0.5) * 0.4,
+              this._v2.y + 0.04,
+              this._v2.z,
+              sparkType,
+              -roadPose.fx * 11.0 - dd * roadPose.rx * 3.0 + (Math.random() - 0.5) * 3.2,
+              1.6 + Math.random() * 2.5,
+              -roadPose.fz * 11.0 - dd * roadPose.rz * 3.0 + (Math.random() - 0.5) * 3.2,
+              0.38 + Math.random() * 0.22
+            );
+          }
+          if (Math.random() < Math.min(1, dt * 32)) {
             this.spawnParticle(
               outTire.x,
               outTire.y + 0.06,
               outTire.z,
-              'spark',
+              Math.random() < 0.35 ? 'ember' : 'spark',
               -roadPose.fx * 9.5 - dd * roadPose.rx * 2.2 + (Math.random() - 0.5) * 2.4,
               1.3 + Math.random() * 2.2,
               -roadPose.fz * 9.5 - dd * roadPose.rz * 2.2 + (Math.random() - 0.5) * 2.4,
@@ -4741,30 +5472,76 @@ class Outrun3DGame {
           }
         }
 
-        // Low outer-front-tire smoke wisp streaming past rear fender
-        this._v3.set(dd * 1.15, 0.14, -0.35).applyMatrix4(this.player.group.matrixWorld);
-        this.spawnParticle(
-          this._v3.x,
-          this._v3.y,
-          this._v3.z,
-          'smoke',
-          -roadPose.fx * 6.0 - dd * roadPose.rx * 1.8 + (Math.random() - 0.5) * 0.6,
-          0.42 + Math.random() * 0.35,
-          -roadPose.fz * 6.0 - dd * roadPose.rz * 1.8 + (Math.random() - 0.5) * 0.6,
-          0.68 + Math.random() * 0.22
-        );
-
-        this.prevSkidL.copy(lW);
-        this.prevSkidR.copy(rW);
-        this.hasPrevSkid = true;
-      } else {
-        this.hasPrevSkid = false;
-        if (brakingNow && this.physics.speed > 26 && !this.physics.offroad) {
-          if (Math.random() < 0.7) emitRearTireBurst('smoke', 1, false);
-        } else if (this.physics.offroad && this.physics.speed > 12) {
-          if (Math.random() < 0.75) emitRearTireBurst('sand', 1, false);
-        } else if (this.physics.normalSlipFactor > 0.56 && !this.physics.offroad && Math.random() < 0.32) {
-          const base = this.physics.steerAngle >= 0 ? this._v0 : this._v1;
+        // Low outer-front-tire smoke wisp streaming past rear fender (dt-scaled)
+        if (Math.random() < Math.min(1, dt * 34)) {
+          const outFront = dd >= 0 ? flW : frW;
+          this.spawnParticle(
+            outFront.x,
+            outFront.y + 0.12,
+            outFront.z,
+            'smoke',
+            -roadPose.fx * 6.0 - dd * roadPose.rx * 1.8 + (Math.random() - 0.5) * 0.6,
+            0.42 + Math.random() * 0.35,
+            -roadPose.fz * 6.0 - dd * roadPose.rz * 1.8 + (Math.random() - 0.5) * 0.6,
+            0.68 + Math.random() * 0.22
+          );
+        }
+      } else if (skidMode === 'brake') {
+        if (this.hasPrevSkid) {
+          if (this.prevSkidL.distanceTo(lW) >= 0.48 || this.prevSkidR.distanceTo(rW) >= 0.48) {
+            this.stampSkidSegment(this.prevSkidL, lW, 0.28, 0x181b22);
+            this.stampSkidSegment(this.prevSkidR, rW, 0.28, 0x181b22);
+            this.prevSkidL.copy(lW);
+            this.prevSkidR.copy(rW);
+          }
+        } else {
+          this.prevSkidL.copy(lW);
+          this.prevSkidR.copy(rW);
+          this.hasPrevSkid = true;
+        }
+        if (this.hasPrevFrontSkid) {
+          if (this.prevSkidFL.distanceTo(flW) >= 0.48 || this.prevSkidFR.distanceTo(frW) >= 0.48) {
+            this.stampSkidSegment(this.prevSkidFL, flW, 0.24, 0x181b22);
+            this.stampSkidSegment(this.prevSkidFR, frW, 0.24, 0x181b22);
+            this.prevSkidFL.copy(flW);
+            this.prevSkidFR.copy(frW);
+          }
+        } else {
+          this.prevSkidFL.copy(flW);
+          this.prevSkidFR.copy(frW);
+          this.hasPrevFrontSkid = true;
+        }
+        if (Math.random() < Math.min(1, dt * 32)) emitRearTireBurst('smoke', 1, false);
+      } else if (skidMode === 'offroad') {
+        if (this.hasPrevSkid) {
+          if (this.prevSkidL.distanceTo(lW) >= 0.50 || this.prevSkidR.distanceTo(rW) >= 0.50) {
+            this.stampSkidSegment(this.prevSkidL, lW, 0.34, 0x765e40);
+            this.stampSkidSegment(this.prevSkidR, rW, 0.34, 0x765e40);
+            this.prevSkidL.copy(lW);
+            this.prevSkidR.copy(rW);
+          }
+        } else {
+          this.prevSkidL.copy(lW);
+          this.prevSkidR.copy(rW);
+          this.hasPrevSkid = true;
+        }
+        if (Math.random() < Math.min(1, dt * 38)) emitRearTireBurst('sand', 1, false);
+      } else if (skidMode === 'corner') {
+        const useLeft = this.physics.steerAngle >= 0;
+        const base = useLeft ? lW : rW;
+        if (this.hasPrevSkid) {
+          const prevC = useLeft ? this.prevSkidL : this.prevSkidR;
+          if (prevC.distanceTo(base) >= 0.55) {
+            this.stampSkidSegment(prevC, base, 0.24, 0x1d2028);
+            this.prevSkidL.copy(lW);
+            this.prevSkidR.copy(rW);
+          }
+        } else {
+          this.prevSkidL.copy(lW);
+          this.prevSkidR.copy(rW);
+          this.hasPrevSkid = true;
+        }
+        if (Math.random() < Math.min(1, dt * 18)) {
           this.spawnParticle(
             base.x,
             base.y + 0.16,
@@ -4778,7 +5555,9 @@ class Outrun3DGame {
         }
       }
     } else {
+      this._prevSkidMode = '';
       this.hasPrevSkid = false;
+      this.hasPrevFrontSkid = false;
     }
 
     // Update all traffic cars on spline (including preview-stage cars ahead of uncommitted forks)
@@ -4837,25 +5616,44 @@ class Outrun3DGame {
   }
 
   updateParticles(dt) {
-    for (let i = 0; i < this.particles.length; i++) {
-      const p = this.particles[i];
-      if (!p.active) continue;
-      p.life += dt;
-      if (p.life >= p.maxLife) {
-        p.active = false;
-        p.sprite.visible = false;
-        continue;
+    const pools = [this.smokePool, this.sparkPool];
+    for (let pi = 0; pi < pools.length; pi++) {
+      const pool = pools[pi];
+      if (!pool) continue;
+      let dirty = pool.dirty;
+      const { slots, centers, scaleAlpha, maxCount } = pool;
+      for (let i = 0; i < maxCount; i++) {
+        const p = slots[i];
+        if (!p.active) continue;
+        p.life += dt;
+        const i2 = i * 2;
+        if (p.life >= p.maxLife) {
+          p.active = false;
+          scaleAlpha[i2 + 1] = 0;
+          dirty = true;
+          continue;
+        }
+        const t = p.life / p.maxLife;
+        const i3 = i * 3;
+        centers[i3] += p.vx * dt;
+        centers[i3 + 1] += p.vy * dt;
+        centers[i3 + 2] += p.vz * dt;
+        if (p.type === 'spark' || p.type === 'cyan_spark' || p.type === 'ember' || p.type === 'firework') {
+          p.vy -= 9.5 * dt;
+        }
+        scaleAlpha[i2] = p.sz + p.grow * t;
+        const isSmoke = p.type === 'smoke' || p.type === 'dark_smoke';
+        scaleAlpha[i2 + 1] = isSmoke
+          ? (1 - t) * (1 - t * 0.25) * p.baseAlpha
+          : (1 - t) * p.baseAlpha;
+        dirty = true;
       }
-      const t = p.life / p.maxLife;
-      p.sprite.position.x += p.vx * dt;
-      p.sprite.position.y += p.vy * dt;
-      p.sprite.position.z += p.vz * dt;
-      if (p.type === 'spark' || p.type === 'cyan_spark' || p.type === 'firework') p.vy -= 9.5 * dt;
-      const s = p.sz + p.grow * t;
-      p.sprite.scale.set(s, s, 1);
-      p.sprite.material.opacity = p.type === 'smoke'
-        ? (1 - t) * (1 - t * 0.25) * 0.48
-        : (1 - t) * 0.94;
+      if (dirty) {
+        pool.centerAttr.needsUpdate = true;
+        pool.scaleAlphaAttr.needsUpdate = true;
+        if (pool.dirty) pool.tintAttr.needsUpdate = true;
+        pool.dirty = false;
+      }
     }
   }
 
@@ -4956,8 +5754,11 @@ class Outrun3DGame {
     if (aspect < 1.25) {
       targetFov = Math.min(82, targetFov * Math.pow(1.25 / Math.max(0.45, aspect), 0.48));
     }
-    this.camera.fov = lerp(this.camera.fov, targetFov, 1 - Math.exp(-6.5 * dt));
-    this.camera.updateProjectionMatrix();
+    const nextFov = lerp(this.camera.fov, targetFov, 1 - Math.exp(-6.5 * dt));
+    if (Math.abs(nextFov - this.camera.fov) > 0.002) {
+      this.camera.fov = nextFov;
+      this.camera.updateProjectionMatrix();
+    }
 
     let sx = 0, sy = 0;
     if (this.shakeTime > 0) {
@@ -5005,7 +5806,27 @@ class Outrun3DGame {
     this.ui.mapCaption.textContent = active.biome.name.toUpperCase();
   }
 
-  updateHud() {
+  updateHud(dt = 0.016) {
+    const hc = this._hudCache || (this._hudCache = {});
+    const setText = (el, key, val) => {
+      if (el && hc[key] !== val) { hc[key] = val; el.textContent = val; }
+    };
+    const setClass = (el, key, val) => {
+      if (el && hc[key] !== val) { hc[key] = val; el.className = val; }
+    };
+    const setToggle = (el, key, cls, on) => {
+      if (el && hc[key] !== on) { hc[key] = on; el.classList.toggle(cls, on); }
+    };
+    const setWidthQ = (el, key, qVal, strVal) => {
+      if (el && hc[key] !== qVal) { hc[key] = qVal; el.style.width = strVal; }
+    };
+    const setLeftQ = (el, key, qVal, strVal) => {
+      if (el && hc[key] !== qVal) { hc[key] = qVal; el.style.left = strVal; }
+    };
+    const setAttrQ = (el, key, attr, qVal, strVal) => {
+      if (el && hc[key] !== qVal) { hc[key] = qVal; el.setAttribute(attr, strVal); }
+    };
+
     const active = this.course.getActiveStage(this.physics.s);
     const localS = clamp(this.physics.s - active.startGlobalS, 0, STAGE_LEN);
     const kmh = Math.round(this.physics.speed * MS_TO_KMH);
@@ -5017,7 +5838,8 @@ class Outrun3DGame {
     const gearStr = String(displayGear);
     const rpmFrac = clamp(this.physics.rpm, 0, 1);
     const isEV = Boolean(this.player?.isEV);
-    const speedDelta = this.physics.speed - (this.prevSpeedMs ?? this.physics.speed);
+    const dtSafe = Math.max(0.001, dt);
+    const speedRate = (this.physics.speed - (this.prevSpeedMs ?? this.physics.speed)) / dtSafe;
     this.prevSpeedMs = this.physics.speed;
     const throttleOn = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
     const brakingOn = Boolean(this.keys.down && this.physics.speed > 2);
@@ -5027,92 +5849,87 @@ class Outrun3DGame {
         targetEv = 1.0;
       } else if (brakingOn) {
         targetEv = -clamp(0.45 + (this.physics.speed / TOP_SPEED) * 0.55, 0.25, 1.0);
-      } else if (speedDelta < -0.04 && !throttleOn && this.physics.speed > 3) {
-        targetEv = -clamp(Math.abs(speedDelta) * 2.2 + 0.16, 0.14, 0.85);
+      } else if (speedRate < -2.4 && !throttleOn && this.physics.speed > 3) {
+        targetEv = -clamp(Math.abs(speedRate) * 0.036 + 0.16, 0.14, 0.85);
       } else if (throttleOn) {
-        targetEv = clamp(0.28 + (this.physics.speed / TOP_SPEED) * 0.62 + Math.max(0, speedDelta) * 1.4, 0.22, 0.96);
+        targetEv = clamp(0.28 + (this.physics.speed / TOP_SPEED) * 0.62 + Math.max(0, speedRate) * 0.023, 0.22, 0.96);
       }
     }
-    this.evPowerSmooth = lerp(this.evPowerSmooth ?? 0, targetEv, 0.18);
+    this.evPowerSmooth = lerp(this.evPowerSmooth ?? 0, targetEv, 1 - Math.exp(-12.0 * dtSafe));
     const dialFrac = isEV ? clamp(this.physics.speed / BOOST_SPEED, 0, 1) : rpmFrac;
     const boostFrac = clamp(this.physics.boostCharge / 100, 0, 1);
-    const boostReady = this.physics.driftBoostReady || this.physics.boostTimer > 0;
+    const boostReady = Boolean(this.physics.driftBoostReady || this.physics.boostTimer > 0);
 
-    if (this.ui.hudTotalTime) {
-      this.ui.hudTotalTime.textContent = fmtSplit(this.elapsedTime);
-    }
-    this.ui.hudScore.textContent = fmtScore(this.physics.score);
-    this.ui.hudCombo.textContent = `×${this.physics.combo}`;
-    this.ui.hudCombo.classList.toggle('hidden', this.physics.combo <= 1);
+    setText(this.ui.hudTotalTime, 'totalTime', fmtSplit(this.elapsedTime));
+    setText(this.ui.hudScore, 'score', fmtScore(this.physics.score));
+    setText(this.ui.hudCombo, 'combo', `×${this.physics.combo}`);
+    setToggle(this.ui.hudCombo, 'comboHidden', 'hidden', this.physics.combo <= 1);
 
     if (this.physics.drifting && this.physics.driftScore > 20) {
       if (this.physics.driftSuperReady) {
-        this.ui.hudStatusBadge.textContent = `SUPER DRIFT! +${this.physics.driftScore}`;
-        this.ui.hudStatusBadge.className = 'status-badge drift-ready';
+        setText(this.ui.hudStatusBadge, 'statusTxt', `SUPER DRIFT! +${this.physics.driftScore}`);
+        setClass(this.ui.hudStatusBadge, 'statusCls', 'status-badge drift-ready');
       } else if (this.physics.driftBoostReady) {
-        this.ui.hudStatusBadge.textContent = `BOOST READY! +${this.physics.driftScore}`;
-        this.ui.hudStatusBadge.className = 'status-badge drift-ready';
+        setText(this.ui.hudStatusBadge, 'statusTxt', `BOOST READY! +${this.physics.driftScore}`);
+        setClass(this.ui.hudStatusBadge, 'statusCls', 'status-badge drift-ready');
       } else {
-        this.ui.hudStatusBadge.textContent = `DRIFT +${this.physics.driftScore}`;
-        this.ui.hudStatusBadge.className = 'status-badge drift';
+        setText(this.ui.hudStatusBadge, 'statusTxt', `DRIFT +${this.physics.driftScore}`);
+        setClass(this.ui.hudStatusBadge, 'statusCls', 'status-badge drift');
       }
     } else if (this.physics.slipstream > 0.25) {
-      this.ui.hudStatusBadge.textContent = 'SLIPSTREAM';
-      this.ui.hudStatusBadge.className = 'status-badge';
+      setText(this.ui.hudStatusBadge, 'statusTxt', 'SLIPSTREAM');
+      setClass(this.ui.hudStatusBadge, 'statusCls', 'status-badge');
     } else {
-      this.ui.hudStatusBadge.className = 'status-badge hidden';
+      setClass(this.ui.hudStatusBadge, 'statusCls', 'status-badge hidden');
     }
 
     const isFreeRun = this.gameMode === 'freerun';
-    this.ui.hudTime.textContent = isFreeRun ? 'FREE' : this.timeLeft.toFixed(1);
-    this.ui.timerPlate.classList.toggle('low-time', !isFreeRun && this.timeLeft <= 10 && this.mode === 'playing');
-    this.ui.hudStageLabel.textContent = `STG ${active.stageIndex + 1} · ${active.biome.name.toUpperCase()}`;
-    this.ui.hudDistLabel.textContent = `${(this.physics.distance / 1000).toFixed(2)} KM`;
+    setText(this.ui.hudTime, 'timeLeft', isFreeRun ? 'FREE' : this.timeLeft.toFixed(1));
+    setToggle(this.ui.timerPlate, 'lowTime', 'low-time', !isFreeRun && this.timeLeft <= 10 && this.mode === 'playing');
+    setText(this.ui.hudStageLabel, 'stageLabel', `STG ${active.stageIndex + 1} · ${active.biome.name.toUpperCase()}`);
+    setText(this.ui.hudDistLabel, 'distLabel', `${(this.physics.distance / 1000).toFixed(2)} KM`);
 
-    const pct = clamp((localS / STAGE_LEN) * 100, 0, 100);
-    this.ui.hudProgressFill.style.width = `${pct}%`;
-    this.ui.hudProgressCar.style.left = `${pct}%`;
+    const pctQ = Math.round(clamp((localS / STAGE_LEN) * 100, 0, 100) * 5) / 5;
+    const pctStr = `${pctQ.toFixed(1)}%`;
+    setWidthQ(this.ui.hudProgressFill, 'progFill', pctQ, pctStr);
+    setLeftQ(this.ui.hudProgressCar, 'progCar', pctQ, pctStr);
 
-    this.ui.hudSpeed.textContent = spdStr;
-    if (this.ui.hudGear) this.ui.hudGear.textContent = gearStr;
+    setText(this.ui.hudSpeed, 'spdStr', spdStr);
+    setText(this.ui.hudGear, 'gearStr', gearStr);
 
     // Circular Ferrari-inspired analog RPM tachometer (-130° to +130° sweep around 78, 78)
-    if (this.ui.hudNeedle) {
-      const deg = -130 + dialFrac * 260;
-      this.ui.hudNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 78 78)`);
-    }
-    if (this.ui.hudRpmArc) {
-      this.ui.hudRpmArc.setAttribute('stroke-dashoffset', (267.7 * (1 - dialFrac)).toFixed(1));
-    }
+    const needleQ = Math.round((-130 + dialFrac * 260) * 2) / 2;
+    setAttrQ(this.ui.hudNeedle, 'needleDeg', 'transform', needleQ, `rotate(${needleQ.toFixed(1)} 78 78)`);
+    const rpmOffQ = Math.round((267.7 * (1 - dialFrac)) * 2) / 2;
+    setAttrQ(this.ui.hudRpmArc, 'rpmOff', 'stroke-dashoffset', rpmOffQ, rpmOffQ.toFixed(1));
 
     // EV Regen / Power live bar update (Model 3 Highland)
     if (isEV) {
       const evVal = clamp(this.evPowerSmooth ?? 0, -1, 1);
-      const regenPct = evVal < 0 ? (-evVal * 100).toFixed(1) : '0';
-      const powerPct = evVal > 0 ? (evVal * 100).toFixed(1) : '0';
-      if (this.ui.evRegenFill) this.ui.evRegenFill.style.width = `${regenPct}%`;
-      if (this.ui.evPowerFill) {
-        this.ui.evPowerFill.style.width = `${powerPct}%`;
-        this.ui.evPowerFill.classList.toggle('boost', this.physics.boostTimer > 0);
-      }
-      if (this.ui.mobEvRegenFill) this.ui.mobEvRegenFill.style.width = `${regenPct}%`;
-      if (this.ui.mobEvPowerFill) {
-        this.ui.mobEvPowerFill.style.width = `${powerPct}%`;
-        this.ui.mobEvPowerFill.classList.toggle('boost', this.physics.boostTimer > 0);
-      }
+      const regenQ = evVal < 0 ? Math.round(-evVal * 500) / 5 : 0;
+      const powerQ = evVal > 0 ? Math.round(evVal * 500) / 5 : 0;
+      const regenStr = `${regenQ.toFixed(1)}%`;
+      const powerStr = `${powerQ.toFixed(1)}%`;
+      const evBoost = this.physics.boostTimer > 0;
+      setWidthQ(this.ui.evRegenFill, 'evRegen', regenQ, regenStr);
+      setWidthQ(this.ui.evPowerFill, 'evPower', powerQ, powerStr);
+      setToggle(this.ui.evPowerFill, 'evPowerBoost', 'boost', evBoost);
+      setWidthQ(this.ui.mobEvRegenFill, 'mobEvRegen', regenQ, regenStr);
+      setWidthQ(this.ui.mobEvPowerFill, 'mobEvPower', powerQ, powerStr);
+      setToggle(this.ui.mobEvPowerFill, 'mobEvPowerBoost', 'boost', evBoost);
       if (this.ui.evStateLabel) {
-        if (this.physics.boostTimer > 0) {
-          this.ui.evStateLabel.textContent = 'BOOST';
-          this.ui.evStateLabel.className = 'ev-state-label power';
+        if (evBoost) {
+          setText(this.ui.evStateLabel, 'evStateTxt', 'BOOST');
+          setClass(this.ui.evStateLabel, 'evStateCls', 'ev-state-label power');
         } else if (evVal < -0.08) {
-          this.ui.evStateLabel.textContent = 'REGEN';
-          this.ui.evStateLabel.className = 'ev-state-label regen';
+          setText(this.ui.evStateLabel, 'evStateTxt', 'REGEN');
+          setClass(this.ui.evStateLabel, 'evStateCls', 'ev-state-label regen');
         } else if (evVal > 0.08) {
-          this.ui.evStateLabel.textContent = 'POWER';
-          this.ui.evStateLabel.className = 'ev-state-label power';
+          setText(this.ui.evStateLabel, 'evStateTxt', 'POWER');
+          setClass(this.ui.evStateLabel, 'evStateCls', 'ev-state-label power');
         } else {
-          this.ui.evStateLabel.textContent = 'READY';
-          this.ui.evStateLabel.className = 'ev-state-label';
+          setText(this.ui.evStateLabel, 'evStateTxt', 'READY');
+          setClass(this.ui.evStateLabel, 'evStateCls', 'ev-state-label');
         }
       }
     }
@@ -5135,26 +5952,24 @@ class Outrun3DGame {
     }
 
     // Sleek horizontal Turbo meter
-    if (this.ui.hudBoostFill) {
-      this.ui.hudBoostFill.style.width = `${(boostFrac * 100).toFixed(1)}%`;
-      this.ui.hudBoostFill.classList.toggle('ready', boostReady);
-    }
-    if (this.ui.hudTurboState) {
-      this.ui.hudTurboState.textContent = this.physics.boostTimer > 0 ? 'BOOST!' : boostReady ? 'READY!' : `${Math.round(boostFrac * 100)}%`;
-      this.ui.hudTurboState.classList.toggle('ready', boostReady);
-    }
+    const boostQ = Math.round(boostFrac * 500) / 5;
+    const boostStr = `${boostQ.toFixed(1)}%`;
+    setWidthQ(this.ui.hudBoostFill, 'boostFill', boostQ, boostStr);
+    setToggle(this.ui.hudBoostFill, 'boostReady', 'ready', boostReady);
+    const turboTxt = this.physics.boostTimer > 0 ? 'BOOST!' : boostReady ? 'READY!' : `${Math.round(boostFrac * 100)}%`;
+    setText(this.ui.hudTurboState, 'turboTxt', turboTxt);
+    setToggle(this.ui.hudTurboState, 'turboReady', 'ready', boostReady);
 
     // Sync compact mobile telemetry pod (docked above steer pad)
-    if (this.ui.mobSpeed) this.ui.mobSpeed.textContent = spdStr;
+    setText(this.ui.mobSpeed, 'mobSpd', spdStr);
     if (this.ui.mobGear) {
-      this.ui.mobGear.textContent = isEV ? 'EV' : gearStr;
-      this.ui.mobGear.classList.toggle('ev-badge', isEV);
+      setText(this.ui.mobGear, 'mobGearTxt', isEV ? 'EV' : gearStr);
+      setToggle(this.ui.mobGear, 'mobGearEv', 'ev-badge', isEV);
     }
-    if (this.ui.mobRpmFill) this.ui.mobRpmFill.style.width = `${(dialFrac * 100).toFixed(1)}%`;
-    if (this.ui.mobBoostFill) {
-      this.ui.mobBoostFill.style.width = `${(boostFrac * 100).toFixed(1)}%`;
-      this.ui.mobBoostFill.classList.toggle('ready', boostReady);
-    }
+    const dialQ = Math.round(dialFrac * 500) / 5;
+    setWidthQ(this.ui.mobRpmFill, 'mobRpm', dialQ, `${dialQ.toFixed(1)}%`);
+    setWidthQ(this.ui.mobBoostFill, 'mobBoost', boostQ, boostStr);
+    setToggle(this.ui.mobBoostFill, 'mobBoostReady', 'ready', boostReady);
   }
 }
 

@@ -1067,6 +1067,16 @@ export function createPlayerCar(THREE, textures) {
   group.add(rrWheel);
 
   // Phase 3 exact road-plane tire contact anchors (attached to root group so they stay planted on the asphalt!)
+  const frontLeftContact = new THREE.Object3D();
+  frontLeftContact.name = 'frontLeftContact';
+  frontLeftContact.position.set(-0.92, 0.02, -1.26);
+  group.add(frontLeftContact);
+
+  const frontRightContact = new THREE.Object3D();
+  frontRightContact.name = 'frontRightContact';
+  frontRightContact.position.set(0.92, 0.02, -1.26);
+  group.add(frontRightContact);
+
   const rearLeftContact = new THREE.Object3D();
   rearLeftContact.name = 'rearLeftContact';
   rearLeftContact.position.set(-0.95, 0.02, 1.22);
@@ -1225,6 +1235,8 @@ export function createPlayerCar(THREE, textures) {
     flames,
     exhaustSockets: [exhaustLeft, exhaustCenter, exhaustRight],
     exhaustFlameScale: 1.0,
+    frontLeftContact,
+    frontRightContact,
     rearLeftContact,
     rearRightContact,
     diffuserEdge,
@@ -3217,6 +3229,16 @@ function buildWanganHeroCar(THREE, textures, carId) {
   }
 
   // --- 6. Universal Ground Contact & Diffuser Sockets ---
+  const frontLeftContact = new THREE.Object3D();
+  frontLeftContact.name = 'frontLeftContact';
+  frontLeftContact.position.set(-trackFrontX, 0.02, wheelBaseFrontZ);
+  group.add(frontLeftContact);
+
+  const frontRightContact = new THREE.Object3D();
+  frontRightContact.name = 'frontRightContact';
+  frontRightContact.position.set(trackFrontX, 0.02, wheelBaseFrontZ);
+  group.add(frontRightContact);
+
   const rearLeftContact = new THREE.Object3D();
   rearLeftContact.name = 'rearLeftContact';
   rearLeftContact.position.set(-trackRearX, 0.02, wheelBaseRearZ);
@@ -3363,6 +3385,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     flames,
     exhaustSockets,
     exhaustFlameScale: isR34 ? 1.25 : 1.0,
+    frontLeftContact,
+    frontRightContact,
     rearLeftContact,
     rearRightContact,
     diffuserEdge,

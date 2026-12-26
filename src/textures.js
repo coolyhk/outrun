@@ -705,8 +705,71 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
   const waterRoughness = finalizeTexture(THREE, waterSet.roughness, { repeat: true, rx: 18, ry: 18, anisotropy: aniso, srgb: false, shared: true });
   const waterBump = finalizeTexture(THREE, waterSet.bump, { repeat: true, rx: 18, ry: 18, anisotropy: aniso, srgb: false, shared: true });
 
+  const buildTireTrackCanvas = () => {
+    const W = 128;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    ctx.clearRect(0, 0, W, H);
+    // Feathered rubber contact patch across central 76% width with 4 crisp longitudinal tread channels
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0.0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.11, 'rgba(255,255,255,0.28)');
+    grad.addColorStop(0.16, 'rgba(255,255,255,0.92)');
+    grad.addColorStop(0.28, 'rgba(255,255,255,0.88)');
+    grad.addColorStop(0.32, 'rgba(255,255,255,0.16)');
+    grad.addColorStop(0.36, 'rgba(255,255,255,0.94)');
+    grad.addColorStop(0.45, 'rgba(255,255,255,0.94)');
+    grad.addColorStop(0.49, 'rgba(255,255,255,0.14)');
+    grad.addColorStop(0.53, 'rgba(255,255,255,0.94)');
+    grad.addColorStop(0.64, 'rgba(255,255,255,0.94)');
+    grad.addColorStop(0.68, 'rgba(255,255,255,0.16)');
+    grad.addColorStop(0.72, 'rgba(255,255,255,0.88)');
+    grad.addColorStop(0.84, 'rgba(255,255,255,0.92)');
+    grad.addColorStop(0.89, 'rgba(255,255,255,0.28)');
+    grad.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    // Subtle sipes / vulcanized rubber grain along Y so skids feel tactile rather than flat quads
+    ctx.fillStyle = 'rgba(0,0,0,0.20)';
+    for (let y = 0; y < H; y += 16) {
+      ctx.fillRect(14, y, 22, 3);
+      ctx.fillRect(W - 36, y + 6, 22, 3);
+    }
+    return canvas;
+  };
+
+  const buildSlipStreakCanvas = () => {
+    const W = 128;
+    const H = 256;
+    const { canvas, ctx } = makeCanvas(W, H);
+    ctx.clearRect(0, 0, W, H);
+    // Sharp aerodynamic filament core with feathered cyan-white wake aura + tapered head/tail fade
+    const xGrad = ctx.createLinearGradient(0, 0, W, 0);
+    xGrad.addColorStop(0.0, 'rgba(130,228,255,0)');
+    xGrad.addColorStop(0.32, 'rgba(155,235,255,0.24)');
+    xGrad.addColorStop(0.46, 'rgba(230,250,255,0.88)');
+    xGrad.addColorStop(0.50, 'rgba(255,255,255,1.0)');
+    xGrad.addColorStop(0.54, 'rgba(230,250,255,0.88)');
+    xGrad.addColorStop(0.68, 'rgba(155,235,255,0.24)');
+    xGrad.addColorStop(1.0, 'rgba(130,228,255,0)');
+    ctx.fillStyle = xGrad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'destination-in';
+    const yGrad = ctx.createLinearGradient(0, 0, 0, H);
+    yGrad.addColorStop(0.0, 'rgba(255,255,255,0)');
+    yGrad.addColorStop(0.18, 'rgba(255,255,255,0.92)');
+    yGrad.addColorStop(0.72, 'rgba(255,255,255,0.75)');
+    yGrad.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = yGrad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    return canvas;
+  };
+
   const glow = finalizeTexture(THREE, buildGlowCanvas(), { repeat: false, anisotropy: 1, srgb: true, shared: true });
   const smoke = finalizeTexture(THREE, buildSmokeCanvas(), { repeat: false, anisotropy: 1, srgb: true, shared: true });
+  const tireTrack = finalizeTexture(THREE, buildTireTrackCanvas(), { repeat: false, anisotropy: aniso, srgb: true, shared: true });
+  const slipStreak = finalizeTexture(THREE, buildSlipStreakCanvas(), { repeat: false, anisotropy: 1, srgb: true, shared: true });
 
   const sharedTextures = [
     asphalt, asphaltRoughness, asphaltBump,
@@ -718,8 +781,23 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     grass,
     hill, hillRoughness, hillBump,
     water, waterRoughness, waterBump,
-    glow, smoke,
+    glow, smoke, tireTrack, slipStreak,
   ];
+
+  const signTexCache = new Map();
+  const cachedSign = (key, buildFn) => {
+    let hit = signTexCache.get(key);
+    if (hit) return hit;
+    hit = buildFn();
+    hit.userData = { ...(hit.userData || {}), shared: true };
+    if (!sharedTextures.includes(hit)) sharedTextures.push(hit);
+    if (hit.userData.emissiveMap) {
+      hit.userData.emissiveMap.userData = { ...(hit.userData.emissiveMap.userData || {}), shared: true };
+      if (!sharedTextures.includes(hit.userData.emissiveMap)) sharedTextures.push(hit.userData.emissiveMap);
+    }
+    signTexCache.set(key, hit);
+    return hit;
+  };
 
   const makePlateTexture = (text) => {
     const W = 256;
@@ -744,7 +822,7 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     return finalizeTexture(THREE, canvas, { anisotropy: aniso });
   };
 
-  const makeGantryBanner = (type, title, subtitle) => {
+  const makeGantryBanner = (type, title, subtitle) => cachedSign(`gantry|${type}|${title}|${subtitle || ''}`, () => {
     const W = 1024;
     const H = 256;
     const { canvas, ctx } = makeCanvas(W, H);
@@ -798,10 +876,10 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
       ctx.fillText(subtitle, W / 2, 194);
     }
 
-    return finalizeTexture(THREE, canvas, { anisotropy: aniso });
-  };
+    return finalizeTexture(THREE, canvas, { anisotropy: aniso, shared: true });
+  });
 
-  const makeForkSignTexture = (leftLabel, rightLabel) => {
+  const makeForkSignTexture = (leftLabel, rightLabel) => cachedSign(`fork|${leftLabel}|${rightLabel}`, () => {
     const W = 1024;
     const H = 256;
     const { canvas, ctx } = makeCanvas(W, H);
@@ -845,11 +923,11 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     ctx.font = '900 58px "Arial Black", system-ui, sans-serif';
     ctx.fillText(rightLabel.toUpperCase(), W - 300, 152);
 
-    return finalizeTexture(THREE, canvas, { anisotropy: aniso });
-  };
+    return finalizeTexture(THREE, canvas, { anisotropy: aniso, shared: true });
+  });
 
   // Sharp 1986 Sega OutRun retro neon billboard + matching emissive glow mask!
-  const makeBillboardTexture = (title, sub, accentHex = '#ff5b3e') => {
+  const makeBillboardTexture = (title, sub, accentHex = '#ff5b3e') => cachedSign(`bb|${title}|${sub}|${accentHex}`, () => {
     const W = 512;
     const H = 256;
     const { canvas, ctx } = makeCanvas(W, H);
@@ -940,12 +1018,12 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     ectx.fillStyle = accentHex;
     ectx.fillRect(28, 178, 96, 26);
 
-    const tex = finalizeTexture(THREE, canvas, { anisotropy: aniso, srgb: true, shared: false });
-    const emTex = finalizeTexture(THREE, emissive.canvas, { anisotropy: aniso, srgb: true, shared: false });
+    const tex = finalizeTexture(THREE, canvas, { anisotropy: aniso, srgb: true, shared: true });
+    const emTex = finalizeTexture(THREE, emissive.canvas, { anisotropy: aniso, srgb: true, shared: true });
     tex.userData.isBillboard = true;
     tex.userData.emissiveMap = emTex;
     return tex;
-  };
+  });
 
   // --- Tokyo / Undersea Tunnel / Port Procedural Textures ---
   const buildTunnelTileTextures = () => {
@@ -1123,11 +1201,8 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
   const tokyoSkyscraperPair = buildTokyoSkyscraperTextures();
   const shippingContainer = buildShippingContainerTexture();
 
-  const jpSignCache = new Map();
-  const makeJapaneseSignTexture = (routeCode = 'C1', jpText = '銀座  霞が関  芝浦', enText = 'GINZA · SHIBAURA') => {
-    const cacheKey = `${routeCode}|${jpText}|${enText}`;
-    if (jpSignCache.has(cacheKey)) return jpSignCache.get(cacheKey);
-
+  const makeJapaneseSignTexture = (routeCode = 'C1', jpText = '銀座  霞が関  芝浦', enText = 'GINZA · SHIBAURA') =>
+    cachedSign(`jp|${routeCode}|${jpText}|${enText}`, () => {
     const W = 1024;
     const H = 256;
     const { canvas, ctx } = makeCanvas(W, H);
@@ -1178,12 +1253,11 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     drawText(ctx, '#ffffff', '#e2ffe8');
     drawText(ectx, '#ffffff', '#c4ffda');
 
-    const tex = finalizeTexture(THREE, canvas, { anisotropy: aniso });
-    const emTex = finalizeTexture(THREE, em.canvas, { anisotropy: aniso });
+    const tex = finalizeTexture(THREE, canvas, { anisotropy: aniso, shared: true });
+    const emTex = finalizeTexture(THREE, em.canvas, { anisotropy: aniso, shared: true });
     tex.userData.emissiveMap = emTex;
-    jpSignCache.set(cacheKey, tex);
     return tex;
-  };
+  });
 
   // --- Daikoku PA Procedural Textures ---
   const buildDaikokuApronTexture = () => {
@@ -2186,6 +2260,8 @@ export function createTextureLibrary(THREE, maxAnisotropy = 8) {
     waterBump,
     glow,
     smoke,
+    tireTrack,
+    slipStreak,
     tunnelTile: tunnelTilePair.map,
     tunnelTileEmissive: tunnelTilePair.emissiveMap,
     tokyoSkyscraper: tokyoSkyscraperPair.map,

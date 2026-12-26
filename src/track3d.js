@@ -76,7 +76,7 @@ import {
   createWanganTollPlaza,
   createWanganTealFlyover,
   createWanganNamcoTower,
-} from './models.js?v=20261226d';
+} from './models.js?v=20261226e';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -1197,17 +1197,20 @@ export class RoadCourse {
     return preview;
   }
 
-  // Seamlessly append the converging single next stage (e.g. Canyon/Riviera -> Golden Cliffside, Desert/Viaduct -> Sunset Strip)
-  commitLinearStage(stageIndex) {
+  // Pre-build a linear converging next stage early (without appending to this.stages yet)
+  // so it can be constructed and GPU-warmed incrementally before the checkpoint enters fog range!
+  ensureLinearPreviewStage(stageIndex) {
     const st = this.stages.find((x) => x.stageIndex === stageIndex);
-    if (!st || st.isFinal || st.hasFork || st.committedSide || !st.nextStageId) return null;
+    if (!st || st.isFinal || st.hasFork || !st.nextStageId) return null;
+    if (st.previewStages.linear) return st.previewStages.linear;
+
     const nextBiomeId = st.nextStageId;
     const nextBiome = BIOMES[nextBiomeId];
     if (!nextBiome) return null;
 
     const endNode = st.nodes[st.nodes.length - 1];
     const nextIsFinal = !nextBiome.nextLeft && !nextBiome.nextRight && !nextBiome.nextStage;
-    const nextStage = buildStageData(
+    const preview = buildStageData(
       nextBiomeId,
       st.stageIndex + 1,
       st.endGlobalS,
@@ -1217,14 +1220,24 @@ export class RoadCourse {
       st.biome,
       st.seaLevel
     );
+    st.previewStages.linear = preview;
+    return preview;
+  }
+
+  // Seamlessly append the converging single next stage (reusing pre-built linear preview when available)
+  commitLinearStage(stageIndex) {
+    const st = this.stages.find((x) => x.stageIndex === stageIndex);
+    if (!st || st.isFinal || st.hasFork || st.committedSide || !st.nextStageId) return null;
+    const nextStage = st.previewStages.linear || this.ensureLinearPreviewStage(stageIndex);
+    if (!nextStage) return null;
     st.committedSide = 'linear';
     this.stages.push(nextStage);
     return {
       oldStage: st,
       nextStage,
-      chosenBiomeId: nextBiomeId,
+      chosenBiomeId: nextStage.biomeId,
       checkpointS: st.startGlobalS + CHECKPOINT_LOCAL_S,
-      timeBonus: nextBiome.timeBonus,
+      timeBonus: nextStage.biome.timeBonus,
     };
   }
 
@@ -1725,12 +1738,206 @@ function mountKasumigasekiTunnelDetails(THREE, group, textures, sampleLocal, sta
   mountBore(trenchEnd + 55, stageLen - 85, bore2Configs);
 }
 
+const _stageMatCache = new WeakMap();
+
+function getSharedStageMaterials(THREE, textures) {
+  let cache = _stageMatCache.get(THREE);
+  if (cache) return cache;
+
+  const markMat = (opts) => {
+    const m = new THREE.MeshStandardMaterial(opts);
+    m.userData = { shared: true, pbrEnhanced: true };
+    return m;
+  };
+  const markGeo = (g) => {
+    g.userData = { shared: true };
+    return g;
+  };
+
+  const rail = markMat({ color: 0xd4dde6, metalness: 0.78, roughness: 0.28 });
+  const barrierStyles = {
+    canyon: {
+      rail: markMat({ color: 0x7c4f2e, roughness: 0.88, metalness: 0.05 }),
+      face: markMat({ color: 0x6f4426, roughness: 0.90, metalness: 0.04, side: THREE.DoubleSide }),
+      post: markMat({ color: 0xb97a54, roughness: 0.95, metalness: 0.04 }),
+      postGeo: markGeo(new THREE.BoxGeometry(0.46, 0.98, 0.46)),
+      postY: 0.49,
+    },
+    alpine: {
+      rail: markMat({ color: 0x8e98a6, roughness: 0.90, metalness: 0.06 }),
+      face: markMat({ color: 0x768191, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide }),
+      post: markMat({ color: 0x6c7788, roughness: 0.94, metalness: 0.06 }),
+      postGeo: markGeo(new THREE.BoxGeometry(0.50, 1.00, 0.50)),
+      postY: 0.44,
+    },
+    causeway: {
+      rail: markMat({ color: 0xf4f6f9, roughness: 0.34, metalness: 0.25 }),
+      face: markMat({ color: 0xeef2f7, roughness: 0.36, metalness: 0.22, side: THREE.DoubleSide }),
+      post: null,
+      postGeo: markGeo(new THREE.BoxGeometry(0.18, 0.92, 0.18)),
+      postY: 0.44,
+    },
+    cliff: {
+      rail: markMat({ color: 0xd4c6b4, roughness: 0.90, metalness: 0.04 }),
+      face: markMat({ color: 0xc2b29e, roughness: 0.92, metalness: 0.04, side: THREE.DoubleSide }),
+      post: markMat({ color: 0xbaa894, roughness: 0.94, metalness: 0.04 }),
+      postGeo: markGeo(new THREE.BoxGeometry(0.54, 1.02, 0.54)),
+      postY: 0.49,
+    },
+    desert: {
+      rail: markMat({ color: 0x6f5038, roughness: 0.90, metalness: 0.06 }),
+      face: markMat({ color: 0x624630, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide }),
+      post: null,
+      postGeo: markGeo(new THREE.BoxGeometry(0.18, 0.92, 0.18)),
+      postY: 0.44,
+    },
+    viaduct: {
+      rail: markMat({ color: 0x9ea8b8, roughness: 0.62, metalness: 0.28 }),
+      face: markMat({ color: 0x8692a6, roughness: 0.68, metalness: 0.24, side: THREE.DoubleSide }),
+      post: markMat({ color: 0x525d72, roughness: 0.72, metalness: 0.35 }),
+      postGeo: markGeo(new THREE.BoxGeometry(0.36, 1.04, 0.36)),
+      postY: 0.49,
+    },
+    riviera: {
+      rail: markMat({ color: 0xe8e4dc, metalness: 0.42, roughness: 0.36 }),
+      face: markMat({ color: 0xddd7cc, metalness: 0.38, roughness: 0.38, side: THREE.DoubleSide }),
+      post: null,
+      postGeo: markGeo(new THREE.BoxGeometry(0.18, 0.92, 0.18)),
+      postY: 0.44,
+    },
+    default: {
+      rail,
+      face: markMat({ color: 0xc8d4e0, metalness: 0.72, roughness: 0.32, side: THREE.DoubleSide }),
+      post: rail,
+      postGeo: markGeo(new THREE.BoxGeometry(0.18, 0.92, 0.18)),
+      postY: 0.44,
+    },
+  };
+  for (const s of Object.values(barrierStyles)) {
+    if (!s.post) s.post = s.rail;
+  }
+
+  cache = {
+    asphalt: markMat({
+      map: textures.asphalt,
+      roughnessMap: textures.asphaltRoughness || null,
+      bumpMap: textures.asphaltBump || null,
+      bumpScale: 0.045,
+      roughness: 0.96,
+      metalness: 0.14,
+      envMapIntensity: 1.15,
+    }),
+    curbClassic: markMat({
+      map: textures.curb,
+      roughnessMap: textures.curbRoughness || null,
+      bumpMap: textures.curbBump || null,
+      bumpScale: 0.05,
+      roughness: 0.85,
+      metalness: 0.05,
+    }),
+    curbCity: markMat({ color: 0x3b4352, roughness: 0.78, metalness: 0.12 }),
+    gore: markMat({ map: textures.gore, roughness: 0.6 }),
+    sand: markMat({
+      map: textures.sand,
+      roughnessMap: textures.sandRoughness || null,
+      bumpMap: textures.sandBump || null,
+      bumpScale: 0.055,
+      roughness: 0.96,
+    }),
+    hillDefault: markMat({
+      map: textures.hill || textures.grass,
+      roughnessMap: textures.hillRoughness || null,
+      bumpMap: textures.hillBump || null,
+      bumpScale: 0.05,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+    }),
+    hillCanyon: markMat({
+      map: textures.canyonRock || textures.hill || textures.grass,
+      roughnessMap: textures.canyonRockRoughness || null,
+      bumpMap: textures.canyonRockBump || null,
+      bumpScale: 0.075,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+    }),
+    hillDesert: markMat({
+      map: textures.sand || textures.hill || textures.grass,
+      roughnessMap: textures.sandRoughness || null,
+      bumpMap: textures.sandBump || null,
+      bumpScale: 0.065,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+    }),
+    shCoastal: markMat({
+      map: textures.sand,
+      roughnessMap: textures.sandRoughness || null,
+      bumpMap: textures.sandBump || null,
+      bumpScale: 0.055,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+    }),
+    shDefault: markMat({
+      map: textures.hill || textures.grass,
+      roughnessMap: textures.hillRoughness || null,
+      bumpMap: textures.hillBump || null,
+      bumpScale: 0.05,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+    }),
+    shCanyon: markMat({
+      map: textures.canyonRock || textures.hill || textures.grass,
+      roughnessMap: textures.canyonRockRoughness || null,
+      bumpMap: textures.canyonRockBump || null,
+      bumpScale: 0.075,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+    }),
+    shDesert: markMat({
+      map: textures.sand || textures.hill || textures.grass,
+      roughnessMap: textures.sandRoughness || null,
+      bumpMap: textures.sandBump || null,
+      bumpScale: 0.065,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+    }),
+    cliff: markMat({
+      map: textures.cliffRock || textures.canyonRock,
+      roughnessMap: textures.cliffRockRoughness || textures.canyonRockRoughness || null,
+      bumpMap: textures.cliffRockBump || textures.canyonRockBump || null,
+      bumpScale: 0.085,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.94,
+    }),
+    viaductDeck: markMat({ color: 0x5c6678, roughness: 0.82, metalness: 0.16 }),
+    rail,
+    barrierStyles,
+  };
+  _stageMatCache.set(THREE, cache);
+  return cache;
+}
+
 export function buildStageGroup(THREE, stageData, textures, options = {}) {
+  const job = createStageBuildJob(THREE, stageData, textures, options);
+  while (!job.isDone()) job.step(Infinity);
+  return job.getResult();
+}
+
+export function createStageBuildJob(THREE, stageData, textures, options = {}) {
   const isWanganNight = Boolean(options?.wanganNight);
   const group = new THREE.Group();
   const biome = stageData.biome;
   const prevBiome = stageData.prevBiome || biome;
   const rng = makeRng(stageData.biomeId.charCodeAt(0) * 541 + stageData.stageIndex * 887);
+  const mats = getSharedStageMaterials(THREE, textures);
+  const nowMs = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
   // Per-vertex biome transition colors so ground & shoulders melt seamlessly over the first 240m of each new stage!
   const prevGroundCol = new THREE.Color(prevBiome.groundColor);
@@ -1747,47 +1954,21 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
     return tmpCol.copy(prevShoulderCol).lerp(currShoulderCol, t);
   };
 
-  const asphaltMat = new THREE.MeshStandardMaterial({
-    map: textures.asphalt,
-    roughness: 0.78,
-    metalness: 0.08,
-  });
-  const curbMat = (biome.isShibuya || biome.isHkCity || biome.isHkTst)
-    ? new THREE.MeshStandardMaterial({
-        color: 0x3b4352,
-        roughness: 0.78,
-        metalness: 0.12,
-      })
-    : new THREE.MeshStandardMaterial({
-        map: textures.curb,
-        roughness: 0.65,
-        metalness: 0.05,
-      });
-  const goreMat = new THREE.MeshStandardMaterial({
-    map: textures.gore,
-    roughness: 0.6,
-  });
-  const sandMat = new THREE.MeshStandardMaterial({
-    map: textures.sand,
-    roughness: 0.92,
-  });
-  const hillMat = new THREE.MeshStandardMaterial({
-    map: textures.hill || textures.grass,
-    color: 0xffffff,
-    vertexColors: true,
-    roughness: 0.96,
-  });
-  const shMat = new THREE.MeshStandardMaterial({
-    map: biome.coastal ? textures.sand : textures.hill || textures.grass,
-    color: 0xffffff,
-    vertexColors: true,
-    roughness: 0.94,
-  });
-  const railMat = new THREE.MeshStandardMaterial({
-    color: 0xd4dde6,
-    metalness: 0.78,
-    roughness: 0.28,
-  });
+  const isBiomeCanyon = biome.id === 'canyon';
+  const isBiomeDesert = biome.id === 'desert';
+  const asphaltMat = mats.asphalt;
+  const curbMat = (biome.isShibuya || biome.isHkCity || biome.isHkTst) ? mats.curbCity : mats.curbClassic;
+  const goreMat = mats.gore;
+  const sandMat = mats.sand;
+  const hillMat = isBiomeCanyon ? mats.hillCanyon : isBiomeDesert ? mats.hillDesert : mats.hillDefault;
+  const shMat = biome.coastal
+    ? mats.shCoastal
+    : isBiomeCanyon
+      ? mats.shCanyon
+      : isBiomeDesert
+        ? mats.shDesert
+        : mats.shDefault;
+  const railMat = mats.rail;
 
   const addRoadAndCurbs = (nodes, hwFn, isSplitBranch = false, skipInnerSide = 0) => {
     // 1. Main asphalt deck at y + 0.04 (smooth UV ramp across Y-fork widening!)
@@ -1872,29 +2053,18 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
     }
   };
 
-  const cliffMat = new THREE.MeshStandardMaterial({
-    map: textures.cliffRock || textures.canyonRock,
-    roughnessMap: textures.cliffRockRoughness || textures.canyonRockRoughness,
-    bumpMap: textures.cliffRockBump || textures.canyonRockBump,
-    bumpScale: 0.085,
-    color: 0xffffff,
-    vertexColors: true,
-    roughness: 0.94,
-  });
-  const viaductDeckMat = new THREE.MeshStandardMaterial({
-    color: 0x5c6678,
-    roughness: 0.82,
-    metalness: 0.16,
-  });
+  const cliffMat = mats.cliff;
+  const viaductDeckMat = mats.viaductDeck;
 
   // Build single pre-split road (full length for linear converging & final stages; up to split for forking stages)
   const splitIdx = Math.round(FORK_SPLIT_START / STEP);
   const mainNodes = stageData.hasFork ? stageData.nodes.slice(0, splitIdx + 1) : stageData.nodes;
+  const innerCurbStartOffset = 11; // localS = FORK_SPLIT_START + 44 (right behind impact barrels)
+  const innerRailStartOffset = 18; // localS = FORK_SPLIT_START + 72 (full curb + shoulder + guardrail!)
+  const runRoadsCore = () => {
   addRoadAndCurbs(mainNodes, (nd) => nd.halfWidth, false, 0);
 
   // Build diverging Left & Right Y-fork branches with SEAMLESS inner curbs, shoulders, guardrails & landscaped median!
-  const innerCurbStartOffset = 11; // localS = FORK_SPLIT_START + 44 (right behind impact barrels)
-  const innerRailStartOffset = 18; // localS = FORK_SPLIT_START + 72 (full curb + shoulder + guardrail!)
   if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
     addRoadAndCurbs(stageData.leftBranch, () => BASE_HALF_W, true, 1);
     addRoadAndCurbs(stageData.rightBranch, () => BASE_HALF_W, true, -1);
@@ -1994,6 +2164,8 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
       group.add(barrels);
     }
   }
+
+  };
 
   // Smooth stage-boundary hill ramp: stays flat near checkpoint then rises gently over 340m
   const boundaryHillScale = (nd) => {
@@ -2439,14 +2611,16 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
     }
   };
 
-  addTerrain(mainNodes, -1, false);
-  addTerrain(mainNodes, 1, false);
-  if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
-    addTerrain(stageData.leftBranch, -1, true);
-    addTerrain(stageData.rightBranch, 1, true);
-  }
+  const runTerrainPhase = () => {
+    addTerrain(mainNodes, -1, false);
+    addTerrain(mainNodes, 1, false);
+    if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
+      addTerrain(stageData.leftBranch, -1, true);
+      addTerrain(stageData.rightBranch, 1, true);
+    }
+  };
 
-  // Biome-specific barriers (stone retaining wall in Alpine, white coastal rail in Causeway, timber/stone in Canyon, concrete parapet in Cliffside, etc.)
+  // Biome-specific barriers (shared cached PBR materials & post geometries!)
   const isCanyon = biome.id === 'canyon';
   const isRiviera = biome.id === 'riviera';
   const isCliff = biome.id === 'cliffside';
@@ -2455,54 +2629,26 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
   const isDesert = biome.id === 'desert';
   const isViaduct = biome.id === 'viaduct';
 
-  const barrierRailMat = isCanyon
-    ? new THREE.MeshStandardMaterial({ color: 0x7c4f2e, roughness: 0.88, metalness: 0.05 })
+  const barrierKey = isCanyon
+    ? 'canyon'
     : isAlpine
-      ? new THREE.MeshStandardMaterial({ color: 0x8e98a6, roughness: 0.90, metalness: 0.06 })
+      ? 'alpine'
       : isCauseway
-        ? new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.34, metalness: 0.25 })
+        ? 'causeway'
         : isCliff
-          ? new THREE.MeshStandardMaterial({ color: 0xd4c6b4, roughness: 0.90, metalness: 0.04 })
+          ? 'cliff'
           : isDesert
-            ? new THREE.MeshStandardMaterial({ color: 0x6f5038, roughness: 0.90, metalness: 0.06 })
+            ? 'desert'
             : isViaduct
-              ? new THREE.MeshStandardMaterial({ color: 0x9ea8b8, roughness: 0.62, metalness: 0.28 })
+              ? 'viaduct'
               : isRiviera
-                ? new THREE.MeshStandardMaterial({ color: 0xe8e4dc, metalness: 0.42, roughness: 0.36 })
-                : railMat;
-  const barrierFaceMat = isCanyon
-    ? new THREE.MeshStandardMaterial({ color: 0x6f4426, roughness: 0.90, metalness: 0.04, side: THREE.DoubleSide })
-    : isAlpine
-      ? new THREE.MeshStandardMaterial({ color: 0x768191, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide })
-      : isCauseway
-        ? new THREE.MeshStandardMaterial({ color: 0xeef2f7, roughness: 0.36, metalness: 0.22, side: THREE.DoubleSide })
-        : isCliff
-          ? new THREE.MeshStandardMaterial({ color: 0xc2b29e, roughness: 0.92, metalness: 0.04, side: THREE.DoubleSide })
-          : isDesert
-            ? new THREE.MeshStandardMaterial({ color: 0x624630, roughness: 0.92, metalness: 0.05, side: THREE.DoubleSide })
-            : isViaduct
-              ? new THREE.MeshStandardMaterial({ color: 0x8692a6, roughness: 0.68, metalness: 0.24, side: THREE.DoubleSide })
-              : isRiviera
-                ? new THREE.MeshStandardMaterial({ color: 0xddd7cc, metalness: 0.38, roughness: 0.38, side: THREE.DoubleSide })
-                : new THREE.MeshStandardMaterial({ color: 0xc8d4e0, metalness: 0.72, roughness: 0.32, side: THREE.DoubleSide });
-  const barrierPostMat = isCanyon
-    ? new THREE.MeshStandardMaterial({ color: 0xb97a54, roughness: 0.95, metalness: 0.04 })
-    : isAlpine
-      ? new THREE.MeshStandardMaterial({ color: 0x6c7788, roughness: 0.94, metalness: 0.06 })
-      : isCliff
-        ? new THREE.MeshStandardMaterial({ color: 0xbaa894, roughness: 0.94, metalness: 0.04 })
-        : isViaduct
-          ? new THREE.MeshStandardMaterial({ color: 0x525d72, roughness: 0.72, metalness: 0.35 })
-          : barrierRailMat;
-  const barrierPostGeo = isCliff
-    ? new THREE.BoxGeometry(0.54, 1.02, 0.54)
-    : isAlpine
-      ? new THREE.BoxGeometry(0.50, 1.00, 0.50)
-      : isCanyon
-        ? new THREE.BoxGeometry(0.46, 0.98, 0.46)
-        : isViaduct
-          ? new THREE.BoxGeometry(0.36, 1.04, 0.36)
-          : new THREE.BoxGeometry(0.18, 0.92, 0.18);
+                ? 'riviera'
+                : 'default';
+  const bStyle = mats.barrierStyles[barrierKey] || mats.barrierStyles.default;
+  const barrierRailMat = bStyle.rail;
+  const barrierFaceMat = bStyle.face;
+  const barrierPostMat = bStyle.post;
+  const barrierPostGeo = bStyle.postGeo;
 
   const addGuardrail = (nodes, side, isBranchOuter = false, targetGroup = group) => {
     const railTopY = isCliff || isAlpine || isViaduct ? 0.92 : 0.84;
@@ -2564,60 +2710,63 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
     targetGroup.add(inst);
   };
 
-  if (!biome.isTunnel && !biome.isTokyoC1 && !biome.isTokyoTower && !biome.isShibuya && !biome.isHkCity && !biome.isHkTst) {
-    addGuardrail(mainNodes, -1, false);
-    addGuardrail(mainNodes, 1, false);
-  }
   const stubs = { left: null, right: null };
-  if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
-    addGuardrail(stageData.leftBranch, -1, true);
-    addGuardrail(stageData.rightBranch, 1, true);
-    addGuardrail(stageData.leftBranch.slice(innerRailStartOffset), 1, true);
-    addGuardrail(stageData.rightBranch.slice(innerRailStartOffset), -1, true);
+  const runRoadsPhase = () => {
+    runRoadsCore();
+    if (!biome.isTunnel && !biome.isTokyoC1 && !biome.isTokyoTower && !biome.isShibuya && !biome.isHkCity && !biome.isHkTst) {
+      addGuardrail(mainNodes, -1, false);
+      addGuardrail(mainNodes, 1, false);
+    }
+    if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
+      addGuardrail(stageData.leftBranch, -1, true);
+      addGuardrail(stageData.rightBranch, 1, true);
+      addGuardrail(stageData.leftBranch.slice(innerRailStartOffset), 1, true);
+      addGuardrail(stageData.rightBranch.slice(innerRailStartOffset), -1, true);
 
-    const buildForkStub = (branchArr, side) => {
-      const stubGroup = new THREE.Group();
-      const end = branchArr[branchArr.length - 1];
-      const fx = Math.sin(end.yaw);
-      const fz = -Math.cos(end.yaw);
-      const stubNodes = [];
-      const steps = 12; // 48m
-      for (let i = 0; i <= steps; i++) {
-        stubNodes.push({
-          x: end.x + fx * i * STEP,
-          y: end.y,
-          z: end.z + fz * i * STEP,
-          yaw: end.yaw,
-          bank: 0,
-          halfWidth: BASE_HALF_W,
-          localS: STAGE_LEN + i * STEP,
-          s: end.s + i * STEP,
-        });
-      }
-      const roadGeo = buildRibbonGeo(THREE, stubNodes, () => [-BASE_HALF_W, BASE_HALF_W], 0.03, () => [0, 1], 14.0);
-      const roadM = new THREE.Mesh(roadGeo, asphaltMat);
-      roadM.receiveShadow = true;
-      stubGroup.add(roadM);
-      const curbW = 1.25;
-      for (const sgn of [-1, 1]) {
-        const cGeo = buildRibbonGeo(
-          THREE,
-          stubNodes,
-          () => (sgn < 0 ? [-(BASE_HALF_W + curbW), -BASE_HALF_W] : [BASE_HALF_W, BASE_HALF_W + curbW]),
-          0.08,
-          () => [0, 1],
-          8.0
-        );
-        stubGroup.add(new THREE.Mesh(cGeo, curbMat));
-      }
-      addGuardrail(stubNodes, -1, true, stubGroup);
-      addGuardrail(stubNodes, 1, true, stubGroup);
-      group.add(stubGroup);
-      return stubGroup;
-    };
-    stubs.left = buildForkStub(stageData.leftBranch, 'left');
-    stubs.right = buildForkStub(stageData.rightBranch, 'right');
-  }
+      const buildForkStub = (branchArr, side) => {
+        const stubGroup = new THREE.Group();
+        const end = branchArr[branchArr.length - 1];
+        const fx = Math.sin(end.yaw);
+        const fz = -Math.cos(end.yaw);
+        const stubNodes = [];
+        const steps = 12; // 48m
+        for (let i = 0; i <= steps; i++) {
+          stubNodes.push({
+            x: end.x + fx * i * STEP,
+            y: end.y,
+            z: end.z + fz * i * STEP,
+            yaw: end.yaw,
+            bank: 0,
+            halfWidth: BASE_HALF_W,
+            localS: STAGE_LEN + i * STEP,
+            s: end.s + i * STEP,
+          });
+        }
+        const roadGeo = buildRibbonGeo(THREE, stubNodes, () => [-BASE_HALF_W, BASE_HALF_W], 0.03, () => [0, 1], 14.0);
+        const roadM = new THREE.Mesh(roadGeo, asphaltMat);
+        roadM.receiveShadow = true;
+        stubGroup.add(roadM);
+        const curbW = 1.25;
+        for (const sgn of [-1, 1]) {
+          const cGeo = buildRibbonGeo(
+            THREE,
+            stubNodes,
+            () => (sgn < 0 ? [-(BASE_HALF_W + curbW), -BASE_HALF_W] : [BASE_HALF_W, BASE_HALF_W + curbW]),
+            0.08,
+            () => [0, 1],
+            8.0
+          );
+          stubGroup.add(new THREE.Mesh(cGeo, curbMat));
+        }
+        addGuardrail(stubNodes, -1, true, stubGroup);
+        addGuardrail(stubNodes, 1, true, stubGroup);
+        group.add(stubGroup);
+        return stubGroup;
+      };
+      stubs.left = buildForkStub(stageData.leftBranch, 'left');
+      stubs.right = buildForkStub(stageData.rightBranch, 'right');
+    }
+  };
 
   // Animated landmark tracker (e.g. rotating lighthouse beams)
   const animated = [];
@@ -2784,7 +2933,16 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
       ? FINISH_LOCAL_S - 80
       : STAGE_LEN - 120;
 
-  for (let i = 3; i < mainNodes.length - 4; i++) {
+  let propCursor = 3;
+  const propEndIdx = mainNodes.length - 4;
+  const runPropScanStep = (budgetMs, t0) => {
+    let processed = 0;
+    for (; propCursor < propEndIdx; propCursor++) {
+      const i = propCursor;
+      if (processed >= 120 && nowMs() - t0 >= budgetMs) {
+        return false;
+      }
+      processed++;
     const nd = mainNodes[i];
     const ls = nd.localS;
     const hw = nd.halfWidth;
@@ -3928,163 +4086,229 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
     }
   }
 
-  for (const [key, list] of Object.entries(buckets)) {
-    if (list.length > 0 && tpl[key]) {
-      group.add(buildInstancedPropLayers(THREE, tpl[key], list));
+    return true;
+  };
+
+  let bucketEntries = null;
+  let bucketIdx = 0;
+  let landmarkTasks = null;
+  let landmarkIdx = 0;
+  const buildLandmarkTasks = () => {
+    const tasks = [];
+    // Yokohama-to-Kawasaki waterfront landmarks (Marine Tower, Red Brick Warehouses, Cosmo Clock 21, Oil Tankers)
+    if (biome.id === 'factory') {
+      tasks.push(() => {
+        mountYokohamaToKawasakiLandmarks(
+          THREE,
+          group,
+          textures,
+          (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+          STAGE_LEN,
+          stageData.seaLevel,
+          group.userData?.animatedBeams
+        );
+      });
     }
-  }
-
-  // Yokohama-to-Kawasaki waterfront landmarks (Marine Tower, Red Brick Warehouses, Cosmo Clock 21, Oil Tankers)
-  if (biome.id === 'factory') {
-    mountYokohamaToKawasakiLandmarks(
-      THREE,
-      group,
-      textures,
-      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
-      STAGE_LEN,
-      stageData.seaLevel,
-      group.userData?.animatedBeams
-    );
-  }
-  if (biome.id === 'shibuya') {
-    mountShibuyaOverhaul(
-      THREE,
-      group,
-      textures,
-      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
-      STAGE_LEN,
-      tpl
-    );
-  }
-  if (biome.id === 'airport') {
-    mountNaritaAirportLandmarks(
-      THREE,
-      group,
-      textures,
-      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
-      STAGE_LEN
-    );
-  }
-  if (biome.id === 'harbor_tunnel') {
-    mountKasumigasekiTunnelDetails(
-      THREE,
-      group,
-      textures,
-      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
-      STAGE_LEN,
-      tpl
-    );
-  }
-  if (biome.isHk) {
-    mountHongKongStageLandmarks(
-      THREE,
-      group,
-      textures,
-      biome.id,
-      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
-      STAGE_LEN,
-      stageData.seaLevel
-    );
-  }
-
-  // Daikoku PA Instanced 90s JDM Car Meet Fleet: 4 dense parallel rows (2 left, 2 right, ~160+ parked JDM cars nose-to-nose in painted stalls!)
-  if (biome.id === 'daikoku') {
-    mountDaikokuBridgeAndFlyovers(
-      THREE,
-      group,
-      textures,
-      (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
-      STAGE_LEN,
-      stageData.seaLevel
-    );
-    const meetPlacements = [];
-    for (let i = 16; i < mainNodes.length - 26; i += 4) {
-      const nd = mainNodes[i];
-      if (nd.localS > propEndS - 40) break;
-      const hw = nd.halfWidth;
-      const rx = Math.cos(nd.yaw);
-      const rz = Math.sin(nd.yaw);
-      // 4 parallel rows (2 left + 2 right), strictly outside hw+4.45 highway guardrails and inside hw+42 seawall!
-      for (const side of [-1, 1]) {
-        const rows = [
-          { off: 10.8, faceOut: false },
-          { off: 19.6, faceOut: true },
-        ];
-        for (const row of rows) {
-          if (rng() < 0.14) continue; // occasional open stall for realism
-          const dist = side * (hw + row.off);
-          const baseYaw = side < 0
-            ? (row.faceOut ? -Math.PI * 0.5 : Math.PI * 0.5)
-            : (row.faceOut ? Math.PI * 0.5 : -Math.PI * 0.5);
-          meetPlacements.push({
-            x: nd.x + rx * dist,
-            y: nd.y - 0.02,
-            z: nd.z + rz * dist,
-            ry: -nd.yaw + baseYaw + (rng() - 0.5) * 0.06,
-            variant: rng() < 0.45 ? 'supercar' : 'coupe',
-          });
+    if (biome.id === 'shibuya') {
+      tasks.push(() => {
+        mountShibuyaOverhaul(
+          THREE,
+          group,
+          textures,
+          (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+          STAGE_LEN,
+          tpl
+        );
+      });
+    }
+    if (biome.id === 'airport') {
+      tasks.push(() => {
+        mountNaritaAirportLandmarks(
+          THREE,
+          group,
+          textures,
+          (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+          STAGE_LEN
+        );
+      });
+    }
+    if (biome.id === 'harbor_tunnel') {
+      tasks.push(() => {
+        mountKasumigasekiTunnelDetails(
+          THREE,
+          group,
+          textures,
+          (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+          STAGE_LEN,
+          tpl
+        );
+      });
+    }
+    if (biome.isHk) {
+      tasks.push(() => {
+        mountHongKongStageLandmarks(
+          THREE,
+          group,
+          textures,
+          biome.id,
+          (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+          STAGE_LEN,
+          stageData.seaLevel
+        );
+      });
+    }
+    // Daikoku PA Instanced 90s JDM Car Meet Fleet: split bridge/flyovers and car meet rows into separate slices
+    if (biome.id === 'daikoku') {
+      tasks.push(() => {
+        mountDaikokuBridgeAndFlyovers(
+          THREE,
+          group,
+          textures,
+          (s) => mainNodes[Math.max(0, Math.min(mainNodes.length - 1, Math.round(s / STEP)))],
+          STAGE_LEN,
+          stageData.seaLevel
+        );
+      });
+      tasks.push(() => {
+        const meetPlacements = [];
+        for (let i = 16; i < mainNodes.length - 26; i += 4) {
+          const nd = mainNodes[i];
+          if (nd.localS > propEndS - 40) break;
+          const hw = nd.halfWidth;
+          const rx = Math.cos(nd.yaw);
+          const rz = Math.sin(nd.yaw);
+          for (const side of [-1, 1]) {
+            const rows = [
+              { off: 10.8, faceOut: false },
+              { off: 19.6, faceOut: true },
+            ];
+            for (const row of rows) {
+              if (rng() < 0.14) continue;
+              const dist = side * (hw + row.off);
+              const baseYaw = side < 0
+                ? (row.faceOut ? -Math.PI * 0.5 : Math.PI * 0.5)
+                : (row.faceOut ? Math.PI * 0.5 : -Math.PI * 0.5);
+              meetPlacements.push({
+                x: nd.x + rx * dist,
+                y: nd.y - 0.02,
+                z: nd.z + rz * dist,
+                ry: -nd.yaw + baseYaw + (rng() - 0.5) * 0.06,
+                variant: rng() < 0.45 ? 'supercar' : 'coupe',
+              });
+            }
+          }
+        }
+        if (meetPlacements.length > 0) {
+          group.add(createDaikokuCarMeetRows(THREE, textures, meetPlacements));
+        }
+      });
+    }
+    // Overhead Gantries (Start, Fork Sign + Branch Checkpoints, Linear Stage Checkpoint Arch, or Checkered Finish!)
+    tasks.push(() => {
+      if (stageData.stageIndex === 0) {
+        const startNode = stageData.nodes[Math.round(32 / STEP)];
+        if (startNode) {
+          placeOn(startNode, 0, createOverheadGantry(THREE, textures, 'start', 'START', biome.name.toUpperCase(), 22));
         }
       }
-    }
-    if (meetPlacements.length > 0) {
-      group.add(createDaikokuCarMeetRows(THREE, textures, meetPlacements));
-    }
-  }
 
-  // Overhead Gantries (Start, Fork Sign + Branch Checkpoints, Linear Stage Checkpoint Arch, or Checkered Finish!)
-  if (stageData.stageIndex === 0) {
-    const startNode = stageData.nodes[Math.round(32 / STEP)];
-    if (startNode) {
-      placeOn(startNode, 0, createOverheadGantry(THREE, textures, 'start', 'START', biome.name.toUpperCase(), 22));
-    }
-  }
+      if (stageData.hasFork) {
+        const forkNode = stageData.nodes[Math.round((FORK_WIDEN_START - 60) / STEP)];
+        const leftB = BIOMES[biome.nextLeft];
+        const rightB = BIOMES[biome.nextRight];
+        if (forkNode && leftB && rightB) {
+          placeOn(forkNode, 0, createForkGantry(THREE, textures, leftB.name, rightB.name, 28));
+        }
+        const chkLocalIdx = Math.round((CHECKPOINT_LOCAL_S - FORK_SPLIT_START) / STEP);
+        if (stageData.leftBranch[chkLocalIdx] && leftB) {
+          placeOn(
+            stageData.leftBranch[chkLocalIdx],
+            0,
+            createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${leftB.shortName} · +${leftB.timeBonus}s`, 21)
+          );
+        }
+        if (stageData.rightBranch[chkLocalIdx] && rightB) {
+          placeOn(
+            stageData.rightBranch[chkLocalIdx],
+            0,
+            createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${rightB.shortName} · +${rightB.timeBonus}s`, 21)
+          );
+        }
+      } else if (!stageData.isFinal && stageData.nextStageId) {
+        const nextB = BIOMES[stageData.nextStageId];
+        const chkNode = stageData.nodes[Math.round(CHECKPOINT_LOCAL_S / STEP)];
+        if (chkNode && nextB) {
+          placeOn(
+            chkNode,
+            0,
+            createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${nextB.name.toUpperCase()} · +${nextB.timeBonus}s`, 22)
+          );
+        }
+      } else {
+        const finNode = stageData.nodes[Math.round(FINISH_LOCAL_S / STEP)];
+        if (finNode) {
+          const finLabel = biome.id === 'hk_taikoo'
+            ? 'TAIKOO SHING · 太古城'
+            : biome.id === 'tokyo_port'
+              ? 'TOKYO BAY · 東京港'
+              : 'STARLIGHT PIER';
+          placeOn(finNode, 0, createOverheadGantry(THREE, textures, 'finish', 'FINISH', finLabel, 22));
+        }
+      }
+    });
+    return tasks;
+  };
 
-  if (stageData.hasFork) {
-    const forkNode = stageData.nodes[Math.round((FORK_WIDEN_START - 60) / STEP)];
-    const leftB = BIOMES[biome.nextLeft];
-    const rightB = BIOMES[biome.nextRight];
-    if (forkNode && leftB && rightB) {
-      placeOn(forkNode, 0, createForkGantry(THREE, textures, leftB.name, rightB.name, 28));
+  let phase = 'roads';
+  const step = (budgetMs = 3.0) => {
+    const t0 = nowMs();
+    while (phase !== 'done') {
+      if (phase === 'roads') {
+        runRoadsPhase();
+        phase = 'terrain';
+      } else if (phase === 'terrain') {
+        runTerrainPhase();
+        phase = 'prop_scan';
+      } else if (phase === 'prop_scan') {
+        const finishedScan = runPropScanStep(budgetMs, t0);
+        if (finishedScan) {
+          bucketEntries = Object.entries(buckets).filter(([k, list]) => list.length > 0 && tpl[k]);
+          bucketIdx = 0;
+          phase = 'instanced_props';
+        } else {
+          return false;
+        }
+      } else if (phase === 'instanced_props') {
+        let built = 0;
+        while (bucketIdx < bucketEntries.length) {
+          if (built >= 2 && nowMs() - t0 >= budgetMs) return false;
+          const [key, list] = bucketEntries[bucketIdx++];
+          group.add(buildInstancedPropLayers(THREE, tpl[key], list));
+          built++;
+        }
+        landmarkTasks = buildLandmarkTasks();
+        landmarkIdx = 0;
+        phase = 'landmarks';
+      } else if (phase === 'landmarks') {
+        let ran = 0;
+        while (landmarkIdx < landmarkTasks.length) {
+          if (ran >= 1 && nowMs() - t0 >= budgetMs) return false;
+          landmarkTasks[landmarkIdx++]();
+          ran++;
+        }
+        phase = 'done';
+        return true;
+      }
+      if (nowMs() - t0 >= budgetMs) return false;
     }
-    const chkLocalIdx = Math.round((CHECKPOINT_LOCAL_S - FORK_SPLIT_START) / STEP);
-    if (stageData.leftBranch[chkLocalIdx] && leftB) {
-      placeOn(
-        stageData.leftBranch[chkLocalIdx],
-        0,
-        createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${leftB.shortName} · +${leftB.timeBonus}s`, 21)
-      );
-    }
-    if (stageData.rightBranch[chkLocalIdx] && rightB) {
-      placeOn(
-        stageData.rightBranch[chkLocalIdx],
-        0,
-        createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${rightB.shortName} · +${rightB.timeBonus}s`, 21)
-      );
-    }
-  } else if (!stageData.isFinal && stageData.nextStageId) {
-    // Linear converging stage (Stage 2 -> Stage 3 Golden Cliffside, Stage 4 -> Stage 5 Sunset Strip)
-    const nextB = BIOMES[stageData.nextStageId];
-    const chkNode = stageData.nodes[Math.round(CHECKPOINT_LOCAL_S / STEP)];
-    if (chkNode && nextB) {
-      placeOn(
-        chkNode,
-        0,
-        createOverheadGantry(THREE, textures, 'checkpoint', 'CHECKPOINT', `${nextB.name.toUpperCase()} · +${nextB.timeBonus}s`, 22)
-      );
-    }
-  } else {
-    const finNode = stageData.nodes[Math.round(FINISH_LOCAL_S / STEP)];
-    if (finNode) {
-      const finLabel = biome.id === 'hk_taikoo'
-        ? 'TAIKOO SHING · 太古城'
-        : biome.id === 'tokyo_port'
-          ? 'TOKYO BAY · 東京港'
-          : 'STARLIGHT PIER';
-      placeOn(finNode, 0, createOverheadGantry(THREE, textures, 'finish', 'FINISH', finLabel, 22));
-    }
-  }
+    return true;
+  };
 
-  return { group, animated, stubs };
+  return {
+    step,
+    isDone: () => phase === 'done',
+    getResult: () => ({ group, animated, stubs }),
+  };
 }
 
 function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLocal, stageLen, seaLevel) {

@@ -44,83 +44,119 @@ export const NEAR_MISS_MAX_DX = 3.5;
 // Anti-wall longitudinal clearance window for traffic spawning & lane changes
 export const ANTI_WALL_WINDOW = 26.0;
 
-// Subtle, balanced per-car arcade personality profiles (all 4 easily clear the 5-stage clock)
+// Subtle, balanced per-car arcade personality profiles (all 7 easily clear the race clock while feeling distinct)
 export const CAR_PROFILES = {
   f40: {
     id: 'f40',
-    topSpeedMult: 1.00,
-    boostSpeedMult: 1.00,
-    accelMult: 1.00,
-    gripMult: 1.00,
-    driftAngleMult: 1.00,
-    driftScrubMult: 1.00,
-    boostPowerMult: 1.00,
+    topSpeedMult: 1.010,
+    boostSpeedMult: 1.010,
+    accelMult: 1.015,
+    gripMult: 1.01,
+    steerMult: 1.01,
+    driftAngleMult: 1.02,
+    driftScrubMult: 0.96,
+    driftChargeMult: 1.00,
+    boostPowerMult: 1.01,
+    collisionRetainMult: 0.62,
+    wallRetainMult: 0.92,
+    bumpBounceMult: 1.00,
   },
   blackbird: {
     id: 'blackbird',
-    topSpeedMult: 1.028,
-    boostSpeedMult: 1.02,
+    topSpeedMult: 1.042,
+    boostSpeedMult: 1.032,
     accelMult: 0.985,
-    gripMult: 1.04,
+    gripMult: 1.03,
+    steerMult: 0.98,
     driftAngleMult: 0.96,
     driftScrubMult: 0.94,
-    boostPowerMult: 1.00,
+    driftChargeMult: 0.98,
+    boostPowerMult: 1.02,
+    collisionRetainMult: 0.64,
+    wallRetainMult: 0.93,
+    bumpBounceMult: 0.96,
   },
   devilz: {
     id: 'devilz',
-    topSpeedMult: 1.012,
-    boostSpeedMult: 1.035,
-    accelMult: 1.01,
-    gripMult: 0.97,
-    driftAngleMult: 1.07,
-    driftScrubMult: 0.92,
-    boostPowerMult: 1.06,
+    topSpeedMult: 1.028,
+    boostSpeedMult: 1.040,
+    accelMult: 1.020,
+    gripMult: 0.96,
+    steerMult: 1.03,
+    driftAngleMult: 1.10,
+    driftScrubMult: 0.89,
+    driftChargeMult: 1.07,
+    boostPowerMult: 1.07,
+    collisionRetainMult: 0.58,
+    wallRetainMult: 0.90,
+    bumpBounceMult: 1.08,
   },
   r34: {
     id: 'r34',
-    topSpeedMult: 1.005,
-    boostSpeedMult: 1.01,
+    topSpeedMult: 1.015,
+    boostSpeedMult: 1.015,
     accelMult: 1.055,
-    gripMult: 1.08,
+    gripMult: 1.09,
+    steerMult: 1.02,
     driftAngleMult: 0.94,
     driftScrubMult: 0.90,
-    boostPowerMult: 1.02,
+    driftChargeMult: 1.02,
+    boostPowerMult: 1.03,
+    collisionRetainMult: 0.69,
+    wallRetainMult: 0.95,
+    bumpBounceMult: 0.86,
   },
   model3: {
     // 2026 Tesla Model 3 Highland Dual-Motor EV:
-    // +4.5% instant launch/acceleration, +2% planted low-CoG grip, balanced arcade top speed & clean drift
+    // Instant low-end EV torque, planted low-CoG chassis stability & balanced top speed
     id: 'model3',
-    topSpeedMult: 1.005,
-    boostSpeedMult: 1.01,
-    accelMult: 1.045,
-    gripMult: 1.02,
-    driftAngleMult: 1.01,
-    driftScrubMult: 0.92,
-    boostPowerMult: 1.03,
+    topSpeedMult: 1.002,
+    boostSpeedMult: 1.012,
+    accelMult: 1.072,
+    evLowTorque: 1.10,
+    gripMult: 1.04,
+    steerMult: 1.01,
+    driftAngleMult: 1.00,
+    driftScrubMult: 0.93,
+    driftChargeMult: 1.03,
+    boostPowerMult: 1.04,
+    collisionRetainMult: 0.68,
+    wallRetainMult: 0.945,
+    bumpBounceMult: 0.88,
   },
   tofu: {
     // Initial D AE86 Sprinter Trueno GT-APEX ("TOFU"):
-    // Lightweight touge drift specialist — huge drift angle, minimal speed scrub & punchy exit boost
+    // Lightweight touge drift specialist — ultra-agile steering, huge angle, minimal scrub & fastest boost charge
     id: 'tofu',
-    topSpeedMult: 0.992,
-    boostSpeedMult: 1.02,
-    accelMult: 1.035,
-    gripMult: 1.03,
-    driftAngleMult: 1.12,
-    driftScrubMult: 0.85,
-    boostPowerMult: 1.08,
+    topSpeedMult: 0.988,
+    boostSpeedMult: 1.025,
+    accelMult: 1.032,
+    gripMult: 1.04,
+    steerMult: 1.09,
+    driftAngleMult: 1.14,
+    driftScrubMult: 0.83,
+    driftChargeMult: 1.12,
+    boostPowerMult: 1.09,
+    collisionRetainMult: 0.56,
+    wallRetainMult: 0.89,
+    bumpBounceMult: 1.14,
   },
   imp: {
     // Bunta's Subaru Impreza WRX STI Type R Version V GC8 ("THE IMP"):
     // Boxer AWD touge king — razor-sharp traction, explosive corner exit & balanced high-speed drift
     id: 'imp',
-    topSpeedMult: 1.015,
-    boostSpeedMult: 1.025,
-    accelMult: 1.06,
-    gripMult: 1.09,
-    driftAngleMult: 1.04,
-    driftScrubMult: 0.87,
-    boostPowerMult: 1.05,
+    topSpeedMult: 1.020,
+    boostSpeedMult: 1.028,
+    accelMult: 1.062,
+    gripMult: 1.10,
+    steerMult: 1.06,
+    driftAngleMult: 1.05,
+    driftScrubMult: 0.86,
+    driftChargeMult: 1.06,
+    boostPowerMult: 1.06,
+    collisionRetainMult: 0.66,
+    wallRetainMult: 0.94,
+    bumpBounceMult: 0.90,
   },
 };
 
@@ -150,15 +186,23 @@ export class CarPhysics {
     this.driftIntensity = 0; // 0..1 smooth drift camera/effect blend
     this.normalSlipFactor = 0; // 0..1 realistic subtle rear-end slide during fast normal steering
     this.driftTime = 0;
+    this.driftChargeTime = 0;
     this.driftScore = 0;
     this.driftNeutralTime = 0;
     this.driftHeldByButton = false;
     this.driftBoostReady = false;
     this.driftSuperReady = false;
+    this.driftBufferTimer = 0;
+    this.driftBufferIsButton = false;
+    this.brakeDriftGrace = 0;
     this.boostCharge = 0;   // 0..100 earned strictly through drifting!
     this.boostTimer = 0;
     this.slipstream = 0;    // 0..1
     this.slipstreamNotified = false;
+    this.slipTarget = null; // { s, d, halfLen, halfWid } of closest lead car being drafted
+    this.crashSkidTimer = 0;
+    this.crashYawImpulse = 0;
+    this.crashYawVel = 0;
     this.gear = 1;
     this.rpm = 0.18;
     this.offroad = false;
@@ -181,34 +225,66 @@ export class CarPhysics {
   step(dt, input, roadSample) {
     const events = [];
     const safeDt = clamp(dt, 0.001, 0.05);
+    const prof = this.carProfile || CAR_PROFILES.f40;
 
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - safeDt);
     if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - safeDt * 2.8);
     if (this.nearMissCooldown > 0) this.nearMissCooldown = Math.max(0, this.nearMissCooldown - safeDt);
+    if (this.driftBufferTimer > 0) this.driftBufferTimer = Math.max(0, this.driftBufferTimer - safeDt);
+    if (this.brakeDriftGrace > 0) this.brakeDriftGrace = Math.max(0, this.brakeDriftGrace - safeDt);
+    if (this.crashSkidTimer > 0) this.crashSkidTimer = Math.max(0, this.crashSkidTimer - safeDt);
     if (this.comboTimer > 0) {
       this.comboTimer -= safeDt;
       if (this.comboTimer <= 0) this.combo = 1;
     }
 
+    // Damped impact yaw wobble spring (gives physical crash kick without locking player steering)
+    if (Math.abs(this.crashYawImpulse) > 0.0005 || Math.abs(this.crashYawVel) > 0.0005) {
+      const springAccel = -52.0 * this.crashYawImpulse - 9.5 * this.crashYawVel;
+      this.crashYawVel += springAccel * safeDt;
+      this.crashYawImpulse = clamp(this.crashYawImpulse + this.crashYawVel * safeDt, -0.36, 0.36);
+    } else {
+      this.crashYawImpulse = 0;
+      this.crashYawVel = 0;
+    }
+
     const useAnalog = Boolean(input.analogSteerActive) && Number.isFinite(input.analogSteer);
     let steerInput;
     if (useAnalog) {
-      // Direct continuous analog steering — bypasses binary keyboard ramp/damping
+      // Ultra-low-latency analog filtering removes 120Hz touch micro-jitter while keeping crisp response
       steerInput = clamp(input.analogSteer, -1, 1);
-      this.steerAngle = steerInput;
+      const analogRate = 32.0 * (prof.steerMult || 1);
+      this.steerAngle = lerp(this.steerAngle, steerInput, 1 - Math.exp(-analogRate * safeDt));
     } else {
       steerInput = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      const steerRate = steerInput !== 0 ? 7.8 : 10.5;
+      const isCounterSteer = steerInput !== 0 && steerInput * this.steerAngle < -0.04;
+      const baseRate = isCounterSteer ? 16.5 : steerInput !== 0 ? 8.6 : 12.5;
+      const highSpeedDamp = !isCounterSteer && steerInput !== 0 && this.speed > 65 ? 0.90 : 1.0;
+      const steerRate = baseRate * (prof.steerMult || 1) * highSpeedDamp;
       this.steerAngle = lerp(this.steerAngle, steerInput, 1 - Math.exp(-steerRate * safeDt));
     }
 
     const brakeJustPressed = input.down && !this.prevBrakeHeld;
+    const driftJustPressed = Boolean(input.drift && !this.prevBoostKey);
     this.prevBrakeHeld = !!input.down;
 
-    // 1. OutRun 2006 Powerslide / Drift Logic (No free press-to-boost; earn boost after 0.40s drift!)
-    const steerTrigger = Math.abs(steerInput) > 0.12;
-    const canShiftDrift = input.drift && this.speed > 26 && steerTrigger && !this.offroad;
-    const canBrakeTapDrift = brakeJustPressed && this.speed > 34 && steerTrigger && !this.offroad;
+    // 1. OutRun 2006 Powerslide / Drift Logic with 0.14s input buffer & brake-tap entry grace
+    if ((driftJustPressed || brakeJustPressed) && !this.drifting && !this.offroad && this.speed > 24) {
+      this.driftBufferTimer = 0.14;
+      this.driftBufferIsButton = Boolean(input.drift);
+    }
+
+    const steerTrigger = Math.abs(steerInput) > 0.10;
+    const canShiftDrift =
+      (input.drift || (this.driftBufferTimer > 0 && this.driftBufferIsButton)) &&
+      this.speed > 24 &&
+      steerTrigger &&
+      !this.offroad;
+    const canBrakeTapDrift =
+      (brakeJustPressed || (this.driftBufferTimer > 0 && !this.driftBufferIsButton)) &&
+      this.speed > 30 &&
+      steerTrigger &&
+      !this.offroad;
 
     if (!this.drifting) {
       this.driftBoostReady = false;
@@ -217,29 +293,35 @@ export class CarPhysics {
         this.drifting = true;
         this.driftDir = Math.sign(steerInput);
         this.driftTime = 0;
+        this.driftChargeTime = 0;
         this.driftScore = 0;
         this.driftNeutralTime = 0;
         this.driftHeldByButton = canShiftDrift;
+        this.driftBufferTimer = 0;
+        if (canBrakeTapDrift && !canShiftDrift) {
+          this.brakeDriftGrace = 0.14;
+        }
         events.push({ type: 'drift_start', dir: this.driftDir });
       } else if (this.boostTimer <= 0) {
         // Decay drift meter smoothly when not drifting so turbo gauge shows live earned readiness
         this.boostCharge = Math.max(0, this.boostCharge - safeDt * 18);
       }
     } else {
-      // Sustain drift smoothly while turning or holding DRFT; release after >= 0.40s for Turbo Boost!
+      // Sustain drift smoothly while turning or holding DRFT; release after >= 0.40s charge for Turbo Boost!
       this.driftTime += safeDt;
+      this.driftChargeTime += safeDt * (prof.driftChargeMult || 1);
       const speedNorm = clamp(this.speed / TOP_SPEED, 0, 1.3);
       this.driftScore += Math.round(safeDt * 920 * speedNorm);
       this.score += safeDt * 520 * speedNorm;
 
       const wasReady = this.driftBoostReady;
-      this.driftBoostReady = this.driftTime >= DRIFT_BOOST_MIN_TIME;
-      this.driftSuperReady = this.driftTime >= DRIFT_SUPER_TIME;
+      this.driftBoostReady = this.driftChargeTime >= DRIFT_BOOST_MIN_TIME;
+      this.driftSuperReady = this.driftChargeTime >= DRIFT_SUPER_TIME;
       if (this.driftBoostReady && !wasReady) {
         events.push({ type: 'drift_ready' });
       }
       // Show live charge filling smoothly: ~44% at 0.40s (ready), 100% at 0.90s (super ready)
-      this.boostCharge = clamp((this.driftTime / DRIFT_SUPER_TIME) * 100, 0, 100);
+      this.boostCharge = clamp((this.driftChargeTime / DRIFT_SUPER_TIME) * 100, 0, 100);
 
       if (Math.abs(steerInput) < 0.05) {
         this.driftNeutralTime += safeDt;
@@ -247,6 +329,7 @@ export class CarPhysics {
         this.driftNeutralTime = 0;
         if (Math.sign(steerInput) === this.driftDir) {
           this.driftTime = Math.min(this.driftTime, 8.0);
+          this.driftChargeTime = Math.min(this.driftChargeTime, 8.0);
         }
       }
 
@@ -258,8 +341,8 @@ export class CarPhysics {
         this.driftNeutralTime >= 0.34;
 
       if (endBecauseOffroad || endBecauseRelease) {
-        if (!endBecauseOffroad && this.driftTime >= DRIFT_BOOST_MIN_TIME) {
-          if (this.driftTime >= DRIFT_SUPER_TIME) {
+        if (!endBecauseOffroad && this.driftChargeTime >= DRIFT_BOOST_MIN_TIME) {
+          if (this.driftChargeTime >= DRIFT_SUPER_TIME) {
             this.triggerBoost(events, 1.85, 8.5, 2);
           } else {
             this.triggerBoost(events, 1.25, 6.0, 1);
@@ -270,6 +353,7 @@ export class CarPhysics {
         this.drifting = false;
         this.driftDir = 0;
         this.driftTime = 0;
+        this.driftChargeTime = 0;
         this.driftScore = 0;
         this.driftNeutralTime = 0;
         this.driftHeldByButton = false;
@@ -285,7 +369,7 @@ export class CarPhysics {
       this.boostCharge = clamp((this.boostTimer / 1.85) * 100, 0, 100);
     }
 
-    // Smooth dramatic OutRun 2006 tail-out drift slip angle (~32°–39°) & realistic subtle slide on normal steering (~5°–12°)
+    // Smooth dramatic OutRun 2006 tail-out drift slip angle (~32°–42°) & realistic subtle slide on normal steering (~5°–12°)
     this.driftIntensity = lerp(
       this.driftIntensity,
       this.drifting ? 1 : 0,
@@ -299,7 +383,6 @@ export class CarPhysics {
       ? clamp((Math.abs(this.steerAngle) * 0.85 + Math.abs(cornerLoad) * 0.5) * speedFactor, 0, 1)
       : 0;
 
-    const prof = this.carProfile || CAR_PROFILES.f40;
     const deepAngle = (0.56 + 0.12 * (steerInput * this.driftDir > 0.25 ? 1 : 0)) * prof.driftAngleMult;
     const targetDriftAngle = this.drifting
       ? -this.driftDir * deepAngle
@@ -316,17 +399,22 @@ export class CarPhysics {
     const throttleHeld = Boolean(input.up || (input.autoGas && !input.down));
 
     if (throttleHeld || this.boostTimer > 0) {
-      // Punchy launch in Gears 1-3, realistic aerodynamic drag climb across Gears 4-5 toward ~295+ km/h
+      // Punchy launch in Gears 1-3, EV instant low-end surge when configured, aero drag climb toward car top speed
       const dragCurve = Math.pow(Math.max(0, 1 - speedFrac), 1.55);
-      const accelBase = this.boostTimer > 0
+      let accelBase = this.boostTimer > 0
         ? 27.5 * prof.boostPowerMult
         : (18.0 * prof.accelMult) + slipAdd * 0.6;
+      if (this.boostTimer <= 0 && prof.evLowTorque && speedFrac < 0.65) {
+        accelBase *= lerp(prof.evLowTorque, 1.0, speedFrac / 0.65);
+      }
       const accel = this.boostTimer > 0
         ? accelBase * (0.36 + 0.92 * (1 - speedFrac))
         : accelBase * (0.12 + 1.18 * dragCurve);
       this.speed += accel * safeDt;
     } else if (input.down) {
-      this.speed -= 48 * safeDt;
+      // Brake-tap drift grace avoids killing corner entry momentum on initiation
+      const brakeDecel = this.brakeDriftGrace > 0 ? 16 : 48;
+      this.speed -= brakeDecel * safeDt;
     } else {
       this.speed -= (9.5 + 8.5 * speedFrac) * safeDt;
     }
@@ -336,22 +424,24 @@ export class CarPhysics {
     }
 
     if (this.drifting) {
-      // Cornering scrub during deep powerslide, rewarded by exit Turbo Boost after >=0.40s
+      // Cornering scrub during deep powerslide, rewarded by exit Turbo Boost after >=0.40s charge
       this.speed -= 3.6 * prof.driftScrubMult * safeDt;
     } else if (Math.abs(this.steerAngle) > 0.15 && this.speed > 35) {
       // Realistic slight tire scrub on hard high-speed normal steering
       this.speed -= Math.abs(this.steerAngle) * speedFrac * 2.2 * safeDt;
     }
 
-    // 3. Lateral Grip, Weight-Transfer Inertia & Centrifugal Pull
+    // 3. Lateral Grip, Weight-Transfer Inertia, Drift Apex Control & Centrifugal Pull
     const halfW = roadSample.halfWidth || 9.0;
-    const grip = (this.drifting ? 6.0 : 7.6) * prof.gripMult;
+    const grip = (this.drifting ? 6.2 : 7.8) * prof.gripMult;
 
-    // Desired lateral velocity from player steering (progressive weight inertia, never rigid/on-rails)
-    const steerLatMax = this.drifting ? 16.2 : 16.8;
-    let targetLat = this.steerAngle * steerLatMax * (0.35 + 0.65 * clamp(this.speed / 35, 0, 1));
+    let targetLat;
     if (this.drifting) {
-      targetLat += this.driftDir * 1.8;
+      const steerIntoDrift = steerInput * this.driftDir;
+      const driftSteerLat = this.steerAngle * (steerIntoDrift > 0 ? 17.6 : 15.6) * (0.38 + 0.62 * clamp(this.speed / 35, 0, 1));
+      targetLat = driftSteerLat + this.driftDir * 2.6;
+    } else {
+      targetLat = this.steerAngle * 16.8 * (0.35 + 0.65 * clamp(this.speed / 35, 0, 1));
     }
 
     // Thrilling yet forgiving centrifugal force pulling outward on bends
@@ -361,7 +451,7 @@ export class CarPhysics {
     this.latVel = lerp(this.latVel, combinedTargetLat, 1 - Math.exp(-grip * safeDt));
     this.d += this.latVel * safeDt;
 
-    // 4. Shoulder, Outer Guardrails & Y-Fork Gore Wedge (firmer ~14% off-road shoulder drag)
+    // 4. Shoulder, Outer Guardrails & Y-Fork Gore Wedge (per-car wall momentum retention!)
     this.offroad = Math.abs(this.d) > halfW;
     if (this.offroad) {
       const offCap = 48.0; // ~173 km/h
@@ -376,9 +466,13 @@ export class CarPhysics {
     const outerLimit = halfW + 3.2;
     if (Math.abs(this.d) > outerLimit) {
       const side = Math.sign(this.d);
+      const wallRetain = prof.wallRetainMult ?? 0.92;
+      const bounce = prof.bumpBounceMult ?? 1.0;
       this.d = side * outerLimit;
-      this.latVel = -side * 5.5;
-      this.speed = Math.max(18, this.speed * 0.92);
+      this.latVel = -side * (5.2 * bounce);
+      this.speed = Math.max(18, this.speed * wallRetain);
+      this.crashSkidTimer = Math.max(this.crashSkidTimer, 0.32);
+      this.crashYawVel += side * 2.4 * bounce;
       this.scrapingWall = true;
       events.push({ type: 'scrape', side });
     }
@@ -389,8 +483,9 @@ export class CarPhysics {
       if (Math.abs(this.d) < minAbsD) {
         const pushSide = this.d < 0 ? -1 : 1;
         this.d = pushSide * minAbsD;
-        this.latVel = pushSide * 6.5;
-        this.speed = Math.max(20, this.speed * 0.94);
+        this.latVel = pushSide * 6.5 * (prof.bumpBounceMult ?? 1.0);
+        this.speed = Math.max(20, this.speed * Math.min(0.96, (prof.wallRetainMult ?? 0.92) + 0.02));
+        this.crashSkidTimer = Math.max(this.crashSkidTimer, 0.36);
         this.damageFlash = Math.max(this.damageFlash, 0.4);
         events.push({ type: 'scrape', side: -pushSide });
       }
@@ -421,8 +516,10 @@ export class CarPhysics {
   }
 
   triggerBoost(events, duration = 1.25, speedKick = 6.0, tier = 1) {
+    const prof = this.carProfile || CAR_PROFILES.f40;
+    const boostMax = BOOST_SPEED * (prof.boostSpeedMult || 1) + this.slipstream * SLIP_BONUS;
     this.boostTimer = duration;
-    this.speed = Math.min(BOOST_SPEED + this.slipstream * SLIP_BONUS, this.speed + speedKick);
+    this.speed = Math.min(boostMax, this.speed + speedKick * (prof.boostPowerMult || 1));
     events.push({ type: 'boost', tier });
   }
 
@@ -461,10 +558,13 @@ export class CarPhysics {
   stepTraffic(dt, cars, course, passive = false, densityMult = 1.0) {
     const events = [];
     const safeDt = clamp(dt, 0.001, 0.05);
+    const prof = this.carProfile || CAR_PROFILES.f40;
     const lanes = [-6.4, -2.15, 2.15, 6.4];
     const safeDensity = clamp(densityMult || 1.0, 0.35, 2.0);
     const invSqrtD = 1 / Math.sqrt(safeDensity);
     let draftingNow = false;
+    let bestDraftCar = null;
+    let bestDraftDz = Infinity;
 
     const curStage = course.getCurrentStage();
     for (const car of cars) {
@@ -584,26 +684,36 @@ export class CarPhysics {
       const dz = car.s - this.s;
       const dx = Math.abs(this.d - car.d);
 
-      // Signature OutRun 2006 Slipstream draft cone
-      if (dz > 6.0 && dz < 58.0 && dx < 2.3 && this.speed > 34 && !this.offroad) {
+      // Signature OutRun 2006 Slipstream draft cone + lead-car wake target tracking
+      if (dz > 6.0 && dz < 62.0 && dx < 2.45 && this.speed > 34 && !this.offroad) {
         draftingNow = true;
+        if (dz < bestDraftDz) {
+          bestDraftDz = dz;
+          bestDraftCar = car;
+        }
       }
 
-      // Arcade collision check with firmer (~14% stronger) speed loss on traffic bumps
+      // Arcade collision check with per-car momentum retention, bounce stability & crash skid trigger
       const halfLen = car.halfLen || 2.2;
       const halfWid = car.halfWid || 0.96;
       if (dz > -(halfLen + 1.4) && dz < (halfLen + 2.0) && dx < (halfWid + 0.99) && this.invulnTimer <= 0) {
         const pushDir = this.d >= car.d ? 1 : -1;
+        const retain = prof.collisionRetainMult ?? 0.62;
+        const bounce = prof.bumpBounceMult ?? 1.0;
+        const heavyTraffic = car.variant === 'hk_bus' || car.variant === 'lorry' ? 0.92 : 1.0;
+        const impactSpeed = this.speed;
         this.d = car.d + pushDir * (halfWid + 1.64);
-        this.latVel = pushDir * 7.5;
-        this.speed = Math.max(car.speed * 0.68, this.speed * 0.62);
+        this.latVel = pushDir * (7.4 * bounce);
+        this.speed = Math.max(car.speed * (retain + 0.06), this.speed * retain * heavyTraffic);
+        this.crashSkidTimer = clamp(0.55 + (impactSpeed / TOP_SPEED) * 0.45, 0.55, 1.05);
+        this.crashYawVel = pushDir * (4.2 * bounce);
         this.combo = 1;
         this.comboTimer = 0;
         this.slipstream = 0;
         this.damageFlash = 0.85;
         this.invulnTimer = 0.6;
         car.nearMissAwarded = true;
-        events.push({ type: 'bump', side: pushDir });
+        events.push({ type: 'bump', side: pushDir, severity: clamp(impactSpeed / TOP_SPEED, 0.3, 1.2) });
       } else if (
         !car.nearMissAwarded &&
         dz < -2.6 &&
@@ -627,6 +737,14 @@ export class CarPhysics {
     }
 
     if (!passive) {
+      this.slipTarget = bestDraftCar
+        ? {
+            s: bestDraftCar.s,
+            d: bestDraftCar.d,
+            halfLen: bestDraftCar.halfLen || 2.2,
+            halfWid: bestDraftCar.halfWid || 0.96,
+          }
+        : null;
       if (draftingNow) {
         this.slipstream = Math.min(1, this.slipstream + safeDt * 1.45);
         this.boostCharge = Math.min(100, this.boostCharge + safeDt * 20);
