@@ -7858,73 +7858,124 @@ export function getBiomePropTemplates(THREE, textures) {
     })(),
 
     hkChtRing: (() => {
-      // Authentic Hung Hom Cross-Harbour Tunnel concrete arch with iconic cream ceramic wall tiles & twin bright fluorescent light tubes
+      // Authentic Hung Hom Cross-Harbour Tunnel submerged tube (photo-5):
+      // Curved cream-beige ribbed/tiled side walls curving into a flat weathered concrete ceiling,
+      // continuous bright-white fluorescent strips in both upper coves, raised curbs, and iconic red left fire pipe!
       const innerHalfW = 14.0;
-      const outerHalfW = 16.2;
-      const wallH = 6.2;
-      const crownY = 10.8;
-      const outerCrownY = 13.0;
+      const topHalfW = 11.4;
+      const outerHalfW = 16.4;
+      const crownY = 9.2;
+      const outerCrownY = 11.6;
       const depth = 10.6;
 
+      // Outer structural dark concrete shell + flat dark weathered ceiling
       const shape = new THREE.Shape();
       shape.moveTo(-outerHalfW, -12.0);
-      shape.lineTo(-outerHalfW, wallH + 2.2);
-      shape.quadraticCurveTo(-outerHalfW, outerCrownY, -6.5, outerCrownY);
-      shape.lineTo(6.5, outerCrownY);
-      shape.quadraticCurveTo(outerHalfW, outerCrownY, outerHalfW, wallH + 2.2);
+      shape.lineTo(-outerHalfW, outerCrownY);
+      shape.lineTo(outerHalfW, outerCrownY);
       shape.lineTo(outerHalfW, -12.0);
       shape.lineTo(innerHalfW, -12.0);
-      shape.lineTo(innerHalfW, wallH);
-      shape.quadraticCurveTo(innerHalfW, crownY, 7.2, crownY);
-      shape.lineTo(-7.2, crownY);
-      shape.quadraticCurveTo(-innerHalfW, crownY, -innerHalfW, wallH);
+      shape.lineTo(innerHalfW, 1.2);
+      shape.quadraticCurveTo(innerHalfW - 0.1, 6.2, topHalfW, crownY);
+      shape.lineTo(-topHalfW, crownY);
+      shape.quadraticCurveTo(-innerHalfW + 0.1, 6.2, -innerHalfW, 1.2);
       shape.lineTo(-innerHalfW, -12.0);
       shape.closePath();
 
       const shellGeo = markShared(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 8 }));
       shellGeo.translate(0, 0, -depth / 2);
 
-      // Iconic HK Cross-Harbour Tunnel glossy cream/off-white ceramic wall tile dado
-      const tileParts = [
-        (() => { const tL = new THREE.BoxGeometry(0.24, 5.4, depth); tL.translate(-innerHalfW + 0.10, 3.1, 0); return tL; })(),
-        (() => { const tR = new THREE.BoxGeometry(0.24, 5.4, depth); tR.translate(innerHalfW - 0.10, 3.1, 0); return tR; })(),
+      // Curved cream-beige ribbed tiled wall lining along both sides (curving inward as height rises, matching photo-5!)
+      const wallSegs = [
+        { y0: 0.9, y1: 3.1, x0: 13.75, x1: 13.55, tilt: 0.09 },
+        { y0: 3.1, y1: 5.5, x0: 13.55, x1: 12.95, tilt: 0.24 },
+        { y0: 5.5, y1: 8.1, x0: 12.95, x1: 11.85, tilt: 0.40 },
       ];
+      const tileParts = [];
+      for (const side of [-1, 1]) {
+        for (const seg of wallSegs) {
+          const sh = Math.hypot(seg.y1 - seg.y0, seg.x0 - seg.x1);
+          const g = new THREE.BoxGeometry(0.26, sh + 0.16, depth * 1.01);
+          g.rotateZ(side * seg.tilt);
+          g.translate(side * (seg.x0 + seg.x1) * 0.5, (seg.y0 + seg.y1) * 0.5, 0);
+          tileParts.push(g);
+        }
+      }
       const tileGeo = mergeGeometries(THREE, tileParts);
       tileParts.forEach((g) => g.dispose());
 
-      // Concrete curbs, handrails & transverse dark acoustic ceiling ribs
+      // Procedural cream-beige ribbed/tiled wall texture (subtle vertical arch-rib bands + warm tile sheen)
+      const wallCv = document.createElement('canvas');
+      wallCv.width = 256; wallCv.height = 256;
+      const wc = wallCv.getContext('2d');
+      wc.fillStyle = '#e7dcc5';
+      wc.fillRect(0, 0, 256, 256);
+      // Subtle vertical concrete/tile rib shadow bands like real CHT circular tube lining
+      for (let x = 0; x < 256; x += 32) {
+        wc.fillStyle = 'rgba(110,98,80,0.16)';
+        wc.fillRect(x, 0, 7, 256);
+        wc.fillStyle = 'rgba(255,250,238,0.14)';
+        wc.fillRect(x + 7, 0, 4, 256);
+      }
+      // Subtle horizontal tile courses + lower exhaust patina
+      wc.fillStyle = 'rgba(90,82,68,0.08)';
+      for (let y = 0; y < 256; y += 16) wc.fillRect(0, y, 256, 1);
+      const wg = wc.createLinearGradient(0, 0, 0, 256);
+      wg.addColorStop(0, 'rgba(255,252,240,0.18)');
+      wg.addColorStop(0.55, 'rgba(0,0,0,0)');
+      wg.addColorStop(1, 'rgba(72,62,48,0.28)');
+      wc.fillStyle = wg;
+      wc.fillRect(0, 0, 256, 256);
+      const wallTex = new THREE.CanvasTexture(wallCv);
+      wallTex.wrapS = THREE.RepeatWrapping;
+      wallTex.wrapT = THREE.RepeatWrapping;
+      if (THREE.SRGBColorSpace) wallTex.colorSpace = THREE.SRGBColorSpace;
+      wallTex.needsUpdate = true;
+      markShared(wallTex);
+
+      // Raised concrete curbs, dark horizontal conduit rail, central ceiling concrete seam & upper vent boxes
       const ribParts = [
-        (() => { const topRib = new THREE.BoxGeometry(19.5, 0.55, 0.55); topRib.translate(0, crownY - 0.25, 0); return topRib; })(),
-        (() => { const cL = new THREE.BoxGeometry(1.50, 0.72, depth); cL.translate(-innerHalfW + 0.75, 0.36, 0); return cL; })(),
-        (() => { const cR = new THREE.BoxGeometry(1.50, 0.72, depth); cR.translate(innerHalfW - 0.75, 0.36, 0); return cR; })(),
-        (() => { const gL = new THREE.BoxGeometry(0.16, 0.36, depth); gL.translate(-innerHalfW + 1.44, 0.88, 0); return gL; })(),
-        (() => { const gR = new THREE.BoxGeometry(0.16, 0.36, depth); gR.translate(innerHalfW - 1.44, 0.88, 0); return gR; })(),
+        (() => { const seam = new THREE.BoxGeometry(1.15, 0.22, depth * 1.01); seam.translate(0, crownY - 0.08, 0); return seam; })(),
+        (() => { const cL = new THREE.BoxGeometry(1.55, 0.92, depth * 1.01); cL.translate(-innerHalfW + 0.78, 0.46, 0); return cL; })(),
+        (() => { const cR = new THREE.BoxGeometry(1.55, 0.92, depth * 1.01); cR.translate(innerHalfW - 0.78, 0.46, 0); return cR; })(),
+        // Mid-wall horizontal steel handrail / cable conduit on both curved walls
+        (() => { const rL = new THREE.BoxGeometry(0.14, 0.14, depth * 1.01); rL.translate(-12.95, 5.1, 0); return rL; })(),
+        (() => { const rR = new THREE.BoxGeometry(0.14, 0.14, depth * 1.01); rR.translate(12.95, 5.1, 0); return rR; })(),
+        // Dark upper-cove exhaust/vent louver housings right below the continuous white light strips
+        (() => { const vL = new THREE.BoxGeometry(0.32, 0.46, 2.2); vL.translate(-11.95, 7.65, 0); return vL; })(),
+        (() => { const vR = new THREE.BoxGeometry(0.32, 0.46, 2.2); vR.translate(11.95, 7.65, 0); return vR; })(),
       ];
       const ribGeo = mergeGeometries(THREE, ribParts);
       ribParts.forEach((g) => g.dispose());
 
-      // Continuous twin bright-white Cross-Harbour Tunnel fluorescent ceiling light strips!
+      // Continuous bright-white Cross-Harbour Tunnel fluorescent light strips tucked in BOTH upper wall-ceiling coves!
       const fluoParts = [
-        (() => { const fL = new THREE.BoxGeometry(0.58, 0.18, depth * 0.94); fL.translate(-6.8, crownY - 0.72, 0); return fL; })(),
-        (() => { const fR = new THREE.BoxGeometry(0.58, 0.18, depth * 0.94); fR.translate(6.8, crownY - 0.72, 0); return fR; })(),
+        (() => { const fL = new THREE.BoxGeometry(0.62, 0.34, depth * 1.01); fL.rotateZ(-0.42); fL.translate(-11.65, crownY - 0.58, 0); return fL; })(),
+        (() => { const fR = new THREE.BoxGeometry(0.62, 0.34, depth * 1.01); fR.rotateZ(0.42); fR.translate(11.65, crownY - 0.58, 0); return fR; })(),
       ];
       const fluoGeo = mergeGeometries(THREE, fluoParts);
       fluoParts.forEach((g) => g.dispose());
 
-      // Amber roadside cat-eye curb reflectors
-      const catParts = [
-        (() => { const dL = new THREE.BoxGeometry(0.16, 0.22, 1.2); dL.translate(-innerHalfW + 1.54, 0.90, 0); return dL; })(),
-        (() => { const dR = new THREE.BoxGeometry(0.16, 0.22, 1.2); dR.translate(innerHalfW - 1.54, 0.90, 0); return dR; })(),
-      ];
-      const catGeo = mergeGeometries(THREE, catParts);
-      catParts.forEach((g) => g.dispose());
+      // Iconic red fire-main pipe running continuously along the lower-left curb (photo-5!)
+      const pipeGeo = markShared(new THREE.BoxGeometry(0.24, 0.24, depth * 1.01));
+      pipeGeo.translate(-innerHalfW + 1.48, 1.06, 0);
 
       return [
-        { geometry: shellGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262a32, roughness: 0.86 })) },
-        { geometry: tileGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xeee6d5, roughness: 0.26, metalness: 0.08 })) },
-        { geometry: ribGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.72 })) },
-        { geometry: fluoGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xf4fbff })) },
-        { geometry: catGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffb830 })) },
+        { geometry: shellGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x32363e, roughness: 0.84 })) },
+        {
+          geometry: tileGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: wallTex,
+            emissive: 0x5c503e,
+            emissiveIntensity: 0.72,
+            roughness: 0.34,
+            metalness: 0.06,
+          })),
+        },
+        { geometry: ribGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x454b54, roughness: 0.74 })) },
+        { geometry: fluoGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xf6fbff })) },
+        { geometry: pipeGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xc82424, emissive: 0x3a0808, roughness: 0.42 })) },
       ];
     })(),
 
@@ -12079,79 +12130,375 @@ export function createHkColiseum(THREE, textures) {
 }
 
 /**
- * 9. Hung Hom Cross-Harbour Tunnel Toll Plaza & HKeToll Gantry (紅磡海底隧道收費廣場).
+ * 9. Hung Hom Cross-Harbour Tunnel Toll Plaza, Footbridge, Bus Interchange & Admin Building (photo-4).
  */
 export function createChtTollPlaza(THREE, textures, spanWidth = 30) {
   const g = new THREE.Group();
   const halfW = spanWidth * 0.5;
-  const canopyMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8e0ea, roughness: 0.42, metalness: 0.32 }));
-  const greenTrimMat = markShared(new THREE.MeshStandardMaterial({ color: 0x006a42, roughness: 0.45 }));
-  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525d6c, metalness: 0.68, roughness: 0.36 }));
-  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a202c, roughness: 0.7 }));
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcfd4dc, roughness: 0.62 }));
+  const tealBridgeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b8698, roughness: 0.48, metalness: 0.16 }));
+  const canopyMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe2e7ee, roughness: 0.42, metalness: 0.24 }));
+  const yellowBoothMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6b41e, roughness: 0.44, metalness: 0.18 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525d6c, metalness: 0.62, roughness: 0.38 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a202c, roughness: 0.72 }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x26384c, emissive: 0x1c2c3c, roughness: 0.22, metalness: 0.55 }));
 
-  // Outer piers strictly clear of all 4 lanes (|x| = 15.2)
+  // 1. Wide Hung Hom Pedestrian Footbridge / Overpass spanning the entire toll plaza (photo-4!)
+  const bridgeW = spanWidth + 34.0;
   for (const sx of [-1, 1]) {
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 22.0, 4.2), steelMat);
-    pier.position.set(sx * halfW, -1.0, 0);
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.0, 22.0, 4.4), concMat);
+    pier.position.set(sx * (halfW + 1.2), -1.0, 0);
     g.add(pier);
+    const outerPier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 22.0, 3.8), concMat);
+    outerPier.position.set(sx * (halfW + 15.5), -1.0, 0);
+    g.add(outerPier);
   }
+  const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(bridgeW, 1.35, 6.4), concMat);
+  bridgeDeck.position.set(0, 8.2, 0);
+  const tealFascia = new THREE.Mesh(new THREE.BoxGeometry(bridgeW + 0.4, 1.25, 6.7), tealBridgeMat);
+  tealFascia.position.set(0, 9.45, 0);
+  const bridgeRoof = new THREE.Mesh(new THREE.BoxGeometry(bridgeW + 0.8, 0.42, 7.2), canopyMat);
+  bridgeRoof.position.set(0, 11.4, 0);
+  g.add(bridgeDeck, tealFascia, bridgeRoof);
 
-  // Sleek HKeToll overhead toll canopy spanning full expressway width (y = 7.4..9.2)
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 3.0, 1.5, 5.2), canopyMat);
-  canopy.position.set(0, 8.2, 0);
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 3.2, 0.55, 5.4), greenTrimMat);
-  fascia.position.set(0, 9.1, 0);
-  g.add(canopy, fascia);
+  // Lower toll canopy tucked directly under the footbridge (photo-4!)
+  const tollCanopy = new THREE.Mesh(new THREE.BoxGeometry(bridgeW - 4.0, 0.75, 4.8), canopyMat);
+  tollCanopy.position.set(0, 5.9, 1.4);
+  g.add(tollCanopy);
 
-  // Iconic HK Green Overhead Sign ("紅磡海底隧道 CROSS-HARBOUR TUNNEL · 港島 HONG KONG")
-  const signTex = makeHkHighwaySignTex(THREE, '紅磡海底隧道 (C)', 'CROSS-HARBOUR TUNNEL · HONG KONG ISLAND', '1', true, 'HKeToll 易通行 · 不停⾞繳費');
+  // Iconic Yellow AUTOTOL / HKeToll & Green HK Island Overhead Signs mounted along the footbridge
+  const signTex = makeHkHighwaySignTex(THREE, '紅磡海底隧道 (C)', 'CROSS-HARBOUR TUNNEL · HONG KONG ISLAND', '1', true, 'AUTOTOL / HKeToll 易通行');
   const signMat = new THREE.MeshBasicMaterial({ map: signTex });
-  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(18.5, 4.4, 0.38), [
+  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(18.0, 4.0, 0.36), [
     darkMat, darkMat, darkMat, darkMat, signMat, signMat,
   ]);
-  signBoard.position.set(0, 11.4, 2.4);
+  signBoard.position.set(0, 13.6, 3.4);
   g.add(signBoard);
 
-  // Glowing green lane arrows (↑) above all 4 highway lanes!
-  const greenMat = markShared(new THREE.MeshBasicMaterial({ color: 0x26ff82 }));
+  const autoTex = makeHkNeonSignTex(THREE, ['AUTOTOL', '易通行'], '#f5c418', '#141820', '#141820', null, 256, 112);
+  const autoMat = new THREE.MeshBasicMaterial({ map: autoTex });
+  for (const ax of [-10.5, 10.5]) {
+    const ab = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.45, 0.32), [
+      darkMat, darkMat, darkMat, darkMat, autoMat, autoMat,
+    ]);
+    ab.position.set(ax, 7.2, 3.85);
+    g.add(ab);
+  }
+
+  // Glowing green lane arrows (↓) above all 4 drivable lanes
   const arrowTex = makeHkNeonSignTex(THREE, ['↓'], '#081a10', '#26ff82', '#26ff82', null, 128, 128);
   const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex });
   for (const lx of [-6.4, -2.15, 2.15, 6.4]) {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.32), [
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 0.32), [
       darkMat, darkMat, darkMat, darkMat, arrowMat, arrowMat,
     ]);
-    box.position.set(lx, 7.2, 2.65);
+    box.position.set(lx, 6.2, 3.9);
     g.add(box);
-    const scanner = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.2, 0.4), greenMat);
-    scanner.position.set(lx, 7.35, -1.6);
-    g.add(scanner);
   }
+
+  // 2. Iconic Yellow-and-Grey Hung Hom Toll Booth Kiosks flanking the outer plaza shoulders (strictly clear of drivable road!)
+  for (const bx of [-16.6, -21.2, -25.8, 16.6, 21.2, 25.8]) {
+    const island = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 8.8), concMat);
+    island.position.set(bx, 0.28, 1.4);
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(1.35, 3.1, 3.4), yellowBoothMat);
+    booth.position.set(bx, 2.05, 1.4);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.15, 2.4), glassMat);
+    win.position.set(bx, 2.55, 1.4);
+    g.add(island, booth, win);
+  }
+
+  // 3. Hung Hom Cross-Harbour Tunnel Bus Interchange (紅隧轉車站) White Curved Canopy + Red KMB Bus on left (photo-4!)
+  const busShelterRoof = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.45, 36.0), canopyMat);
+  busShelterRoof.position.set(-22.5, 4.4, 24.0);
+  g.add(busShelterRoof);
+  for (const bz of [10, 20, 30, 38]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.4, 0.32), steelMat);
+    post.position.set(-24.8, 2.2, bz);
+    g.add(post);
+  }
+  // Parked Red KMB Double-Decker Bus at the Hung Hom Bus Interchange (photo-4!)
+  const kmbRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc81d25, roughness: 0.36, metalness: 0.22 }));
+  const busBody = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.1, 11.4), kmbRedMat);
+  busBody.position.set(-18.2, 2.25, 22.0);
+  const busWin1 = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.95, 10.6), glassMat);
+  busWin1.position.set(-18.2, 3.35, 22.0);
+  const busWin2 = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.85, 10.2), glassMat);
+  busWin2.position.set(-18.2, 1.85, 22.0);
+  g.add(busBody, busWin1, busWin2);
+
+  // 4. CHT Administration Building (white horizontal-striped block + giant blue billboard on left behind footbridge, photo-4!)
+  const adminBody = new THREE.Mesh(new THREE.BoxGeometry(16.0, 22.0, 28.0), canopyMat);
+  adminBody.position.set(-34.0, 10.0, -18.0);
+  g.add(adminBody);
+  for (let fy = 4.5; fy <= 17.5; fy += 3.2) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(16.3, 1.25, 28.3), glassMat);
+    band.position.set(-34.0, fy, -18.0);
+    g.add(band);
+  }
+  const blueAdTex = makeHkNeonSignTex(THREE, ['HONG KONG', 'CROSS-HARBOUR', 'TUNNEL PLAZA'], '#1452b8', '#78c8ff', '#ffffff', null, 384, 512);
+  const blueAdMat = new THREE.MeshBasicMaterial({ map: blueAdTex });
+  const adminAd = new THREE.Mesh(new THREE.BoxGeometry(10.5, 13.5, 0.45), [
+    darkMat, darkMat, darkMat, darkMat, blueAdMat, blueAdMat,
+  ]);
+  adminAd.position.set(-31.0, 14.5, -3.7);
+  g.add(adminAd);
+
   void textures;
   return g;
 }
 
 /**
- * 10. Cross-Harbour Tunnel Emergency Exit Bay & Ceiling Jet Fans (海底隧道緊急出口).
+ * 9B. Iconic Hung Hom Cross-Harbour Tunnel Portal (HK_Cross_Harbour_Tunnel.jpg):
+ * Cream concrete "CROSS-HARBOUR TUNNEL" lintel beam, POAD pier badges, sloped sun-louvre canopy
+ * with twin diagonal white LED strips, hanging green/red lane signals, giant flanking billboards,
+ * sloped concrete retaining walls, left elevated flyover, and right Hung Hom office tower!
+ */
+export function createHkChtPortal(THREE, textures, type = 'entrance', spanWidth = 30) {
+  const g = new THREE.Group();
+  const halfW = spanWidth * 0.5;
+  const creamConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0xddd2bc, roughness: 0.72, metalness: 0.05 }));
+  const lightWallMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc9bfa8, roughness: 0.78 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c212a, roughness: 0.72 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x48515e, metalness: 0.55, roughness: 0.44 }));
+  const ledWhiteMat = markShared(new THREE.MeshBasicMaterial({ color: 0xf6fbff }));
+  const warmGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }));
+
+  // 1. Iconic Cream Concrete Portal Beam with Classic Serif "CROSS-HARBOUR TUNNEL" Lettering!
+  const beamCv = document.createElement('canvas');
+  beamCv.width = 1024; beamCv.height = 160;
+  const bc = beamCv.getContext('2d');
+  bc.fillStyle = '#ddd2bc';
+  bc.fillRect(0, 0, 1024, 160);
+  // Subtle concrete panel joints
+  bc.fillStyle = 'rgba(80,72,58,0.14)';
+  bc.fillRect(0, 0, 1024, 8);
+  bc.fillRect(0, 152, 1024, 8);
+  bc.fillStyle = '#1d2428';
+  bc.textAlign = 'center';
+  bc.textBaseline = 'middle';
+  bc.font = '700 66px Georgia, "Times New Roman", serif';
+  bc.fillText('CROSS-HARBOUR TUNNEL', 512, 84, 940);
+  const beamTex = new THREE.CanvasTexture(beamCv);
+  if (THREE.SRGBColorSpace) beamTex.colorSpace = THREE.SRGBColorSpace;
+  beamTex.needsUpdate = true;
+  markShared(beamTex);
+
+  const beamMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: beamTex,
+    emissive: 0x4a4438,
+    emissiveMap: beamTex,
+    emissiveIntensity: 0.45,
+    roughness: 0.68,
+  });
+
+  // Top lintel beam (y = 10.6 .. 13.8)
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 5.6, 3.2, 2.8), [
+    creamConcMat, creamConcMat, creamConcMat, creamConcMat, beamMat, beamMat,
+  ]);
+  lintel.position.set(0, 12.2, 0);
+  g.add(lintel);
+
+  // Monumental flanking cream concrete piers (-12 .. +14.8) with iconic green "POAD" corner badges!
+  const poadTex = makeHkNeonSignTex(THREE, ['POAD'], '#e6e8e2', '#1a8a48', '#147a3e', null, 192, 96);
+  const poadMat = new THREE.MeshBasicMaterial({ map: poadTex });
+  for (const sx of [-1, 1]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(4.0, 26.8, 3.4), creamConcMat);
+    pier.position.set(sx * (halfW + 1.8), 1.4, 0);
+    g.add(pier);
+
+    // Tall tapered cream wing wall descending from portal back into the tunnel bore (z = 0..-22)
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 22.5, 22.0), lightWallMat);
+    wing.position.set(sx * (halfW + 0.5), 0.2, -11.0);
+    g.add(wing);
+
+    // Green POAD badge on front of each pier
+    const poad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 0.25), [
+      darkMat, darkMat, darkMat, darkMat, poadMat, poadMat,
+    ]);
+    poad.position.set(sx * (halfW + 1.8), 6.2, 1.82);
+    g.add(poad);
+  }
+
+  // 2. Sloped/Curved Sun-Louvre Canopy descending behind the portal beam (z = -2..-20, y = 11.4..9.3)
+  const louvreCount = 5;
+  for (let i = 0; i < louvreCount; i++) {
+    const t = i / (louvreCount - 1);
+    const lz = -2.8 - t * 16.8;
+    const ly = 11.2 - t * 2.0;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 0.8, 0.65, 1.1), creamConcMat);
+    bar.position.set(0, ly, lz);
+    g.add(bar);
+  }
+  // Twin iconic diagonal sloped concrete ribs with bright glowing WHITE LED strips underneath (HK_Cross_Harbour_Tunnel.jpg!)
+  for (const rx of [-5.2, 5.2]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 19.5), creamConcMat);
+    rib.rotation.x = 0.11;
+    rib.position.set(rx, 10.2, -11.0);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 19.0), ledWhiteMat);
+    led.rotation.x = 0.11;
+    led.position.set(rx, 9.78, -11.0);
+    g.add(rib, led);
+  }
+
+  // 3. Hanging Black Lane-Control Gantry Boxes (Green ↓ & Red × signals under the sun-louvre!)
+  const greenArrowTex = makeHkNeonSignTex(THREE, ['↓'], '#0c1610', '#26ff82', '#26ff82', null, 128, 128);
+  const greenArrowMat = new THREE.MeshBasicMaterial({ map: greenArrowTex });
+  const redXTex = makeHkNeonSignTex(THREE, ['✕'], '#1a0a0c', '#ff3b3b', '#ff3b3b', null, 128, 128);
+  const redXMat = new THREE.MeshBasicMaterial({ map: redXTex });
+  const laneSignals = [
+    { x: -6.4, mat: greenArrowMat },
+    { x: -2.15, mat: greenArrowMat },
+    { x: 2.15, mat: greenArrowMat },
+    { x: 6.4, mat: redXMat },
+  ];
+  for (const sig of laneSignals) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.75, 0.42), [
+      darkMat, darkMat, darkMat, darkMat, sig.mat, sig.mat,
+    ]);
+    box.position.set(sig.x, 7.6, -4.5);
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.2, 0.16), steelMat);
+    strut.position.set(sig.x, 9.4, -4.5);
+    g.add(box, strut);
+  }
+
+  // Warm golden-amber sodium tunnel mouth glow (signature look of CHT entrance!)
+  const mouthGlow = new THREE.Mesh(new THREE.PlaneGeometry(spanWidth - 2.0, 9.2), warmGlowMat);
+  mouthGlow.position.set(0, 4.6, -16.0);
+  g.add(mouthGlow);
+
+  // 4. Hung Hom Approach Details (only on 'entrance' side — HK_Cross_Harbour_Tunnel.jpg!)
+  if (type === 'entrance') {
+    // Sloped white/cream concrete retaining walls flanking the tunnel approach (z = +2..+38)
+    for (const sx of [-1, 1]) {
+      const retWall = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.2, 36.0), lightWallMat);
+      retWall.position.set(sx * (halfW + 3.4), 2.2, 20.0);
+      const slopeCap = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.55, 36.4), creamConcMat);
+      slopeCap.rotation.z = sx * -0.26;
+      slopeCap.position.set(sx * (halfW + 3.4), 5.0, 20.0);
+      g.add(retWall, slopeCap);
+    }
+
+    // Left Giant Illuminated Approach Billboard (cinematic action movie / HK billboard perched on left slope!)
+    const leftAdCv = document.createElement('canvas');
+    leftAdCv.width = 512; leftAdCv.height = 256;
+    const lc = leftAdCv.getContext('2d');
+    const lg = lc.createLinearGradient(0, 0, 512, 256);
+    lg.addColorStop(0, '#0c1824');
+    lg.addColorStop(0.45, '#1e3a4c');
+    lg.addColorStop(1, '#d88c28');
+    lc.fillStyle = lg;
+    lc.fillRect(0, 0, 512, 256);
+    lc.fillStyle = 'rgba(255,235,175,0.22)';
+    lc.fillRect(24, 24, 170, 208);
+    lc.fillStyle = '#fff3c4';
+    lc.font = '900 78px "Noto Sans HK", "PingFang HK", sans-serif';
+    lc.textAlign = 'center';
+    lc.textBaseline = 'middle';
+    lc.fillText('導火綫', 340, 108);
+    lc.fillStyle = '#ffd24c';
+    lc.font = '700 28px sans-serif';
+    lc.fillText('FLASH POINT · 今夏獻映', 340, 178);
+    const leftAdTex = new THREE.CanvasTexture(leftAdCv);
+    if (THREE.SRGBColorSpace) leftAdTex.colorSpace = THREE.SRGBColorSpace;
+    leftAdTex.needsUpdate = true;
+    markShared(leftAdTex);
+    const leftAdMat = new THREE.MeshBasicMaterial({ map: leftAdTex });
+    const leftBoard = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.6, 17.0), [
+      leftAdMat, leftAdMat, darkMat, darkMat, darkMat, darkMat,
+    ]);
+    leftBoard.rotation.y = 0.24;
+    leftBoard.position.set(-(halfW + 4.4), 9.4, 15.0);
+    g.add(leftBoard);
+
+    // Right Wide Luxury Dark-Gold Retaining Wall Billboard (HK_Cross_Harbour_Tunnel.jpg right wall!)
+    const rightAdTex = makeHkNeonSignTex(THREE, ['PALMIERO · JEWELLERY DESIGN', 'HONG KONG · MASTERPIECE'], '#1b1712', '#c8a862', '#f4e4b8', null, 512, 160);
+    const rightAdMat = new THREE.MeshBasicMaterial({ map: rightAdTex });
+    const rightBoard = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, 22.0), [
+      rightAdMat, rightAdMat, darkMat, darkMat, darkMat, darkMat,
+    ]);
+    rightBoard.position.set(halfW + 0.1, 2.4, 19.0);
+    g.add(rightBoard);
+
+    // Iconic Red "慢駛! SLOW!" approach warning sign on right shoulder
+    const slowTex = makeHkNeonSignTex(THREE, ['慢駛!', 'SLOW!'], '#c81c24', '#ffffff', '#ffffff', null, 192, 192);
+    const slowMat = new THREE.MeshBasicMaterial({ map: slowTex });
+    const slowSign = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.2), [
+      darkMat, darkMat, darkMat, darkMat, slowMat, slowMat,
+    ]);
+    slowSign.position.set(halfW - 1.2, 2.2, 26.0);
+    g.add(slowSign);
+
+    // Left-side Elevated Concrete Flyover Ramp behind the left billboard (HK_Cross_Harbour_Tunnel.jpg!)
+    const flyDeck = new THREE.Mesh(new THREE.BoxGeometry(12.0, 1.6, 48.0), lightWallMat);
+    flyDeck.position.set(-(halfW + 18.0), 9.6, 14.0);
+    const flyPier = new THREE.Mesh(new THREE.BoxGeometry(3.2, 18.0, 3.6), lightWallMat);
+    flyPier.position.set(-(halfW + 18.0), 0.6, 14.0);
+    g.add(flyDeck, flyPier);
+
+    // Right-side Hung Hom Grey Horizontal-Banded Commercial Tower with Red Ground-Floor Bay Doors!
+    const towerMat = markShared(new THREE.MeshStandardMaterial({ color: 0x8a95a2, roughness: 0.62 }));
+    const bandGlassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x263444, emissive: 0x1c2836, roughness: 0.25, metalness: 0.5 }));
+    const redDoorMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa81c24, roughness: 0.52 }));
+    const rTower = new THREE.Mesh(new THREE.BoxGeometry(22.0, 56.0, 26.0), towerMat);
+    rTower.position.set(halfW + 19.0, 26.0, -4.0);
+    g.add(rTower);
+    for (let ty = 12; ty <= 50; ty += 4.2) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(22.3, 1.5, 26.3), bandGlassMat);
+      strip.position.set(halfW + 19.0, ty, -4.0);
+      g.add(strip);
+    }
+    for (const dx of [-5.0, 0, 5.0]) {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.5, 0.5), redDoorMat);
+      door.position.set(halfW + 16.0 + dx, 3.6, 9.1);
+      g.add(door);
+    }
+  } else {
+    // Exit portal faces the exiting player (+Z points back into tunnel, so rotate 180 deg)
+    g.rotation.y = Math.PI;
+  }
+
+  void textures;
+  return g;
+}
+
+/**
+ * 10. Cross-Harbour Tunnel Cross-Passage Emergency Doors, Wall Green Arrows & Ceiling Jet Fans (photo-5).
  */
 export function createChtExitBay(THREE) {
   const g = new THREE.Group();
-  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1d232d, metalness: 0.65, roughness: 0.42 }));
-  const exitTex = makeHkNeonSignTex(THREE, ['緊急出口', 'EMERGENCY EXIT'], '#064a28', '#42ff96', '#ffffff', null, 384, 144);
-  const exitMat = new THREE.MeshBasicMaterial({ map: exitTex });
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1d232d, metalness: 0.62, roughness: 0.44 }));
+  const doorMat = markShared(new THREE.MeshStandardMaterial({ color: 0x625a52, roughness: 0.68, metalness: 0.25 }));
+  const greenArrowTex = makeHkNeonSignTex(THREE, ['↑'], '#0a1c14', '#2dff9a', '#2dff9a', null, 128, 192);
+  const greenArrowMat = new THREE.MeshBasicMaterial({ map: greenArrowTex });
 
-  // Twin ceiling jet ventilation fans
-  for (const fx of [-4.2, 4.2]) {
-    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 3.2, 10), darkMat);
+  // Twin ceiling jet ventilation fans tucked cleanly below the flat dark ceiling (y = 8.4)
+  for (const fx of [-4.4, 4.4]) {
+    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 3.0, 10), darkMat);
     fan.rotation.x = Math.PI / 2;
-    fan.position.set(fx, 9.4, 0);
+    fan.position.set(fx, 8.35, 0);
     g.add(fan);
   }
-  // Glowing green HK tunnel EXIT sign mounted cleanly on right ceramic wall (x = 13.5)
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.45, 3.6), [
-    exitMat, exitMat, darkMat, darkMat, darkMat, darkMat,
-  ]);
-  sign.position.set(13.55, 4.2, 0);
-  g.add(sign);
+
+  // Recessed steel cross-passage doors + bracket-mounted glowing GREEN arrow signals on BOTH curved cream walls (photo-5!)
+  for (const side of [-1, 1]) {
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.30, 3.2, 2.2), darkMat);
+    doorFrame.rotation.z = side * 0.10;
+    doorFrame.position.set(side * 13.52, 2.45, 0);
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.9, 1.85), doorMat);
+    doorLeaf.rotation.z = side * 0.10;
+    doorLeaf.position.set(side * 13.48, 2.45, 0);
+    g.add(doorFrame, doorLeaf);
+
+    // Wall-mounted black signal housing with bright green arrow facing oncoming traffic (+Z)
+    const sigBox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.45, 0.36), [
+      darkMat, darkMat, darkMat, darkMat, greenArrowMat, greenArrowMat,
+    ]);
+    sigBox.position.set(side * 12.65, 4.15, 4.6);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 0.16), darkMat);
+    arm.position.set(side * 13.15, 4.15, 4.6);
+    g.add(sigBox, arm);
+  }
   return g;
 }
 

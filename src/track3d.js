@@ -61,6 +61,7 @@ import {
   createVictoriaHarbourSkyline,
   createHkColiseum,
   createChtTollPlaza,
+  createHkChtPortal,
   createChtExitBay,
   createSogoCausewayBay,
   createYeeWoCircularBridge,
@@ -69,7 +70,7 @@ import {
   createOneIslandEast,
   createCityplazaMall,
   createFireboatGrantham,
-} from './models.js?v=20261225d';
+} from './models.js?v=20261225e';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -3550,7 +3551,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         });
       }
     } else if (biome.id === 'hk_cht') {
-      // STG 3: Hung Hom Cross-Harbour Tunnel — Toll Plaza approach (0..14.5%), Cream-Tiled Bore (14.5..86%), HK Island Exit (86..100%)
+      // STG 3: Hung Hom Cross-Harbour Tunnel — Toll Plaza approach (0..14.5%), Curved Cream Bore (14.5..86%), HK Island Exit (86..100%)
       const boreStart = STAGE_LEN * 0.145;
       const boreEnd = STAGE_LEN * 0.86;
       if (ls >= boreStart && ls <= boreEnd) {
@@ -3558,19 +3559,26 @@ export function buildStageGroup(THREE, stageData, textures) {
           pushProp('hkChtRing', nd, 0);
         }
       } else {
-        // Open Hung Hom approach & HK Island exit streetlamps + flanking city towers
-        if (i % 9 === 0) {
+        // Open Hung Hom approach & HK Island exit streetlamps (clear of Toll Plaza & Portal)
+        const nearPlazaOrPortal =
+          Math.abs(ls - STAGE_LEN * 0.082) < 38 ||
+          Math.abs(ls - STAGE_LEN * 0.145) < 42 ||
+          Math.abs(ls - STAGE_LEN * 0.86) < 32;
+        if (i % 9 === 0 && !nearPlazaOrPortal) {
           pushProp('streetLampLeftLit', nd, -(hw + 6.0));
           pushProp('streetLampRightLit', nd, hw + 6.0);
           pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
           pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
         }
-        if (i % 10 === 4) {
-          const nearColiseum = ls < STAGE_LEN * 0.12;
-          if (!nearColiseum) {
-            pushProp('hkHighRise', nd, -(hw + 38 + rng() * 14), { y: -0.8, sx: 1.0, sy: 0.8 + rng() * 0.5, sz: 1.0, color: 0xd4dce6 });
+        // Set-back Hung Hom / Causeway Bay background skyline towers (never crowding the toll plaza or portal!)
+        if (i % 12 === 4) {
+          if (ls > STAGE_LEN * 0.88) {
+            pushProp('hkHighRise', nd, -(hw + 44 + rng() * 14), { y: -0.8, sx: 1.0, sy: 0.85 + rng() * 0.55, sz: 1.0, color: 0xd4dce6 });
+            pushProp('hkHighRise', nd, hw + 44 + rng() * 14, { y: -0.8, sx: 1.0, sy: 0.85 + rng() * 0.55, sz: 1.0, color: 0xe2dcd2 });
+          } else if (ls < STAGE_LEN * 0.11) {
+            // Set-back Hung Hom residential/PolyU towers far behind the right shoulder
+            pushProp('hkHighRise', nd, hw + 56 + rng() * 16, { y: -0.8, sx: 1.05, sy: 0.75 + rng() * 0.45, sz: 1.05, color: 0xd8dce4 });
           }
-          pushProp('hkHighRise', nd, hw + 36 + rng() * 14, { y: -0.8, sx: 1.0, sy: 0.8 + rng() * 0.5, sz: 1.0, color: 0xe2dcd2 });
         }
       }
     } else if (biome.id === 'hk_cwb') {
@@ -3914,14 +3922,14 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createHkHighwayGantry(THREE, textures, '紅磡海底隧道 (C)', 'CROSS-HARBOUR TUNNEL · HUNG HOM', '1', true), stageLen * 0.74, 0, 0, 0);
   } else if (biomeId === 'hk_cht') {
     // Hong Kong Coliseum (紅磡體育館 — giant inverted pyramid illuminated arena plain to see on left approach!)
-    place(createHkColiseum(THREE, textures), stageLen * 0.06, -42, -0.4, 0);
-    // Hung Hom Cross-Harbour Tunnel Toll Plaza & HKeToll Gantry spanning the expressway right ahead of Coliseum!
-    place(createChtTollPlaza(THREE, textures, 30), stageLen * 0.085, 0, 0, 0);
-    // Cross-Harbour Tunnel Entrance Portal (14.5%) & Exit Portal onto Hong Kong Island (86%)
-    place(createTunnelPortal(THREE, textures, 'entrance', 28), stageLen * 0.145, 0, 0, 0);
-    place(createTunnelPortal(THREE, textures, 'exit', 28), stageLen * 0.86, 0, 0, 0);
-    // Iconic green EMERGENCY EXIT wall bays & ceiling jet fans inside the submerged bore
-    for (const frac of [0.32, 0.50, 0.68]) {
+    place(createHkColiseum(THREE, textures), stageLen * 0.055, -44, -0.4, 0);
+    // Hung Hom Cross-Harbour Tunnel Toll Plaza, Footbridge, Bus Interchange & Admin Building (photo-4!)
+    place(createChtTollPlaza(THREE, textures, 30), stageLen * 0.082, 0, 0, 0);
+    // Authentic Cream Concrete "CROSS-HARBOUR TUNNEL" Entrance Portal (14.5%, HK_Cross_Harbour_Tunnel.jpg) & HK Island Exit Portal (86%)
+    place(createHkChtPortal(THREE, textures, 'entrance', 30), stageLen * 0.145, 0, 0, 0);
+    place(createHkChtPortal(THREE, textures, 'exit', 30), stageLen * 0.86, 0, 0, 0);
+    // Cross-passage steel doors, wall-mounted green arrow lane signals & ceiling jet fans inside the curved cream bore (photo-5!)
+    for (const frac of [0.24, 0.36, 0.48, 0.60, 0.72, 0.80]) {
       place(createChtExitBay(THREE), stageLen * frac, 0, 0, 0);
     }
     // Emerging onto Hong Kong Island -> Causeway Bay green expressway gantry
