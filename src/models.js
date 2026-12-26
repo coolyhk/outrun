@@ -3526,9 +3526,279 @@ function getTrafficAssets(THREE, textures) {
     { z: -1.32, pts: makeCarBodyRing(0.38, 0.90, 2.04, 2.22, 0.92, 1.00, 0.98, 0.88) },
   ]);
 
+  // --- 8. Toyota HiAce 200 Series Commercial Panel Van (貨Van — flat nose, boxy cargo bay, subtle upper tumblehome) ---
+  const hiace200Body = loft([
+    { z: -2.38, pts: makeCarBodyRing(0.28, 0.72, 1.12, 1.24, 0.84, 0.91, 0.90, 0.82) },
+    { z: -2.14, pts: makeCarBodyRing(0.27, 0.84, 1.26, 1.38, 0.91, 0.94, 0.92, 0.84) },
+    { z: -1.68, pts: makeCarBodyRing(0.27, 0.88, 1.84, 1.98, 0.92, 0.94, 0.91, 0.82) },
+    { z: 1.98,  pts: makeCarBodyRing(0.27, 0.88, 1.84, 1.98, 0.92, 0.94, 0.91, 0.82) },
+    { z: 2.34,  pts: makeCarBodyRing(0.28, 0.86, 1.80, 1.94, 0.90, 0.93, 0.90, 0.81) },
+    { z: 2.39,  pts: makeCarBodyRing(0.32, 0.82, 1.72, 1.86, 0.84, 0.88, 0.85, 0.76) },
+  ]);
+
   const plates = TRAFFIC_PLATES.map((txt) =>
     markShared(new THREE.MeshBasicMaterial({ map: markShared(textures.makePlateTexture(txt)) }))
   );
+
+  // Cached procedural Hong Kong Double-Decker Bus liveries (KMB Red Heartbeat, Citybus Yellow/Blue, KMB Retro Cream/Red)
+  const makeHkBusLivery = (kind) => {
+    const makeCanvasTex = (w, h, drawFn) => {
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      drawFn(cv.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(cv);
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return markShared(tex);
+    };
+
+    const cfg = kind === 'citybus'
+      ? {
+          base: '#f4d818',
+          rearCol: '#0076d6',
+          stripe: '#dc1e26',
+          roof: 0xf4d818,
+          route: '796X',
+          dest: '796X 尖沙咀東',
+          brand: 'CITYBUS 城巴',
+        }
+      : kind === 'kmb_retro'
+        ? {
+            base: '#c81c1e',
+            cream: '#f3ebd8',
+            stripe: '#181a20',
+            roof: 0xf3ebd8,
+            route: '77',
+            dest: '77 上水太平',
+            brand: 'KMB 九巴',
+          }
+        : {
+            base: '#dc241f',
+            silver: '#d8dee6',
+            stripe: '#ffffff',
+            roof: 0xcfd5de,
+            route: '42A',
+            dest: '42A 長亨',
+            brand: 'KMB 九巴',
+          };
+
+    const drawSide = (ctx, w, h, mirror) => {
+      ctx.save();
+      if (mirror) {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      // Base paint (front = left x=0, rear = right x=w)
+      ctx.fillStyle = cfg.base;
+      ctx.fillRect(0, 0, w, h);
+
+      if (kind === 'citybus') {
+        // Citybus canary yellow front + royal blue rear + diagonal crimson pinstripe
+        ctx.fillStyle = cfg.rearCol;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.64, 0);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(w, h);
+        ctx.lineTo(w * 0.56, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = cfg.stripe;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.64, 0);
+        ctx.lineTo(w * 0.56, h);
+        ctx.stroke();
+        // Lower blue skirt accent along front
+        ctx.fillStyle = cfg.rearCol;
+        ctx.fillRect(0, h - 18, w, 18);
+      } else if (kind === 'kmb_retro') {
+        // Classic KMB heritage cream roof cap + broad cream waist band + diagonal retro black/red slash
+        ctx.fillStyle = cfg.cream;
+        ctx.fillRect(0, 0, w, 24);
+        ctx.fillRect(0, h * 0.43, w, 34);
+        ctx.fillStyle = '#181a20';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.16, h * 0.43);
+        ctx.lineTo(w * 0.23, h * 0.43);
+        ctx.lineTo(w * 0.14, h * 0.88);
+        ctx.lineTo(w * 0.08, h * 0.88);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#c81c1e';
+        ctx.fillRect(0, h - 14, w, 14);
+      } else {
+        // Modern KMB Red "Heartbeat of the City" — metallic silver roof fascia & sleek white heartbeat wave
+        ctx.fillStyle = '#cfd6e0';
+        ctx.fillRect(0, 0, w, 18);
+        ctx.fillStyle = '#a81816';
+        ctx.fillRect(0, h - 16, w, 16);
+        ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.06, h * 0.50);
+        ctx.lineTo(w * 0.28, h * 0.50);
+        ctx.lineTo(w * 0.31, h * 0.43);
+        ctx.lineTo(w * 0.34, h * 0.55);
+        ctx.lineTo(w * 0.37, h * 0.46);
+        ctx.lineTo(w * 0.40, h * 0.50);
+        ctx.lineTo(w * 0.94, h * 0.50);
+        ctx.stroke();
+      }
+
+      // Upper deck tinted window ribbon with subtle warm interior bus cabin glow + crisp dark mullions
+      ctx.fillStyle = '#0e1622';
+      ctx.fillRect(14, 26, w - 28, 72);
+      ctx.fillStyle = 'rgba(255, 224, 158, 0.30)';
+      ctx.fillRect(18, 36, w - 36, 48);
+      ctx.fillStyle = '#121822';
+      for (let i = 1; i < 7; i++) {
+        ctx.fillRect(14 + ((w - 28) * i) / 7 - 3, 26, 6, 72);
+      }
+
+      // Lower deck windows with warm interior cabin glow + twin passenger doors (front + middle)
+      ctx.fillStyle = '#0e1622';
+      ctx.fillRect(18, 144, w - 58, 62);
+      ctx.fillStyle = 'rgba(255, 224, 158, 0.26)';
+      ctx.fillRect(22, 152, w - 66, 42);
+      ctx.fillStyle = '#121822';
+      for (let i = 1; i < 6; i++) {
+        ctx.fillRect(18 + ((w - 58) * i) / 6 - 3, 144, 6, 62);
+      }
+      // Front & center boarding doors
+      ctx.strokeStyle = '#161b24';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(20, 144, 46, 98);
+      ctx.strokeRect(w * 0.43, 144, 52, 98);
+      // Glowing amber side LED route box above middle door
+      ctx.fillStyle = '#0e1014';
+      ctx.fillRect(w * 0.22, 110, 62, 24);
+      ctx.restore();
+
+      // Un-mirrored crisp branding & route numbers so text reads naturally on BOTH flanks
+      const rx = mirror ? w - w * 0.22 - 62 : w * 0.22;
+      ctx.fillStyle = '#ffb82e';
+      ctx.font = 'bold 17px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(cfg.route, rx + 31, 128);
+
+      const bx = mirror ? w * 0.34 : w * 0.66;
+      ctx.fillStyle = kind === 'citybus' ? '#102850' : (kind === 'kmb_retro' ? '#a01418' : '#ffffff');
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(cfg.brand, bx, 128);
+    };
+
+    const sideTexL = makeCanvasTex(512, 256, (ctx, w, h) => drawSide(ctx, w, h, false));
+    const sideTexR = makeCanvasTex(512, 256, (ctx, w, h) => drawSide(ctx, w, h, true));
+
+    const frontTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = cfg.base;
+      ctx.fillRect(0, 0, w, h);
+      if (kind === 'kmb_retro') {
+        ctx.fillStyle = cfg.cream;
+        ctx.fillRect(0, 0, w, 24);
+        ctx.fillRect(0, 114, w, 26);
+      } else if (kind === 'citybus') {
+        ctx.fillStyle = cfg.rearCol;
+        ctx.fillRect(0, h - 22, w, 22);
+        ctx.fillStyle = cfg.stripe;
+        ctx.fillRect(0, h - 28, w, 6);
+      } else {
+        ctx.fillStyle = '#cfd6e0';
+        ctx.fillRect(0, 0, w, 16);
+      }
+      // Upper panoramic windshield with black surround
+      ctx.fillStyle = '#0d1520';
+      ctx.fillRect(14, 24, w - 28, 72);
+      ctx.fillStyle = 'rgba(255, 224, 158, 0.24)';
+      ctx.fillRect(18, 32, w - 36, 48);
+      // Glowing amber front LED route destination display between decks!
+      ctx.fillStyle = '#090b0f';
+      ctx.fillRect(22, 102, w - 44, 30);
+      ctx.fillStyle = '#ffbc32';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(cfg.dest, w / 2, 124);
+      // Lower deck driver windshield
+      ctx.fillStyle = '#0d1520';
+      ctx.fillRect(14, 140, w - 28, 62);
+      ctx.fillStyle = 'rgba(130, 190, 240, 0.20)';
+      ctx.fillRect(18, 144, w - 36, 16);
+      // Lower front grille & emblem
+      ctx.fillStyle = '#181d26';
+      ctx.fillRect(62, 214, w - 124, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(kind === 'citybus' ? 'CITYBUS' : 'KMB', w / 2, 229);
+    });
+
+    const rearTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = kind === 'citybus' ? cfg.rearCol : cfg.base;
+      ctx.fillRect(0, 0, w, h);
+      if (kind === 'kmb_retro') {
+        ctx.fillStyle = cfg.cream;
+        ctx.fillRect(0, 0, w, 24);
+        ctx.fillRect(0, 114, w, 28);
+      } else if (kind === 'citybus') {
+        ctx.fillStyle = cfg.base;
+        ctx.fillRect(0, 0, w, 22);
+        ctx.fillStyle = cfg.stripe;
+        ctx.fillRect(0, 22, w, 6);
+      } else {
+        ctx.fillStyle = '#cfd6e0';
+        ctx.fillRect(0, 0, w, 16);
+      }
+      // Upper rear tinted window with soft interior cabin glow
+      ctx.fillStyle = '#0d1520';
+      ctx.fillRect(20, 30, w - 40, 62);
+      ctx.fillStyle = 'rgba(255, 224, 158, 0.24)';
+      ctx.fillRect(26, 38, w - 52, 42);
+      // Glowing rear amber LED route display box!
+      ctx.fillStyle = '#090b0f';
+      ctx.fillRect(80, 102, 96, 28);
+      ctx.fillStyle = '#ffbe38';
+      ctx.font = 'bold 21px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(cfg.route, w / 2, 123);
+      // Brand badge + engine deck louver vents
+      ctx.fillStyle = kind === 'kmb_retro' ? '#a01418' : '#ffffff';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(cfg.brand, w / 2, 158);
+      ctx.fillStyle = 'rgba(12, 16, 22, 0.45)';
+      for (let ly = 176; ly <= 216; ly += 8) {
+        ctx.fillRect(36, ly, w - 72, 4);
+      }
+    });
+
+    const mkFaceMat = (tex) => {
+      const m = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: 0xffffff,
+        emissiveMap: tex,
+        emissiveIntensity: 0.22,
+        roughness: 0.56,
+        metalness: 0.05,
+        envMapIntensity: 0.35,
+      });
+      m.userData = { lockEnvMap: true };
+      return markShared(m);
+    };
+    const sideMatR = mkFaceMat(sideTexR);
+    const sideMatL = mkFaceMat(sideTexL);
+    const roofMat = markShared(new THREE.MeshStandardMaterial({ color: cfg.roof, roughness: 0.54, metalness: 0.08, envMapIntensity: 0.35 }));
+    roofMat.userData = { lockEnvMap: true };
+    const bottomMat = markShared(new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.85 }));
+    const rearMat = mkFaceMat(rearTex);
+    const frontMat = mkFaceMat(frontTex);
+    // Three.js BoxGeometry material faces: [+x (right), -x (left), +y (top), -y (bottom), +z (rear), -z (front)]
+    return [sideMatR, sideMatL, roofMat, bottomMat, rearMat, frontMat];
+  };
+
+  const hkBusLiveries = {
+    kmb_red: makeHkBusLivery('kmb_red'),
+    citybus: makeHkBusLivery('citybus'),
+    kmb_retro: makeHkBusLivery('kmb_retro'),
+  };
 
   // Subtle corrugated cargo side texture for lorries (single small procedural canvas, zero perf hit)
   const lorryBoxTex = (() => {
@@ -3617,12 +3887,14 @@ function getTrafficAssets(THREE, textures) {
     glassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x101c2a, roughness: 0.10, metalness: 0.78 })),
     chromeMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2eaf4, metalness: 0.90, roughness: 0.16 })),
     trimMat: markShared(new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.76, metalness: 0.18 })),
+    matteBumperMat: markShared(new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.86, metalness: 0.10 })),
     alloyDarkMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4452, metalness: 0.72, roughness: 0.30 })),
     creamMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf4f0e4, roughness: 0.44 })),
     tanMat: markShared(new THREE.MeshStandardMaterial({ color: 0x9c6230, roughness: 0.74 })),
     lorryBoxMat: markShared(new THREE.MeshStandardMaterial({ map: lorryBoxTex, color: 0xffffff, roughness: 0.46, metalness: 0.18 })),
     lorryRearMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe6ebf2, roughness: 0.50, metalness: 0.18 })),
     hazardMat: markShared(new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.38, emissive: 0x3a0808, emissiveIntensity: 0.35 })),
+    hkBusLiveries,
     tailMat: markShared(new THREE.MeshStandardMaterial({ color: 0xff2626, emissive: 0xff1818, emissiveIntensity: 1.65 })),
     amberMat: markShared(new THREE.MeshStandardMaterial({ color: 0xffb326, emissive: 0xff9500, emissiveIntensity: 1.50 })),
     headMat: markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d0, emissiveIntensity: 1.55 })),
@@ -3640,6 +3912,7 @@ function getTrafficAssets(THREE, textures) {
       mpvBody, mpvGlassBand,
       vanBody,
       lorryCab,
+      hiace200Body,
 
       // Variant-specific crisp detail accents
       mirror: box(0.16, 0.09, 0.14),
@@ -3695,6 +3968,35 @@ function getTrafficAssets(THREE, textures) {
       lorryMudflap: box(0.42, 0.34, 0.04),
       lorryTail: box(0.46, 0.16, 0.07),
 
+      // Hong Kong 3-Axle Double-Decker Bus (KMB / Citybus) parts
+      hkBusBody: box(2.24, 3.74, 8.36),
+      hkBusAcPod: box(1.74, 0.28, 3.85),
+      hkBusBumper: box(2.28, 0.28, 0.18),
+      hkBusMirrorArm: box(0.28, 0.05, 0.28),
+      hkBusMirrorHead: box(0.12, 0.38, 0.14),
+      hkBusTailLamp: box(0.18, 0.52, 0.06),
+      hkBusTopBrake: box(0.32, 0.10, 0.06),
+      hkBusHeadLamp: box(0.32, 0.16, 0.06),
+
+      // Toyota HiAce 200 Series Commercial Panel Van (貨Van) parts
+      hiaceWs: box(1.66, 0.70, 0.07),
+      hiaceFrontSideWin: box(1.89, 0.56, 1.02),
+      hiaceRearWin: box(1.52, 0.56, 0.06),
+      hiaceFrontBumper: box(1.88, 0.34, 0.16),
+      hiaceRearBumper: box(1.88, 0.26, 0.14),
+      hiaceLowerIntake: box(1.36, 0.17, 0.06),
+      hiaceGrilleSlot: box(1.06, 0.26, 0.06),
+      hiaceGrilleBar: box(1.02, 0.055, 0.07),
+      hiaceBadge: box(0.16, 0.10, 0.08),
+      hiaceHeadLamp: box(0.36, 0.20, 0.07),
+      hiaceSlideRail: box(1.90, 0.045, 1.85),
+      hiaceHandle: box(1.91, 0.06, 0.18),
+      hiaceMirror: box(0.16, 0.24, 0.12),
+      hiaceTailCol: box(0.16, 0.58, 0.06),
+      hiaceTailAmber: box(0.16, 0.14, 0.07),
+      hiaceHighBrake: box(0.42, 0.07, 0.06),
+      hiaceRearGarnish: box(0.76, 0.08, 0.06),
+
       // Common lights, bumpers & wheel tiers
       bumper: box(1.82, 0.11, 0.14),
       bumperWide: box(2.00, 0.13, 0.16),
@@ -3736,9 +4038,158 @@ export function createTrafficCar(THREE, textures, variant = 'sedan', paintHex = 
   let wheelTrackX = 0.88;
   let useDefaultBumpers = true;
   let useDefaultTails = true;
+  let useDefaultHeads = true;
   let useDarkRims = false;
+  let extraRearAxleZ = null;
 
-  if (variant === 'lorry') {
+  if (variant === 'hk_bus') {
+    // Iconic Hong Kong 3-Axle Double-Decker Bus (KMB Red Heartbeat, Citybus Yellow/Blue, KMB Retro Cream/Red)
+    len = 8.40;
+    wid = 2.26;
+    wheelBaseHalf = 2.66;
+    extraRearAxleZ = 1.56;
+    wheelR = 0.38;
+    tailY = 0.96;
+    headY = 0.72;
+    plateY = 0.52;
+    wheelTrackX = 1.02;
+    useDefaultBumpers = false;
+    useDefaultTails = false;
+    useDefaultHeads = false;
+
+    const liveryKey = paintHex === 0xf4d818
+      ? 'citybus'
+      : paintHex === 0xc81c1e
+        ? 'kmb_retro'
+        : 'kmb_red';
+    const busBody = new THREE.Mesh(a.geos.hkBusBody, a.hkBusLiveries[liveryKey]);
+    busBody.position.set(0, 2.28, 0);
+    busBody.castShadow = true;
+    g.add(busBody);
+
+    // Roof HVAC condenser pod
+    const acPod = new THREE.Mesh(a.geos.hkBusAcPod, a.lorryRearMat);
+    acPod.position.set(0, 4.26, -0.35);
+    g.add(acPod);
+
+    // Front & rear lower bumper skirts
+    const fBump = new THREE.Mesh(a.geos.hkBusBumper, a.matteBumperMat);
+    fBump.position.set(0, 0.42, -4.18);
+    const rBump = new THREE.Mesh(a.geos.hkBusBumper, a.matteBumperMat);
+    rBump.position.set(0, 0.42, 4.18);
+    g.add(fBump, rBump);
+
+    // Iconic long swan-neck front mirrors on left & right
+    for (const sx of [-1, 1]) {
+      const arm = new THREE.Mesh(a.geos.hkBusMirrorArm, a.trimMat);
+      arm.position.set(sx * 1.18, 1.88, -4.22);
+      const mh = new THREE.Mesh(a.geos.hkBusMirrorHead, a.trimMat);
+      mh.position.set(sx * 1.30, 1.72, -4.34);
+      g.add(arm, mh);
+    }
+
+    // Emissive vertical rear tail lamp stacks, amber turn indicators, high-mount upper brake lights & front headlights
+    for (const sx of [-0.88, 0.88]) {
+      const tl = new THREE.Mesh(a.geos.hkBusTailLamp, a.tailMat);
+      tl.position.set(sx, 0.98, 4.20);
+      const amb = new THREE.Mesh(a.geos.lorryMarker, a.amberMat);
+      amb.position.set(sx, 1.32, 4.20);
+      const hiBrk = new THREE.Mesh(a.geos.hkBusTopBrake, a.tailMat);
+      hiBrk.position.set(sx * 0.86, 3.88, 4.20);
+      const fl = new THREE.Sprite(a.tailFlareMat);
+      fl.position.set(sx, 1.00, 4.35);
+      fl.scale.set(0.68, 0.56, 1);
+      const hl = new THREE.Mesh(a.geos.hkBusHeadLamp, a.headMat);
+      hl.position.set(sx, 0.72, -4.20);
+      g.add(tl, amb, hiBrk, fl, hl);
+    }
+  } else if (variant === 'hiace200') {
+    // Toyota HiAce 200 Series Commercial Panel Van (貨Van — flat nose, matte charcoal bumpers, twin silver grille slats, blind cargo flanks)
+    len = 4.78;
+    wid = 1.88;
+    wheelBaseHalf = 1.44;
+    wheelR = 0.31;
+    tailY = 0.96;
+    headY = 0.84;
+    plateY = 0.58;
+    wheelTrackX = 0.86;
+    useDefaultBumpers = false;
+    useDefaultTails = false;
+    useDefaultHeads = false;
+
+    const body = new THREE.Mesh(a.geos.hiace200Body, bodyMat);
+    body.castShadow = true;
+    g.add(body);
+
+    // Steep raked front windshield + front cab door side windows (cargo flanks stay solid blind panel!) + rear tailgate glass
+    const ws = new THREE.Mesh(a.geos.hiaceWs, a.glassMat);
+    ws.position.set(0, 1.56, -1.96);
+    ws.rotation.x = -0.36;
+    const fSideWin = new THREE.Mesh(a.geos.hiaceFrontSideWin, a.glassMat);
+    fSideWin.position.set(0, 1.50, -1.16);
+    const rearWin = new THREE.Mesh(a.geos.hiaceRearWin, a.glassMat);
+    rearWin.position.set(0, 1.50, 2.37);
+    g.add(ws, fSideWin, rearWin);
+
+    // Matte dark-charcoal front & rear commercial bumpers + lower radiator intake
+    const fBump = new THREE.Mesh(a.geos.hiaceFrontBumper, a.matteBumperMat);
+    fBump.position.set(0, 0.44, -2.35);
+    const fIntake = new THREE.Mesh(a.geos.hiaceLowerIntake, a.trimMat);
+    fIntake.position.set(0, 0.42, -2.41);
+    const rBump = new THREE.Mesh(a.geos.hiaceRearBumper, a.matteBumperMat);
+    rBump.position.set(0, 0.38, 2.36);
+    g.add(fBump, fIntake, rBump);
+
+    // Signature HiAce 200 twin horizontal silver grille slats + central oval badge + large rectangular headlights
+    const gSlot = new THREE.Mesh(a.geos.hiaceGrilleSlot, a.trimMat);
+    gSlot.position.set(0, 0.84, -2.37);
+    const gBarTop = new THREE.Mesh(a.geos.hiaceGrilleBar, a.chromeMat);
+    gBarTop.position.set(0, 0.90, -2.39);
+    const gBarBot = new THREE.Mesh(a.geos.hiaceGrilleBar, a.chromeMat);
+    gBarBot.position.set(0, 0.78, -2.39);
+    const badge = new THREE.Mesh(a.geos.hiaceBadge, a.chromeMat);
+    badge.position.set(0, 0.84, -2.40);
+    g.add(gSlot, gBarTop, gBarBot, badge);
+
+    for (const sx of [-0.69, 0.69]) {
+      const hl = new THREE.Mesh(a.geos.hiaceHeadLamp, a.headMat);
+      hl.position.set(sx, 0.84, -2.38);
+      g.add(hl);
+    }
+
+    // Blind panel side sliding-door track rail, black door handles & rectangular commercial wing mirrors
+    const slideRail = new THREE.Mesh(a.geos.hiaceSlideRail, a.trimMat);
+    slideRail.position.set(0, 1.12, 1.18);
+    const hFront = new THREE.Mesh(a.geos.hiaceHandle, a.trimMat);
+    hFront.position.set(0, 1.04, -0.78);
+    const hSlide = new THREE.Mesh(a.geos.hiaceHandle, a.trimMat);
+    hSlide.position.set(0, 1.04, -0.22);
+    g.add(slideRail, hFront, hSlide);
+
+    for (const sx of [-0.99, 0.99]) {
+      const mir = new THREE.Mesh(a.geos.hiaceMirror, a.matteBumperMat);
+      mir.position.set(sx, 1.32, -1.66);
+      g.add(mir);
+    }
+
+    // Tall vertical HiAce 200 red/amber rear tail lamp columns + chrome tailgate garnish + high-mount brake bar
+    const garnish = new THREE.Mesh(a.geos.hiaceRearGarnish, a.chromeMat);
+    garnish.position.set(0, 0.92, 2.40);
+    const hiBrk = new THREE.Mesh(a.geos.hiaceHighBrake, a.tailMat);
+    hiBrk.position.set(0, 1.84, 2.38);
+    g.add(garnish, hiBrk);
+
+    for (const sx of [-0.80, 0.80]) {
+      const tl = new THREE.Mesh(a.geos.hiaceTailCol, a.tailMat);
+      tl.position.set(sx, 0.96, 2.40);
+      const amb = new THREE.Mesh(a.geos.hiaceTailAmber, a.amberMat);
+      amb.position.set(sx, 0.96, 2.41);
+      const fl = new THREE.Sprite(a.tailFlareMat);
+      fl.position.set(sx, 0.96, 2.52);
+      fl.scale.set(0.46, 0.42, 1);
+      g.add(tl, amb, fl);
+    }
+  } else if (variant === 'lorry') {
     len = 6.26;
     wid = 2.14;
     wheelBaseHalf = 1.92;
@@ -4090,23 +4541,26 @@ export function createTrafficCar(THREE, textures, variant = 'sedan', paintHex = 
       g.add(fl);
     }
 
-    const hl = new THREE.Mesh(a.geos.head, a.headMat);
-    hl.position.set(tx, headY, -len / 2 - 0.01);
-    g.add(hl);
+    if (useDefaultHeads) {
+      const hl = new THREE.Mesh(a.geos.head, a.headMat);
+      hl.position.set(tx, headY, -len / 2 - 0.01);
+      g.add(hl);
+    }
   }
 
   const plate = new THREE.Mesh(a.geos.plate, a.plates[idx % a.plates.length]);
   plate.position.set(0, plateY, len / 2 + 0.035);
   g.add(plate);
 
-  // 4 Spinning shared-geometry wheels with center hub cap
+  // Spinning shared-geometry wheels with center hub cap (4 wheels standard; 6 wheels for 3-axle HK Double-Decker Bus)
   const tGeo = wheelR > 0.36 ? a.geos.tire38 : (wheelR > 0.32 ? a.geos.tire34 : a.geos.tire31);
   const rGeo = wheelR > 0.36 ? a.geos.rim38 : (wheelR > 0.32 ? a.geos.rim34 : a.geos.rim31);
   const hGeo = wheelR > 0.36 ? a.geos.hub38 : (wheelR > 0.32 ? a.geos.hub34 : a.geos.hub31);
   const rimM = useDarkRims ? a.alloyDarkMat : a.rimMat;
+  const axleZs = extraRearAxleZ != null ? [-wheelBaseHalf, extraRearAxleZ, wheelBaseHalf] : [-wheelBaseHalf, wheelBaseHalf];
   const wheels = [];
   for (const wx of [-wheelTrackX, wheelTrackX]) {
-    for (const wz of [-wheelBaseHalf, wheelBaseHalf]) {
+    for (const wz of axleZs) {
       const wg = new THREE.Group();
       wg.position.set(wx, wheelR, wz);
       wg.add(new THREE.Mesh(tGeo, a.tireMat));
@@ -6113,13 +6567,19 @@ export function getBiomePropTemplates(THREE, textures) {
     // --- 16. Bayfront Viaduct: Submerged Support Pier & Illuminated Deck Bollards ---
     viaductPier: (() => {
       const pParts = [
-        (() => { const c = new THREE.BoxGeometry(2.6, 16.0, 2.2); c.translate(-8.0, -8.1, 0); return c; })(),
-        (() => { const c = new THREE.BoxGeometry(2.6, 16.0, 2.2); c.translate(8.0, -8.1, 0); return c; })(),
-        (() => { const cap = new THREE.BoxGeometry(24.0, 1.6, 2.8); cap.translate(0, -0.85, 0); return cap; })(),
+        // Tall reinforced concrete twin piers plunging deep into Victoria Harbour even at +25m elevated IEC height
+        (() => { const c = new THREE.BoxGeometry(2.6, 34.0, 2.4); c.translate(-8.4, -17.1, 0); return c; })(),
+        (() => { const c = new THREE.BoxGeometry(2.6, 34.0, 2.4); c.translate(8.4, -17.1, 0); return c; })(),
+        // Chunky precast crosshead beam supporting the box-girder viaduct deck
+        (() => { const cap = new THREE.BoxGeometry(26.5, 1.85, 3.0); cap.translate(0, -0.95, 0); return cap; })(),
+        // Square water-level concrete pile-cap collars (matching IEC marine viaduct piers in Victoria Harbour)
+        (() => { const collarL = new THREE.BoxGeometry(4.0, 2.8, 3.8); collarL.translate(-8.4, -24.5, 0); return collarL; })(),
+        (() => { const collarR = new THREE.BoxGeometry(4.0, 2.8, 3.8); collarR.translate(8.4, -24.5, 0); return collarR; })(),
+        (() => { const tie = new THREE.BoxGeometry(18.0, 1.1, 1.5); tie.translate(0, -14.0, 0); return tie; })(),
       ];
       const geo = mergeGeometries(THREE, pParts);
       pParts.forEach((g) => g.dispose());
-      return [{ geometry: geo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x4b5568, roughness: 0.85, metalness: 0.12 })) }];
+      return [{ geometry: geo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x6b727d, roughness: 0.84, metalness: 0.10 })) }];
     })(),
 
     viaductBollard: (() => {
@@ -8226,20 +8686,67 @@ export function getBiomePropTemplates(THREE, textures) {
     })(),
 
     hkNoiseBarrier: (() => {
-      // Iconic Island Eastern Corridor curved acoustic noise-barrier panel along residential side
-      const postParts = [
-        (() => { const p1 = new THREE.BoxGeometry(0.28, 6.6, 0.34); p1.translate(0, 3.0, -4.8); return p1; })(),
-        (() => { const p2 = new THREE.BoxGeometry(0.28, 6.6, 0.34); p2.translate(0, 3.0, 4.8); return p2; })(),
-        (() => { const base = new THREE.BoxGeometry(0.45, 1.4, 10.2); base.translate(0, 0.7, 0); return base; })(),
-        (() => { const top = new THREE.BoxGeometry(1.4, 0.24, 10.2); top.rotateZ(0.28); top.translate(-0.55, 6.2, 0); return top; })(),
+      // Iconic Island Eastern Corridor curved acoustic noise-barrier canopy (white steel arched ribs + sky-blue translucent panels)
+      const baseGeo = markShared(new THREE.BoxGeometry(0.55, 1.35, 11.8));
+      baseGeo.translate(0.1, 0.68, 0);
+
+      // Curved steel rib profile: vertical wall rising to 4.1m, then sweeping inward over the highway edge up to 7.1m!
+      const ribSegs = [
+        { x: 0.0, y: 2.55, w: 0.28, h: 2.6, rot: 0.0 },
+        { x: -0.42, y: 4.55, w: 0.26, h: 1.75, rot: 0.44 },
+        { x: -1.48, y: 5.88, w: 0.24, h: 1.85, rot: 0.92 },
+        { x: -3.05, y: 6.72, w: 0.22, h: 1.95, rot: 1.28 },
       ];
-      const frameGeo = mergeGeometries(THREE, postParts);
-      postParts.forEach((g) => g.dispose());
-      const panelGeo = markShared(new THREE.BoxGeometry(0.12, 4.6, 9.6));
-      panelGeo.translate(0, 3.7, 0);
+      const frameParts = [];
+      // 3 arched white steel ribs per 11.8m bay (matching IEC close-spaced ribbed canopy on 12m pitch)
+      for (const rz of [-5.2, 0.0, 5.2]) {
+        for (const s of ribSegs) {
+          const r = new THREE.BoxGeometry(s.w, s.h, 0.28);
+          r.rotateZ(s.rot);
+          r.translate(s.x, s.y, rz);
+          frameParts.push(r);
+        }
+      }
+      // Horizontal white steel purlins along the curved arch
+      for (const p of [
+        { x: -0.05, y: 3.75 },
+        { x: -0.82, y: 5.25 },
+        { x: -2.18, y: 6.38 },
+        { x: -3.88, y: 7.02 },
+      ]) {
+        const purlin = new THREE.BoxGeometry(0.16, 0.16, 11.8);
+        purlin.translate(p.x, p.y, 0);
+        frameParts.push(purlin);
+      }
+      const frameGeo = mergeGeometries(THREE, frameParts);
+      frameParts.forEach((g) => g.dispose());
+
+      // Segmented translucent sky-blue polycarbonate acoustic panels following the arch
+      const panelParts = [];
+      for (const s of ribSegs) {
+        const pan = new THREE.BoxGeometry(0.10, s.h - 0.08, 11.65);
+        pan.rotateZ(s.rot);
+        pan.translate(s.x + 0.02, s.y, 0);
+        panelParts.push(pan);
+      }
+      const panelGeo = mergeGeometries(THREE, panelParts);
+      panelParts.forEach((g) => g.dispose());
+
       return [
-        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c6878, metalness: 0.55, roughness: 0.42 })) },
-        { geometry: panelGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x7cb4cc, transparent: true, opacity: 0.42, roughness: 0.18, metalness: 0.35 })) },
+        { geometry: baseGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xb6bec6, roughness: 0.86 })) },
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xeef3f8, metalness: 0.32, roughness: 0.36 })) },
+        {
+          geometry: panelGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0x5ab8f0,
+            emissive: 0x164c72,
+            emissiveIntensity: 0.24,
+            transparent: true,
+            opacity: 0.48,
+            roughness: 0.16,
+            metalness: 0.25,
+          })),
+        },
       ];
     })(),
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226b';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226d';
 import {
   BIOMES,
   STAGE_LEN,
@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261226c';
+} from './track3d.js?v=20261226d';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -150,10 +150,12 @@ const CAMERA_MODES = [
 
 const TRAFFIC_SPECS = [
   { variant: 'sport', color: 0xe63946, minSpd: 34, maxSpd: 45 },
+  { variant: 'hiace200', color: 0xf2f4f7, minSpd: 26, maxSpd: 36 },
   { variant: 'mpv', color: 0xf0f3f7, minSpd: 26, maxSpd: 35 },
   { variant: 'sedan', color: 0x2b394a, minSpd: 28, maxSpd: 38 },
   { variant: 'lorry', color: 0x2674c4, minSpd: 21, maxSpd: 27 },
   { variant: 'coupe', color: 0xf5b800, minSpd: 32, maxSpd: 42 },
+  { variant: 'hiace200', color: 0xc6cdd6, minSpd: 26, maxSpd: 35 },
   { variant: 'mpv', color: 0x1a1e26, minSpd: 26, maxSpd: 35 },
   { variant: 'sport', color: 0x2892f0, minSpd: 35, maxSpd: 46 },
   { variant: 'van', color: 0xd9483b, minSpd: 25, maxSpd: 33 },
@@ -161,6 +163,24 @@ const TRAFFIC_SPECS = [
   { variant: 'lorry', color: 0x2a9d8f, minSpd: 21, maxSpd: 27 },
   { variant: 'convertible', color: 0xff7b36, minSpd: 31, maxSpd: 41 },
   { variant: 'pickup', color: 0x3b8ea5, minSpd: 26, maxSpd: 34 },
+];
+
+// Authentic Hong Kong street & expressway fleet: KMB / Citybus double-decker buses + ubiquitous HiAce 200 貨Van + Alphard MPVs & red taxis
+const HK_TRAFFIC_SPECS = [
+  { variant: 'hk_bus', color: 0xdc241f, minSpd: 19, maxSpd: 25 },    // Modern KMB Red Heartbeat (42A)
+  { variant: 'hiace200', color: 0xf2f4f7, minSpd: 26, maxSpd: 36 },  // Pearl White HiAce 200 貨Van
+  { variant: 'sedan', color: 0xc61e26, minSpd: 29, maxSpd: 39 },     // Urban HK Red Taxi-style sedan
+  { variant: 'hk_bus', color: 0xf4d818, minSpd: 19, maxSpd: 25 },    // Citybus Yellow & Blue (796X)
+  { variant: 'hiace200', color: 0xc6cdd6, minSpd: 26, maxSpd: 35 },  // Commercial Silver HiAce 200
+  { variant: 'mpv', color: 0xf0f3f7, minSpd: 28, maxSpd: 37 },       // Pearl White Alphard 7-seater
+  { variant: 'sport', color: 0x2892f0, minSpd: 35, maxSpd: 46 },
+  { variant: 'hk_bus', color: 0xc81c1e, minSpd: 18, maxSpd: 24 },    // Classic KMB Retro Cream/Red (77)
+  { variant: 'hiace200', color: 0x464f5c, minSpd: 27, maxSpd: 36 },  // Gunmetal Grey HiAce 200
+  { variant: 'lorry', color: 0x2674c4, minSpd: 21, maxSpd: 27 },
+  { variant: 'mpv', color: 0x1a1e26, minSpd: 28, maxSpd: 37 },       // Obsidian Black Alphard
+  { variant: 'sedan', color: 0xc61e26, minSpd: 29, maxSpd: 39 },
+  { variant: 'hiace200', color: 0xf2f4f7, minSpd: 26, maxSpd: 36 },
+  { variant: 'coupe', color: 0xf5b800, minSpd: 33, maxSpd: 43 },
 ];
 
 const MAP_NODE_POS = {
@@ -2426,8 +2446,9 @@ class Outrun3DGame {
     const lanes = [-6.4, -2.15, 2.15, 6.4];
     const poolTarget = Math.max(MAX_TRAFFIC_POOL, activeCount);
     const spacing = Math.max(18, Math.round(28 / Math.sqrt(this.getTrafficDensityMult())));
+    const specs = this.courseId === 'hongkong' ? HK_TRAFFIC_SPECS : TRAFFIC_SPECS;
     for (let i = 0; i < poolTarget; i++) {
-      const spec = TRAFFIC_SPECS[i % TRAFFIC_SPECS.length];
+      const spec = specs[i % specs.length];
       const mesh = createTrafficCar(THREE, this.textures, spec.variant, spec.color, i);
       this.enhanceVehicleReflections(mesh.group);
       this.scene.add(mesh.group);

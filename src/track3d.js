@@ -76,7 +76,7 @@ import {
   createWanganTollPlaza,
   createWanganTealFlyover,
   createWanganNamcoTower,
-} from './models.js?v=20261226b';
+} from './models.js?v=20261226d';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -748,7 +748,7 @@ export const BIOMES = {
     coastal: true,
     isHk: true,
     isHkIec: true,
-    seaDrop: 7.5,
+    seaDrop: 10.5,
     sky: {
       top: 0x0d163c,
       mid: 0x352c68,
@@ -836,6 +836,34 @@ function createStageProfile(biomeId, stageIndex, isFinal, hasFork) {
     push(680, -0.0010, 0.084);     // 2500..3180m (69.4..88.3%): Steep uphill climb out of HK Island exit portal!
     push(280, -0.0036, 0.010);     // 3180..3460m (88.3..96.1%): Sweeping Gloucester Rd / Canal Rd Flyover ramp to Causeway Bay!
     push(STAGE_LEN - 3460, 0, 0);  // 3460..3600m: Clean alignment into Stage 4 Causeway Bay
+    return (localS) => {
+      for (const seg of segs) {
+        if (localS >= seg.start && localS <= seg.end) {
+          const span = Math.max(1, seg.end - seg.start);
+          const t = (localS - seg.start) / span;
+          const env = 0.5 * (1 - Math.cos(t * Math.PI * 2));
+          return {
+            curvature: clamp(seg.curv * env, -0.0082, 0.0082),
+            slope: clamp(seg.slope * env, -0.088, 0.088),
+          };
+        }
+      }
+      return { curvature: 0, slope: 0 };
+    };
+  }
+
+  // Bespoke Island Eastern Corridor (hk_iec) elevation & curve profile:
+  // Dramatic upslope climbing from Causeway Bay onto the high elevated marine viaduct (+14.5m -> ~25m over harbour!),
+  // sweeping high-altitude expressway curves above Victoria Harbour & North Point, and downslope descending before Taikoo Shing!
+  if (biomeId === 'hk_iec') {
+    push(140, 0, 0);               // 0..140m (0..3.9%): Clean entry from Causeway Bay
+    push(560, 0.0014, 0.052);      // 140..700m (3.9..19.4%): Dramatic upslope climbing +14.5m onto elevated IEC viaduct!
+    push(520, -0.0028, 0.006);     // 700..1220m: High coastal sweep past Causeway Bay Typhoon Shelter / Fortress Hill
+    push(580, 0.0032, -0.004);     // 1220..1800m: High sweeping viaduct above North Point piers & blue noise barriers
+    push(540, -0.0026, 0.005);     // 1800..2340m: Elevated marine viaduct passing Quarry Bay Monster Building
+    push(520, 0.0024, -0.005);     // 2340..2860m: High harbourfront sweep approaching Taikoo Shing
+    push(580, -0.0016, -0.050);    // 2860..3440m (79.4..95.6%): Dramatic downslope descending ~14.5m off the IEC viaduct!
+    push(STAGE_LEN - 3440, 0, 0);  // 3440..3600m: Level alignment into Stage 6 Taikoo Shing
     return (localS) => {
       for (const seg of segs) {
         if (localS >= seg.start && localS <= seg.end) {
@@ -976,7 +1004,7 @@ export function buildStageData(
   let yaw = startPose.yaw;
 
   const returnEndS = hasFork ? FORK_WIDEN_START : STAGE_LEN - 80;
-  const maxCoastalRise = biome.isViaduct ? 4.5 : biome.isCauseway ? 3.5 : biome.isCliff ? 12.5 : 10.0;
+  const maxCoastalRise = biome.isHkIec ? 16.5 : biome.isViaduct ? 4.5 : biome.isCauseway ? 3.5 : biome.isCliff ? 12.5 : 10.0;
 
   for (let i = 0; i <= count; i++) {
     const localS = i * STEP;
@@ -986,7 +1014,8 @@ export function buildStageData(
     if (biome.coastal && i < count) {
       if (!isFinal && localS >= returnEndS - 220 && localS < returnEndS) {
         const rem = Math.max(STEP, returnEndS - localS);
-        slope = clamp((seaBaseY - y) / rem, -0.055, 0.055);
+        const maxRet = biome.isHkIec ? 0.068 : 0.055;
+        slope = clamp((seaBaseY - y) / rem, -maxRet, maxRet);
       } else if (!isFinal && localS >= returnEndS) {
         slope = 0;
       } else {
@@ -2096,47 +2125,72 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
       return;
     }
 
-    // Island Eastern Corridor (IEC): Left = elevated marine viaduct box-girder floating over Victoria Harbour; Right = North Point / Quarry Bay urban hillside apron!
+    // Island Eastern Corridor (IEC): High elevated marine viaduct with box-girder lips on BOTH sides!
+    // Left = open Victoria Harbour 25m below; Right = ground-level North Point / Quarry Bay shoreline apron below the elevated deck!
     if (biome.isHkIec) {
-      if (side < 0) {
-        const girderGeo = buildRibbonGeo(
-          THREE,
-          nodes,
-          (nd) => {
-            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
-            return [-(hw + 5.4), -(hw + 4.45)];
-          },
-          0.02,
-          () => [0, 1],
-          12.0,
-          (d, nd) => {
-            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
-            return Math.abs(d) > hw + 4.9 ? -2.4 : 0;
-          },
-          null,
-          true
-        );
-        const girderMesh = new THREE.Mesh(girderGeo, viaductDeckMat);
-        girderMesh.receiveShadow = true;
-        group.add(girderMesh);
-      } else {
+      const baseGroundY = nodes[0] ? nodes[0].y : 0;
+      const girderGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + 5.45), -(hw + 4.45)] : [hw + 4.45, hw + 5.45];
+        },
+        0.02,
+        () => [0, 1],
+        12.0,
+        (d, nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return Math.abs(d) > hw + 4.88 ? -2.8 : 0;
+        },
+        null,
+        true
+      );
+      const girderMesh = new THREE.Mesh(girderGeo, viaductDeckMat);
+      girderMesh.receiveShadow = true;
+      group.add(girderMesh);
+
+      if (side > 0) {
+        // Right-side urban shoreline / East Coast promenade stays anchored at ground level (baseGroundY),
+        // dropping cleanly underneath the viaduct as the IEC climbs its +14.5m entry upslope!
         const landGeo = buildRibbonGeo(
           THREE,
           nodes,
           (nd) => {
             const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
-            return [hw + 4.45, hw + 88.0];
+            return [hw + 5.2, hw + 96.0];
           },
-          -0.02,
+          -0.04,
           () => [0, 1],
           22.0,
-          () => 0,
+          (d, nd) => Math.min(-0.04, baseGroundY - nd.y),
           null,
           true
         );
         const landMesh = new THREE.Mesh(landGeo, viaductDeckMat);
         landMesh.receiveShadow = true;
         group.add(landMesh);
+
+        // Seawall drop from right shoreline edge down into harbour water beneath the marine viaduct
+        const seawallGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [hw + 4.4, hw + 5.3];
+          },
+          -0.04,
+          () => [0, 1],
+          18.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            const groundOff = Math.min(-0.04, baseGroundY - nd.y);
+            return d < hw + 4.9 ? groundOff - 12.0 : groundOff;
+          },
+          null,
+          true
+        );
+        group.add(new THREE.Mesh(seawallGeo, viaductDeckMat));
       }
       return;
     }
@@ -3779,48 +3833,50 @@ export function buildStageGroup(THREE, stageData, textures, options = {}) {
         }
       }
     } else if (biome.id === 'hk_iec') {
-      // STG 5: Island Eastern Corridor — Elevated Marine Viaduct over Victoria Harbour (Left) + North Point / Quarry Bay High-Rise Wall (Right)!
+      // STG 5: Island Eastern Corridor — High Elevated Marine Viaduct over Victoria Harbour (Left) + North Point / Quarry Bay High-Rise Wall (Right)!
+      const iecGroundY = mainNodes[0] ? mainNodes[0].y : 0;
+      const groundOff = Math.min(-0.4, iecGroundY - nd.y - 0.6);
       if (i % 10 === 0) {
         pushProp('streetLampLeftLit', nd, -(hw + 4.8));
         pushProp('streetLampRightLit', nd, hw + 4.8);
         pushProp('lightPool', nd, -(hw - 1.0), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.0, { y: 0.068 });
       }
-      // Marine concrete piers plunging into Victoria Harbour along the left viaduct edge!
-      if (i % 10 === 0) {
-        pushProp('viaductPier', nd, -(hw + 2.6), { y: -0.6 });
+      // Twin concrete viaduct piers centered directly beneath the elevated marine highway deck!
+      if (i % 8 === 0) {
+        pushProp('viaductPier', nd, 0, { y: -0.45 });
       }
-      // Iconic IEC curved translucent acoustic noise-barriers on the right residential edge
-      if (i % 3 === 0 && ls > 24 && ls < propEndS - 36) {
-        const nearMonster = Math.abs(ls - STAGE_LEN * 0.415) < 44;
+      // Iconic IEC curved white-ribbed sky-blue acoustic noise-barrier canopies along the elevated North Point / Quarry Bay corridor!
+      if (i % 3 === 0 && ls > STAGE_LEN * 0.14 && ls < STAGE_LEN * 0.82) {
+        const nearMonster = Math.abs(ls - STAGE_LEN * 0.415) < 42;
         if (!nearMonster) {
-          pushProp('hkNoiseBarrier', nd, hw + 5.6, { y: -0.1 });
+          pushProp('hkNoiseBarrier', nd, hw + 5.15, { y: -0.06 });
         }
       }
-      // Dense North Point / Quarry Bay 40-story HK pastel pencil towers rising on the right!
+      // Dense North Point / Quarry Bay 40-story HK pastel pencil towers anchored at shoreline ground level below the viaduct!
       if (i % 7 === 2 && ls > 20 && ls < propEndS - 28) {
         const nearMonster = Math.abs(ls - STAGE_LEN * 0.415) < 48;
         if (!nearMonster) {
           const hkPastels = [0xe8dfd0, 0xd4dce6, 0xdfc8b8, 0xcad8dc, 0xebe6dc];
-          pushProp('hkHighRise', nd, hw + 24.5 + (i % 3) * 5.0, {
-            y: -0.8,
+          pushProp('hkHighRise', nd, hw + 25.5 + (i % 3) * 5.0, {
+            y: groundOff,
             sx: 0.92 + rng() * 0.35,
-            sy: 0.85 + rng() * 0.72,
+            sy: 1.05 + rng() * 0.72,
             sz: 0.95 + rng() * 0.35,
             color: hkPastels[Math.floor(rng() * hkPastels.length)],
           });
           if (i % 14 === 2) {
-            pushProp('hkHighRise', nd, hw + 54 + rng() * 16, {
-              y: -0.8,
+            pushProp('hkHighRise', nd, hw + 55 + rng() * 16, {
+              y: groundOff,
               sx: 1.05 + rng() * 0.4,
-              sy: 1.0 + rng() * 0.75,
+              sy: 1.15 + rng() * 0.75,
               sz: 1.05 + rng() * 0.4,
               color: hkPastels[Math.floor(rng() * hkPastels.length)],
             });
           }
         }
       }
-      // Causeway Bay Typhoon Shelter yachts & harbour boats gleaming on the left water
+      // Causeway Bay Typhoon Shelter yachts & harbour boats gleaming on Victoria Harbour far below
       if (i % 24 === 8) {
         pushProp('hkHarbourBoat', nd, -(hw + 38 + rng() * 82), {
           y: stageData.seaLevel - nd.y - 0.15,
@@ -4122,8 +4178,11 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createHkHighwayGantry(THREE, textures, '東區走廊 · 北角', 'ISLAND EASTERN CORRIDOR · NORTH POINT', '4', true, '維多利亞港 VICTORIA HARBOUR'), stageLen * 0.06, 0, 0, 0);
     place(createHkHighwayGantry(THREE, textures, '東區走廊 · 鰂魚涌', 'ISLAND EASTERN CORRIDOR · QUARRY BAY', '4', true, '往 太古城 TAIKOO SHING'), stageLen * 0.395, 0, 0, 0);
     place(createHkHighwayGantry(THREE, textures, '鰂魚涌 · 太古城', 'QUARRY BAY · TAIKOO SHING', '4', true), stageLen * 0.72, 0, 0, 0);
-    // Iconic Quarry Bay "Monster Building" (怪獸大廈 海山樓 / Yick Cheong Building) rising dramatically on the right!
-    place(createQuarryBayMonsterBuilding(THREE, textures), stageLen * 0.415, 32, -0.4, 0);
+    // Iconic Quarry Bay "Monster Building" (怪獸大廈 海山樓 / Yick Cheong Building) rising dramatically from shoreline ground on the right!
+    const iecStartNode = sampleLocal(0);
+    const monsterNode = sampleLocal(stageLen * 0.415);
+    const monsterGroundOff = (iecStartNode && monsterNode) ? Math.min(-0.4, iecStartNode.y - monsterNode.y - 0.6) : -0.4;
+    place(createQuarryBayMonsterBuilding(THREE, textures), stageLen * 0.415, 32, monsterGroundOff, 0);
     // Distant Kowloon / Victoria Harbour skyline gleaming across the left harbour water!
     place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.26, -165, 0, Math.PI, true);
     place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.62, -170, 0, Math.PI + 0.1, true);
