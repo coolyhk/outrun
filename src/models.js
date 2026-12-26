@@ -4726,177 +4726,292 @@ function getHongKongVisualTextures(THREE) {
   };
 
   // 1. Authentic Diverse Kowloon / Mong Kok Tong Lau & Commercial Facades (6 distinct architectural styles!)
+  // UV layout maps cleanly to bodyGeo y = 0..h (no buried ground floor!):
+  //   0.00..0.70 (top)    : Upper residential/office floors (balconies, ceramic tiles, AC boxes, varied lit windows)
+  //   0.70..0.838         : 1/F upstairs commercial podium windows + neat window-bay signs
+  //   0.838..0.858        : Concrete street canopy fascia line (matches 3D canopy at y = h * 0.162!)
+  //   0.858..1.00 (bottom): Ground-floor shopfront fascia + recessed illuminated retail arcade & pillars
   const buildTongLauPair = (cfg) => makePair(512, 1024, (cA, cE, w, h) => {
-    const { wallBase, trimCol, style, shopBanner, accentBanner, midBanner, seedInit } = cfg;
+    const { wallBase, trimCol, style, shopBanner, upstairsSign, seedInit } = cfg;
+    const canopyY = Math.round(h * 0.838); // matches 3D canopy at y = h * 0.162 from bottom
+    const podiumTopY = Math.round(h * 0.70);
+
+    // Subtle urban night-sky/street-glow bounce so walls read as real architecture at night, not black voids
     cA.fillStyle = wallBase;
     cA.fillRect(0, 0, w, h);
+    cE.fillStyle = '#0c0f16';
+    cE.fillRect(0, 0, w, canopyY);
 
-    // Architectural concrete weathering, mosaic tiles, or curtain-wall vertical ribs
-    if (style === 'glass') {
-      cA.fillStyle = 'rgba(130,190,255,0.14)';
-      for (let x = 0; x < w; x += 44) cA.fillRect(x, 0, 20, h * 0.72);
-      cA.fillStyle = trimCol;
-      for (let y = 18; y < h * 0.72; y += 46) cA.fillRect(0, y, w, 6);
-    } else if (style === 'balcony') {
-      // Classic 1960s Mong Kok Tong Lau with recessed concrete veranda ledges & vertical rain streaks
-      cA.fillStyle = 'rgba(0,0,0,0.22)';
-      for (let y = 24; y < h * 0.72; y += 64) cA.fillRect(0, y, w, 12);
-      cA.fillStyle = trimCol;
-      for (let y = 18; y < h * 0.72; y += 64) cA.fillRect(0, y, w, 6);
-      for (let x = 0; x < w; x += 84) cA.fillRect(x, 0, 8, h * 0.72);
-    } else {
-      // Weathered HK ceramic mosaic tile grid + concrete floor bands
-      cA.fillStyle = 'rgba(0,0,0,0.18)';
-      for (let y = 22; y < h * 0.72; y += 52) cA.fillRect(0, y, w, 7);
-      cA.fillStyle = trimCol;
-      for (let x = 0; x < w; x += 64) cA.fillRect(x, 0, 5, h * 0.72);
-    }
-
-    // Lived-in HK apartment/office windows + AC boxes + iron cages
-    const winPalette = ['#ffe4a6', '#ffd07a', '#d4ebff', '#fff4d6', '#a8dcff', '#ffdfb8'];
     let seed = seedInit || 1337;
     const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const rowStep = style === 'balcony' ? 64 : style === 'glass' ? 46 : 52;
-    const numRows = Math.floor((h * 0.52) / rowStep);
-    for (let row = 0; row < numRows; row++) {
-      const wy = 28 + row * rowStep;
-      for (let col = 0; col < 7; col++) {
-        const wx = 16 + col * 68;
-        cA.fillStyle = '#121a26';
-        cA.fillRect(wx, wy, 48, rowStep - 20);
-        // Little AC condenser box on sill (classic Mong Kok facade detail)
-        if (style !== 'glass' && rand() > 0.30) {
-          cA.fillStyle = '#7c848f';
-          cA.fillRect(wx + 31, wy + rowStep - 31, 17, 13);
-          cA.fillStyle = '#252c36';
-          cA.fillRect(wx + 34, wy + rowStep - 28, 8, 8);
+
+    // Architectural concrete weathering, ceramic mosaic tiles, or commercial curtain wall
+    if (style === 'glass') {
+      // Modern Nathan Road commercial glass tower with vertical aluminum mullions & spandrel bands
+      const gWall = cA.createLinearGradient(0, 0, w, podiumTopY);
+      gWall.addColorStop(0, '#3e526a');
+      gWall.addColorStop(0.5, '#4c6480');
+      gWall.addColorStop(1, '#32445a');
+      cA.fillStyle = gWall;
+      cA.fillRect(0, 0, w, podiumTopY);
+      cA.fillStyle = 'rgba(180,220,255,0.12)';
+      for (let x = 8; x < w; x += 64) cA.fillRect(x, 0, 26, podiumTopY);
+      cA.fillStyle = trimCol;
+      for (let y = 0; y < podiumTopY; y += 52) cA.fillRect(0, y, w, 9);
+      for (let x = 0; x < w; x += 64) cA.fillRect(x, 0, 5, podiumTopY);
+    } else if (style === 'balcony') {
+      // Classic 1960s Mong Kok Tong Lau: recessed concrete veranda slabs, vertical piers & rain-stain streaks
+      for (let y = 0; y < podiumTopY; y += 64) {
+        cA.fillStyle = 'rgba(0,0,0,0.22)';
+        cA.fillRect(0, y + 6, w, 12);
+        cA.fillStyle = trimCol;
+        cA.fillRect(0, y, w, 7);
+        // Subtle weathered concrete rain streaks under ledges
+        cA.fillStyle = 'rgba(20,18,16,0.14)';
+        for (let sx = 12; sx < w; sx += 38) {
+          cA.fillRect(sx, y + 18, 6 + (sx % 5), 22);
         }
-        if (rand() > 0.44) {
+      }
+      // Structural corner & bay piers
+      cA.fillStyle = trimCol;
+      cA.fillRect(0, 0, 14, podiumTopY);
+      cA.fillRect(w - 14, 0, 14, podiumTopY);
+      cA.fillRect(w * 0.5 - 6, 0, 12, podiumTopY);
+    } else {
+      // 1970s-80s HK ceramic mosaic tile facade with fine horizontal floor bands & vertical pilasters
+      cA.fillStyle = 'rgba(255,255,255,0.05)';
+      for (let y = 0; y < podiumTopY; y += 16) cA.fillRect(0, y, w, 1);
+      for (let x = 0; x < w; x += 16) cA.fillRect(x, 0, 1, podiumTopY);
+      for (let y = 0; y < podiumTopY; y += 54) {
+        cA.fillStyle = 'rgba(0,0,0,0.20)';
+        cA.fillRect(0, y + 5, w, 8);
+        cA.fillStyle = trimCol;
+        cA.fillRect(0, y, w, 5);
+      }
+      cA.fillStyle = trimCol;
+      for (let x = 0; x < w; x += 128) cA.fillRect(x, 0, 8, podiumTopY);
+    }
+
+    // Upper-floor lived-in HK apartment/office windows (0 .. podiumTopY)
+    const winPalette = ['#ffe4a8', '#ffd280', '#d8eeff', '#fff3d4', '#b8e0ff', '#ffdfba'];
+    const rowStep = style === 'balcony' ? 64 : style === 'glass' ? 52 : 54;
+    const numRows = Math.floor((podiumTopY - 22) / rowStep);
+    const cols = style === 'balcony' ? 6 : 7;
+    const colSpan = (w - 36) / cols;
+    for (let row = 0; row < numRows; row++) {
+      const wy = 20 + row * rowStep;
+      const wh = rowStep - 22;
+      for (let col = 0; col < cols; col++) {
+        const wx = 18 + col * colSpan + 4;
+        const ww = colSpan - 12;
+        // Recessed window frame
+        cA.fillStyle = '#141a24';
+        cA.fillRect(wx, wy, ww, wh);
+        cE.fillStyle = '#05070b';
+        cE.fillRect(wx, wy, ww, wh);
+
+        const isLit = rand() > 0.48;
+        if (isLit) {
           const colHex = winPalette[Math.floor(rand() * winPalette.length)];
-          cA.fillStyle = colHex;
-          cE.fillStyle = colHex;
-          cA.fillRect(wx + 3, wy + 3, 42, rowStep - 26);
-          cE.fillRect(wx + 3, wy + 3, 42, rowStep - 26);
+          // Realistic interior gradient (brighter ceiling, dimmer sill) instead of flat neon block
+          const wg = cA.createLinearGradient(0, wy + 2, 0, wy + wh - 2);
+          wg.addColorStop(0, colHex);
+          wg.addColorStop(0.65, colHex);
+          wg.addColorStop(1, '#7a6850');
+          cA.fillStyle = wg;
+          cE.fillStyle = wg;
+          cA.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+          cE.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+          // Occasional venetian blinds / upper curtain shadow
+          if (rand() > 0.55) {
+            cA.fillStyle = 'rgba(22,26,34,0.42)';
+            cE.fillStyle = 'rgba(0,0,0,0.42)';
+            cA.fillRect(wx + 3, wy + 3, ww - 6, wh * 0.34);
+            cE.fillRect(wx + 3, wy + 3, ww - 6, wh * 0.34);
+          }
+          // Window mullions (2-pane or 3-pane HK aluminum window)
           cA.fillStyle = '#18202c';
           cE.fillStyle = '#000000';
-          cA.fillRect(wx + 22, wy + 3, 3, rowStep - 26);
-          cE.fillRect(wx + 22, wy + 3, 3, rowStep - 26);
+          cA.fillRect(wx + ww * 0.5 - 1.5, wy + 3, 3, wh - 6);
+          cE.fillRect(wx + ww * 0.5 - 1.5, wy + 3, 3, wh - 6);
+          cA.fillRect(wx + 3, wy + wh * 0.42, ww - 6, 2);
+          cE.fillRect(wx + 3, wy + wh * 0.42, ww - 6, 2);
+        } else {
+          // Dark unlit glass with faint night sky reflection
+          cA.fillStyle = '#1f2a3a';
+          cA.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+          cA.fillStyle = 'rgba(130,170,210,0.12)';
+          cA.fillRect(wx + 4, wy + 4, (ww - 8) * 0.45, wh - 8);
+        }
+
+        // Classic Mong Kok window-type AC unit & iron cage bars on sill
+        if (style !== 'glass' && rand() > 0.32) {
+          const acW = Math.min(18, ww * 0.34);
+          cA.fillStyle = '#929aa4';
+          cA.fillRect(wx + ww - acW - 2, wy + wh - 13, acW, 12);
+          cA.fillStyle = '#242b34';
+          cA.fillRect(wx + ww - acW + 1, wy + wh - 10, acW * 0.55, 7);
+        }
+        if (style === 'balcony') {
+          // Subtle iron balcony railing across lower third of opening
+          cA.fillStyle = 'rgba(30,34,40,0.55)';
+          cE.fillStyle = 'rgba(0,0,0,0.55)';
+          cA.fillRect(wx, wy + wh - 9, ww, 2);
+          cE.fillRect(wx, wy + wh - 9, ww, 2);
         }
       }
     }
 
-    // Upper-mid glowing shop signboard band (2F/3F upstairs shops — classic Mong Kok!)
-    if (midBanner) {
-      cA.fillStyle = midBanner.bg;
-      cE.fillStyle = midBanner.bg;
-      cA.fillRect(18, h * 0.47, w - 36, 58);
-      cE.fillRect(18, h * 0.47, w - 36, 58);
-      cA.strokeStyle = midBanner.border;
-      cE.strokeStyle = midBanner.border;
-      cA.lineWidth = 5;
-      cE.lineWidth = 5;
-      cA.strokeRect(21, h * 0.47 + 3, w - 42, 52);
-      cE.strokeRect(21, h * 0.47 + 3, w - 42, 52);
-      cA.fillStyle = midBanner.fg;
-      cE.fillStyle = midBanner.fg;
+    // 1/F Upstairs Commercial Podium (podiumTopY .. canopyY) — large shop windows + modest upstairs sign!
+    cA.fillStyle = trimCol;
+    cA.fillRect(0, podiumTopY, w, canopyY - podiumTopY);
+    cA.fillStyle = '#181e28';
+    cA.fillRect(14, podiumTopY + 12, w - 28, canopyY - podiumTopY - 22);
+    const pWinY = podiumTopY + 16;
+    const pWinH = canopyY - podiumTopY - 30;
+    const pBays = 4;
+    const pBayW = (w - 36) / pBays;
+    for (let b = 0; b < pBays; b++) {
+      const bx = 18 + b * pBayW + 4;
+      const bw = pBayW - 8;
+      const pg = cA.createLinearGradient(0, pWinY, 0, pWinY + pWinH);
+      pg.addColorStop(0, b % 2 === 0 ? '#fff0c8' : '#d6efff');
+      pg.addColorStop(0.7, b % 2 === 0 ? '#e6b86a' : '#8cb8d8');
+      pg.addColorStop(1, '#4a3d30');
+      cA.fillStyle = pg;
+      cE.fillStyle = pg;
+      cA.fillRect(bx, pWinY, bw, pWinH);
+      cE.fillRect(bx, pWinY, bw, pWinH);
+      // Interior silhouette / blinds on 1/F
+      cA.fillStyle = 'rgba(18,22,30,0.30)';
+      cE.fillStyle = 'rgba(0,0,0,0.30)';
+      cA.fillRect(bx, pWinY + pWinH * 0.62, bw, pWinH * 0.38);
+      cE.fillRect(bx, pWinY + pWinH * 0.62, bw, pWinH * 0.38);
+    }
+    // Modest 1/F upstairs-shop window sign (only spans 2 bays, NOT full building width!)
+    if (upstairsSign) {
+      const sx = 24;
+      const sw = w * 0.54;
+      const sy = pWinY + 10;
+      const sh = 42;
+      cA.fillStyle = upstairsSign.bg;
+      cE.fillStyle = upstairsSign.bg;
+      cA.fillRect(sx, sy, sw, sh);
+      cE.fillRect(sx, sy, sw, sh);
+      cA.strokeStyle = upstairsSign.border;
+      cE.strokeStyle = upstairsSign.border;
+      cA.lineWidth = 3;
+      cE.lineWidth = 3;
+      cA.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4);
+      cE.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4);
+      cA.fillStyle = upstairsSign.fg;
+      cE.fillStyle = upstairsSign.fg;
       cA.textAlign = 'center';
       cE.textAlign = 'center';
       cA.textBaseline = 'middle';
       cE.textBaseline = 'middle';
-      cA.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
-      cE.font = '900 32px "Noto Sans HK", "PingFang HK", sans-serif';
-      cA.fillText(midBanner.text, w * 0.5, h * 0.47 + 30, w - 58);
-      cE.fillText(midBanner.text, w * 0.5, h * 0.47 + 30, w - 58);
+      cA.font = '900 22px "Noto Sans HK", "PingFang HK", sans-serif';
+      cE.font = '900 22px "Noto Sans HK", "PingFang HK", sans-serif';
+      cA.fillText(upstairsSign.text, sx + sw * 0.5, sy + sh * 0.5 + 1, sw - 16);
+      cE.fillText(upstairsSign.text, sx + sw * 0.5, sy + sh * 0.5 + 1, sw - 16);
     }
 
-    // 1F illuminated Cantonese commercial signboard band
-    cA.fillStyle = accentBanner.bg;
-    cE.fillStyle = accentBanner.bg;
-    cA.fillRect(14, h * 0.565, w - 28, 72);
-    cE.fillRect(14, h * 0.565, w - 28, 72);
-    cA.strokeStyle = accentBanner.border;
-    cE.strokeStyle = accentBanner.border;
-    cA.lineWidth = 6;
-    cE.lineWidth = 6;
-    cA.strokeRect(17, h * 0.565 + 3, w - 34, 66);
-    cE.strokeRect(17, h * 0.565 + 3, w - 34, 66);
-    cA.fillStyle = accentBanner.fg;
-    cE.fillStyle = accentBanner.fg;
+    // Concrete Canopy Slab Band (aligned with 3D protruding awning at y = h * 0.162!)
+    cA.fillStyle = '#363c46';
+    cA.fillRect(0, canopyY, w, 18);
+    cE.fillStyle = '#000000';
+    cE.fillRect(0, canopyY, w, 18);
+
+    // Ground-Floor Shopfront & Sidewalk Arcade (canopyY + 18 .. h) — ALWAYS ABOVE GROUND!
+    const gfTop = canopyY + 18;
+    const fasciaH = 38;
+    cA.fillStyle = '#181d26';
+    cA.fillRect(0, gfTop, w, h - gfTop);
+
+    // Neat street-level shopfront fascia sign directly under the concrete canopy
+    cA.fillStyle = shopBanner.bg;
+    cE.fillStyle = shopBanner.bg;
+    cA.fillRect(16, gfTop + 3, w - 32, fasciaH - 6);
+    cE.fillRect(16, gfTop + 3, w - 32, fasciaH - 6);
+    cA.fillStyle = shopBanner.fg;
+    cE.fillStyle = shopBanner.fg;
     cA.textAlign = 'center';
     cE.textAlign = 'center';
     cA.textBaseline = 'middle';
     cE.textBaseline = 'middle';
-    cA.font = '900 38px "Noto Sans HK", "PingFang HK", sans-serif';
-    cE.font = '900 38px "Noto Sans HK", "PingFang HK", sans-serif';
-    cA.fillText(accentBanner.text, w * 0.5, h * 0.565 + 37, w - 50);
-    cE.fillText(accentBanner.text, w * 0.5, h * 0.565 + 37, w - 50);
+    cA.font = '900 24px "Noto Sans HK", "PingFang HK", sans-serif';
+    cE.font = '900 24px "Noto Sans HK", "PingFang HK", sans-serif';
+    cA.fillText(shopBanner.text, w * 0.5, gfTop + fasciaH * 0.5, w - 48);
+    cE.fillText(shopBanner.text, w * 0.5, gfTop + fasciaH * 0.5, w - 48);
 
-    // Street-level Hong Kong illuminated shopfront fascia + warm golden retail arcade (bottom 28%)
-    cA.fillStyle = '#0f131b';
-    cA.fillRect(0, h * 0.67, w, h * 0.33);
-    cA.fillStyle = shopBanner.bg;
-    cE.fillStyle = shopBanner.bg;
-    cA.fillRect(10, h * 0.68, w - 20, 62);
-    cE.fillRect(10, h * 0.68, w - 20, 62);
-    cA.fillStyle = shopBanner.fg;
-    cE.fillStyle = shopBanner.fg;
-    cA.font = '900 34px "Noto Sans HK", "PingFang HK", sans-serif';
-    cE.font = '900 34px "Noto Sans HK", "PingFang HK", sans-serif';
-    cA.fillText(shopBanner.text, w * 0.5, h * 0.68 + 32, w - 36);
-    cE.fillText(shopBanner.text, w * 0.5, h * 0.68 + 32, w - 36);
-
-    // Bright street-level glass shop windows (cha chaan teng, electronics, drugstore, cosmetics glow)
-    const sg = cA.createLinearGradient(0, h * 0.76, 0, h * 0.99);
-    sg.addColorStop(0, '#fff4cf');
-    sg.addColorStop(0.55, '#ffc966');
-    sg.addColorStop(1, '#d88c34');
+    // Bright recessed retail glass shop windows framed by thick concrete arcade pillars
+    const glassY = gfTop + fasciaH + 4;
+    const glassH = h - glassY - 12;
+    const sg = cA.createLinearGradient(0, glassY, 0, glassY + glassH);
+    sg.addColorStop(0, '#fff7dc');
+    sg.addColorStop(0.45, '#ffd88a');
+    sg.addColorStop(1, '#a86e2e');
     cA.fillStyle = sg;
     cE.fillStyle = sg;
-    cA.fillRect(12, h * 0.76, w - 24, h * 0.22);
-    cE.fillRect(12, h * 0.76, w - 24, h * 0.22);
-    cA.fillStyle = '#151922';
-    cE.fillStyle = '#000000';
-    for (let x = 12; x < w - 12; x += 88) {
-      cA.fillRect(x, h * 0.76, 9, h * 0.22);
-      cE.fillRect(x, h * 0.76, 9, h * 0.22);
+    cA.fillRect(22, glassY, w - 44, glassH);
+    cE.fillRect(22, glassY, w - 44, glassH);
+
+    // Shop interior shelving / counter silhouette + glass door frames
+    cA.fillStyle = 'rgba(28,22,18,0.28)';
+    cE.fillStyle = 'rgba(0,0,0,0.28)';
+    cA.fillRect(22, glassY + glassH * 0.58, w - 44, glassH * 0.42);
+    cE.fillRect(22, glassY + glassH * 0.58, w - 44, glassH * 0.42);
+
+    // Structural concrete arcade columns (left, center, right) + vertical window mullions
+    cA.fillStyle = '#3d434e';
+    cE.fillStyle = '#06080c';
+    for (const px of [0, w * 0.5 - 12, w - 22]) {
+      const pw = px === 0 || px === w - 22 ? 22 : 24;
+      cA.fillRect(px, gfTop, pw, h - gfTop);
+      cE.fillRect(px, gfTop, pw, h - gfTop);
     }
+    cA.fillStyle = '#181e28';
+    cE.fillStyle = '#000000';
+    for (let mx = 86; mx < w - 40; mx += 72) {
+      cA.fillRect(mx, glassY, 5, glassH);
+      cE.fillRect(mx, glassY, 5, glassH);
+    }
+    // Sidewalk stone plinth kickplate at bottom
+    cA.fillStyle = '#2d323c';
+    cE.fillStyle = '#000000';
+    cA.fillRect(0, h - 12, w, 12);
+    cE.fillRect(0, h - 12, w, 12);
   });
 
   const tongLauA = buildTongLauPair({
-    wallBase: '#63584e', trimCol: '#473e37', style: 'balcony', seedInit: 101,
-    midBanner: { bg: '#21252e', border: '#ffd83b', fg: '#ffd83b', text: '大家樂 CAFÉ DE CORAL · 1F' },
-    accentBanner: { bg: '#c81224', border: '#ffffff', fg: '#ffffff', text: '美心 MX · 龍閣火鍋料理' },
-    shopBanner: { bg: '#ffd21f', fg: '#0c3a94', text: '豐澤 FORTRESS · 鐳射 CITICALL' },
+    wallBase: '#8c8074', trimCol: '#5f554c', style: 'balcony', seedInit: 101,
+    upstairsSign: { bg: '#21252e', border: '#ffd83b', fg: '#ffd83b', text: '大家樂 CAFÉ DE CORAL 1/F' },
+    shopBanner: { bg: '#ffd21f', fg: '#0c3a94', text: '豐澤 FORTRESS · 電器專門店' },
   });
   const tongLauB = buildTongLauPair({
-    wallBase: '#4b5563', trimCol: '#323a46', style: 'tile', seedInit: 202,
-    midBanner: { bg: '#0c5c3e', border: '#6affb4', fg: '#ffffff', text: '麗晶賓館 REGENT HOTEL' },
-    accentBanner: { bg: '#d41628', border: '#54f0ff', fg: '#ffffff', text: '海龍賓館 HOI LOON HOTEL' },
+    wallBase: '#6d7a8c', trimCol: '#485260', style: 'tile', seedInit: 202,
+    upstairsSign: { bg: '#0c5c3e', border: '#6affb4', fg: '#ffffff', text: '麗晶賓館 REGENT 1/F' },
     shopBanner: { bg: '#16388c', fg: '#ffd94a', text: '龍城中西大藥房 · 莎莎 Sasa' },
   });
   const tongLauC = buildTongLauPair({
-    wallBase: '#6e5e54', trimCol: '#4e4139', style: 'balcony', seedInit: 303,
-    midBanner: { bg: '#22140c', border: '#ff962e', fg: '#ffe484', text: '板長壽司 · 3766 3766' },
-    accentBanner: { bg: '#0a223a', border: '#3cf2ff', fg: '#ff4848', text: '明苑粉麵茶餐廳 · 牛什專家' },
-    shopBanner: { bg: '#f4ece0', fg: '#146b3e', text: '譚仔雲南米線 · 許留山甜品' },
+    wallBase: '#968478', trimCol: '#64564d', style: 'balcony', seedInit: 303,
+    upstairsSign: { bg: '#24150c', border: '#ff962e', fg: '#ffe484', text: '板長壽司 · 1/F' },
+    shopBanner: { bg: '#f4ece0', fg: '#146b3e', text: '譚仔雲南米線 · 明苑茶餐廳' },
   });
   const tongLauD = buildTongLauPair({
-    wallBase: '#334054', trimCol: '#202a38', style: 'glass', seedInit: 404,
-    midBanner: { bg: '#11141c', border: '#ff64c8', fg: '#ff90dc', text: 'LUSH · SALON GOGO · 潮流特區' },
-    accentBanner: { bg: '#7d0d1c', border: '#ffcf38', fg: '#fff4c4', text: '周生生珠寶金行 · 周大福' },
-    shopBanner: { bg: '#0f1826', fg: '#ffffff', text: '百老滙 BROADWAY · 衛訊 WILSON' },
+    wallBase: '#455870', trimCol: '#2c3a4c', style: 'glass', seedInit: 404,
+    upstairsSign: { bg: '#161822', border: '#ff64c8', fg: '#ff9ce0', text: 'SALON GOGO · 潮流特區' },
+    shopBanner: { bg: '#101826', fg: '#ffffff', text: '百老滙 BROADWAY · 周生生' },
   });
   const tongLauE = buildTongLauPair({
-    wallBase: '#686252', trimCol: '#4a4538', style: 'balcony', seedInit: 505,
-    midBanner: { bg: '#1b4728', border: '#a8ff8a', fg: '#ffffff', text: '學生書屋 · 買賣舊課本 2/F' },
-    accentBanner: { bg: '#781414', border: '#f4d68c', fg: '#fff6e4', text: '宏發燒臘 · 澤記魚蛋粉麵' },
-    shopBanner: { bg: '#e8b62c', fg: '#6b0c0c', text: '海天堂 鮮製龜苓膏 · 泰和堂涼茶' },
+    wallBase: '#8d8672', trimCol: '#5e594b', style: 'balcony', seedInit: 505,
+    upstairsSign: { bg: '#1b4728', border: '#a8ff8a', fg: '#ffffff', text: '學生書屋 · 買賣課本 1/F' },
+    shopBanner: { bg: '#e8b62c', fg: '#6b0c0c', text: '海天堂龜苓膏 · 宏發燒臘' },
   });
   const tongLauF = buildTongLauPair({
-    wallBase: '#4c4654', trimCol: '#342f3b', style: 'tile', seedInit: 606,
-    midBanner: { bg: '#0b2248', border: '#54f0ff', fg: '#ffe97a', text: '足滿堂 FOOT PALACE · 大腳丫' },
-    accentBanner: { bg: '#1e1030', border: '#ff46a6', fg: '#ffe478', text: '艷桃花夜總會 · 北京酒樓' },
-    shopBanner: { bg: '#0b5c34', fg: '#ffffff', text: '永亨銀行 · 金行鐘錶 · 24H' },
+    wallBase: '#726a7d', trimCol: '#4d4756', style: 'tile', seedInit: 606,
+    upstairsSign: { bg: '#0b2248', border: '#54f0ff', fg: '#ffe97a', text: '足滿堂 FOOT PALACE 1/F' },
+    shopBanner: { bg: '#0b5c34', fg: '#ffffff', text: '永亨銀行 · 金行鐘錶' },
   });
 
   // 2. Authentic Slender Hong Kong 40-Story Residential High-Rise (North Point / Quarry Bay / Taikoo Shing)
@@ -7511,41 +7626,81 @@ export function getBiomePropTemplates(THREE, textures) {
     // ==================== HONG KONG INSTANCED STREET & HARBOUR PROPS ====================
     ...(() => {
       const hkTex = getHongKongVisualTextures(THREE);
-      const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.68, metalness: 0.42 }));
-      const roofConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b404c, roughness: 0.80 }));
+      const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x353c48, roughness: 0.66, metalness: 0.32 }));
+      const roofConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525864, roughness: 0.78, metalness: 0.08 }));
       const makeBlock = (spec) => {
         const {
           w, h, d, map, emissiveMap, roofStyle,
           hSign1, hSign2, vSign,
         } = spec;
-        const bodyGeo = markShared(new THREE.BoxGeometry(w, h + 14.0, d));
-        bodyGeo.translate(0, (h - 14.0) * 0.5, 0); // -14..+h
+        // Facade box spans exact ground-to-roof (0..h) so ground-floor retail arcade is NEVER buried underground!
+        const bodyGeo = markShared(new THREE.BoxGeometry(w, h, d));
+        bodyGeo.translate(0, h * 0.5, 0);
 
-        // Architectural silhouette trim + steel signboard bracket trusses on road-facing (-X) wall
+        const edgeX = -w * 0.5;
+        const canopyY = h * 0.162; // exact match to canvas canopy line (1 - 0.838)
+        const isCommercial = roofStyle === 'stepped';
+
+        // Architectural 3D relief + foundation skirt + steel signboard brackets (merged into 1 draw call!)
         const trimParts = [
-          // Street-level shopfront awning overhanging sidewalk (-X)
-          (() => { const a = new THREE.BoxGeometry(2.6, 0.48, d - 0.6); a.translate(-w * 0.5 - 1.1, 4.9, 0); return a; })(),
-          // Rooftop parapet / penthouse / water tank for varied skyline silhouettes!
+          // Foundation plinth below sidewalk (-14..0) for banked/sloped road sections
+          (() => { const f = new THREE.BoxGeometry(w + 0.16, 14.0, d + 0.16); f.translate(0, -7.0, 0); return f; })(),
+          // Street-level concrete shopfront canopy overhanging sidewalk (-X), cleanly above shop fascia!
+          (() => { const a = new THREE.BoxGeometry(2.1, 0.52, d + 0.24); a.translate(edgeX - 0.95, canopyY, 0); return a; })(),
+          // Ground-floor concrete arcade pillars framing the street-level retail shopfronts
+          ...[-d * 0.46, 0, d * 0.46].map((pz) => {
+            const col = new THREE.BoxGeometry(0.62, canopyY, 0.76);
+            col.translate(edgeX - 0.22, canopyY * 0.5, pz);
+            return col;
+          }),
+          // Vertical corner pilasters along street-facing (-X) wall for real architectural depth
+          ...[-d * 0.5 + 0.36, d * 0.5 - 0.36].map((pz) => {
+            const pil = new THREE.BoxGeometry(0.42, h - canopyY, 0.72);
+            pil.translate(edgeX - 0.16, canopyY + (h - canopyY) * 0.5, pz);
+            return pil;
+          }),
+          // Horizontal protruding concrete balcony slabs / floor spandrel ledges on upper floors
+          ...[0.30, 0.46, 0.62, 0.78, 0.92].map((frac) => {
+            const ledge = new THREE.BoxGeometry(isCommercial ? 0.32 : 0.58, isCommercial ? 0.26 : 0.38, d - 0.3);
+            ledge.translate(edgeX - (isCommercial ? 0.14 : 0.26), h * frac, 0);
+            return ledge;
+          }),
+          // Protruding 3D window AC condenser boxes on classic Tong Lau facades
+          ...(!isCommercial
+            ? [
+                { y: h * 0.36, z: -d * 0.26 },
+                { y: h * 0.52, z: d * 0.22 },
+                { y: h * 0.68, z: -d * 0.14 },
+                { y: h * 0.84, z: d * 0.30 },
+              ].map((ac) => {
+                const bx = new THREE.BoxGeometry(0.46, 0.56, 0.74);
+                bx.translate(edgeX - 0.22, ac.y, ac.z);
+                return bx;
+              })
+            : []),
+          // Rooftop parapet / penthouse / water tank for varied HK skyline silhouettes
           ...(roofStyle === 'stepped'
             ? [
-                (() => { const p = new THREE.BoxGeometry(w * 0.72, 5.5, d * 0.72); p.translate(0.8, h + 2.75, 0); return p; })(),
-                (() => { const c = new THREE.BoxGeometry(w * 0.78, 0.7, d * 0.78); c.translate(0.8, h + 5.8, 0); return c; })(),
+                (() => { const p = new THREE.BoxGeometry(w * 0.72, 5.2, d * 0.72); p.translate(0.7, h + 2.6, 0); return p; })(),
+                (() => { const c = new THREE.BoxGeometry(w * 0.78, 0.65, d * 0.78); c.translate(0.7, h + 5.4, 0); return c; })(),
+                (() => { const m = new THREE.BoxGeometry(0.24, 5.5, 0.24); m.translate(0.7, h + 8.2, 0); return m; })(),
               ]
             : roofStyle === 'tank'
               ? [
-                  (() => { const p = new THREE.BoxGeometry(w + 0.4, 1.4, d + 0.4); p.translate(0, h + 0.7, 0); return p; })(),
-                  (() => { const t = new THREE.BoxGeometry(4.2, 3.6, 4.2); t.translate(1.5, h + 3.0, -2.0); return t; })(),
+                  (() => { const p = new THREE.BoxGeometry(w + 0.4, 1.35, d + 0.4); p.translate(0, h + 0.68, 0); return p; })(),
+                  (() => { const s = new THREE.BoxGeometry(3.8, 3.0, 3.6); s.translate(1.8, h + 2.5, 2.4); return s; })(),
+                  (() => { const t = new THREE.BoxGeometry(3.6, 2.8, 3.6); t.translate(1.4, h + 3.4, -2.4); return t; })(),
                 ]
               : [
-                  (() => { const p = new THREE.BoxGeometry(w + 0.5, 1.8, d + 0.5); p.translate(0, h + 0.9, 0); return p; })(),
+                  (() => { const p = new THREE.BoxGeometry(w + 0.5, 1.65, d + 0.5); p.translate(0, h + 0.82, 0); return p; })(),
+                  (() => { const s = new THREE.BoxGeometry(4.2, 2.8, 4.0); s.translate(1.2, h + 2.4, -1.6); return s; })(),
                 ]),
         ];
         // Steel trusses supporting protruding road-facing (-X) signs
         const addTruss = (sx, sy, sz, len) => {
-          const b1 = new THREE.BoxGeometry(len, 0.20, 0.20); b1.translate(sx, sy + 0.8, sz); trimParts.push(b1);
-          const b2 = new THREE.BoxGeometry(len, 0.20, 0.20); b2.translate(sx, sy - 0.8, sz); trimParts.push(b2);
+          const b1 = new THREE.BoxGeometry(len, 0.18, 0.18); b1.translate(sx, sy + 0.75, sz); trimParts.push(b1);
+          const b2 = new THREE.BoxGeometry(len, 0.18, 0.18); b2.translate(sx, sy - 0.75, sz); trimParts.push(b2);
         };
-        const edgeX = -w * 0.5;
         if (hSign1) addTruss(edgeX - hSign1.out * 0.5, hSign1.y, hSign1.z, hSign1.out + 0.8);
         if (hSign2) addTruss(edgeX - hSign2.out * 0.5, hSign2.y, hSign2.z, hSign2.out + 0.8);
         if (vSign) addTruss(edgeX - vSign.out * 0.5, vSign.y, vSign.z, vSign.out + 0.6);
@@ -7561,12 +7716,12 @@ export function getBiomePropTemplates(THREE, textures) {
               map,
               emissive: 0xffffff,
               emissiveMap,
-              emissiveIntensity: 0.96,
-              roughness: 0.64,
-              metalness: roofStyle === 'stepped' ? 0.26 : 0.12,
+              emissiveIntensity: 0.84,
+              roughness: 0.66,
+              metalness: roofStyle === 'stepped' ? 0.24 : 0.10,
             })),
           },
-          { geometry: trimGeo, material: roofStyle === 'tank' ? roofConcMat : steelMat },
+          { geometry: trimGeo, material: roofStyle === 'stepped' ? steelMat : roofConcMat },
         ];
 
         // Protruding horizontal & vertical Mong Kok signboards facing oncoming traffic (+Z / -Z)!

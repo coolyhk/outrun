@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTextureLibrary } from './textures.js?v=20261221e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261225c';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261225d';
 import {
   BIOMES,
   STAGE_LEN,
@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261225c';
+} from './track3d.js?v=20261225d';
 import {
   CarPhysics,
   TOP_SPEED,

@@ -69,7 +69,7 @@ import {
   createOneIslandEast,
   createCityplazaMall,
   createFireboatGrantham,
-} from './models.js?v=20261225c';
+} from './models.js?v=20261225d';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
