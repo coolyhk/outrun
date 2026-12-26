@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261226e" />
+  <link rel="stylesheet" href="style.css?v=20261226g" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -95,6 +95,22 @@
             <circle id="map-hk_iec" cx="135" cy="34" r="4.2" class="map-node"/>
             <circle id="map-hk_taikoo" cx="166" cy="34" r="4.8" class="map-node"/>
             <circle id="map-player-hk" cx="14" cy="34" r="2.8" fill="#ffe15a"/>
+          </svg>
+          <svg viewBox="0 0 180 68" width="164" height="58" id="route-svg-hkw" class="hidden" aria-label="Hong Kong Lantau Express 7-stage course map">
+            <line id="edge-hkw-hk_lantau-hk_tsingyi" x1="14" y1="34" x2="39" y2="34" class="map-edge"/>
+            <line id="edge-hkw-hk_tsingyi-hk_route3" x1="39" y1="34" x2="64" y2="34" class="map-edge"/>
+            <line id="edge-hkw-hk_route3-hk_whc" x1="64" y1="34" x2="90" y2="34" class="map-edge"/>
+            <line id="edge-hkw-hk_whc-hk_sheungwan" x1="90" y1="34" x2="116" y2="34" class="map-edge"/>
+            <line id="edge-hkw-hk_sheungwan-hk_cwb_tunnel" x1="116" y1="34" x2="141" y2="34" class="map-edge"/>
+            <line id="edge-hkw-hk_cwb_tunnel-hk_taikoo" x1="141" y1="34" x2="166" y2="34" class="map-edge"/>
+            <circle id="map-hkw-hk_lantau" cx="14" cy="34" r="4.8" class="map-node active"/>
+            <circle id="map-hkw-hk_tsingyi" cx="39" cy="34" r="4.0" class="map-node"/>
+            <circle id="map-hkw-hk_route3" cx="64" cy="34" r="4.0" class="map-node"/>
+            <circle id="map-hkw-hk_whc" cx="90" cy="34" r="4.0" class="map-node"/>
+            <circle id="map-hkw-hk_sheungwan" cx="116" cy="34" r="4.0" class="map-node"/>
+            <circle id="map-hkw-hk_cwb_tunnel" cx="141" cy="34" r="4.0" class="map-node"/>
+            <circle id="map-hkw-hk_taikoo" cx="166" cy="34" r="4.8" class="map-node"/>
+            <circle id="map-player-hkw" cx="14" cy="34" r="2.8" fill="#ffe15a"/>
           </svg>
           <div class="route-caption" id="map-caption">COCONUT BEACH</div>
         </div>
@@ -440,7 +456,8 @@
                 <button type="button" class="course-btn selected" data-course="coastal" aria-pressed="true">COASTAL GP</button>
                 <button type="button" class="course-btn" data-course="wangan" aria-pressed="false">WANGAN DAY</button>
                 <button type="button" class="course-btn" data-course="wangan_night" aria-pressed="false">WANGAN NIGHT</button>
-                <button type="button" class="course-btn" data-course="hongkong" aria-pressed="false">HONG KONG</button>
+                <button type="button" class="course-btn" data-course="hongkong" aria-pressed="false">HK KOWLOON</button>
+                <button type="button" class="course-btn" data-course="hongkong_west" aria-pressed="false">HK LANTAU</button>
               </div>
             </div>
             <div class="mode-picker" role="group" aria-label="Game Mode">
@@ -673,6 +690,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261226e"></script>
+  <script type="module" src="src/game3d.js?v=20261226g"></script>
 </body>
 </html>

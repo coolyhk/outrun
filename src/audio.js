@@ -23,6 +23,83 @@ const VOICE_PHRASES = {
 
 const midiToFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
+// Distinct per-car engine, modified turbo inlet-pipe (whistle/whoosh/flutter), gear shift & EV audio signatures
+export const CAR_AUDIO_PROFILES = {
+  f40: {
+    // 2.9L flat-plane twin-turbo V8 — exotic high shriek, crisp twin BOV hiss + tight 2-pulse flutter, metallic gated shift
+    osc1Type: 'sawtooth', osc2Type: 'sawtooth', osc2Mult: 2.0, osc2Detune: 3, osc2Mix: 0.44,
+    osc3Type: 'triangle', osc3Mult: 1.5, osc3Detune: -4, osc3Mix: 0.28,
+    baseFreq: 64, rpmSpan: 138, gearStep: 10, lpBase: 320, lpMax: 3500, filterQ: 2.8,
+    hasTurbo: true, spoolRate: 3.1, bleedRate: 2.1,
+    whistleMinHz: 2300, whistleMaxHz: 6800, whistleGain: 0.056,
+    whooshMinHz: 1800, whooshMaxHz: 4400, whooshQ: 2.1, whooshGain: 0.092,
+    bovHissGain: 0.14, flutterPulses: 2, flutterRateHz: 22, flutterStartHz: 4100, flutterEndHz: 2100, flutterGain: 0.13,
+    shiftCutMs: 52, shiftClackHz: 1450, shiftClackGain: 0.10, shiftPopGain: 0.11, downBlipPeak: 310,
+  },
+  blackbird: {
+    // 3.6L air-cooled flat-6 big turbo — deep sub growl, slower heavy spool, aggressive 5-pulse compressor surge flutter
+    osc1Type: 'sawtooth', osc2Type: 'square', osc2Mult: 1.5, osc2Detune: -5, osc2Mix: 0.36,
+    osc3Type: 'triangle', osc3Mult: 0.5, osc3Detune: 0, osc3Mix: 0.38,
+    baseFreq: 50, rpmSpan: 108, gearStep: 8.5, lpBase: 240, lpMax: 2400, filterQ: 2.4,
+    hasTurbo: true, spoolRate: 2.1, bleedRate: 1.6,
+    whistleMinHz: 1900, whistleMaxHz: 6200, whistleGain: 0.062,
+    whooshMinHz: 1400, whooshMaxHz: 3800, whooshQ: 1.9, whooshGain: 0.115,
+    bovHissGain: 0.05, flutterPulses: 5, flutterRateHz: 18, flutterStartHz: 3400, flutterEndHz: 1450, flutterGain: 0.20,
+    shiftCutMs: 68, shiftClackHz: 880, shiftClackGain: 0.095, shiftPopGain: 0.125, downBlipPeak: 235,
+  },
+  devilz: {
+    // 3.1L L28 twin-turbo I6 — gritty sub + detuned metallic midrange, piercing inlet-pipe whistle & choppy 4-pulse flutter
+    osc1Type: 'sawtooth', osc2Type: 'sawtooth', osc2Mult: 1.5, osc2Detune: 7, osc2Mix: 0.46,
+    osc3Type: 'square', osc3Mult: 0.5, osc3Detune: -2, osc3Mix: 0.30,
+    baseFreq: 54, rpmSpan: 118, gearStep: 9.2, lpBase: 260, lpMax: 2900, filterQ: 3.0,
+    hasTurbo: true, spoolRate: 2.8, bleedRate: 1.8,
+    whistleMinHz: 2500, whistleMaxHz: 7400, whistleGain: 0.066,
+    whooshMinHz: 1600, whooshMaxHz: 4300, whooshQ: 2.3, whooshGain: 0.11,
+    bovHissGain: 0.08, flutterPulses: 4, flutterRateHz: 20, flutterStartHz: 3900, flutterEndHz: 1650, flutterGain: 0.19,
+    shiftCutMs: 62, shiftClackHz: 1020, shiftClackGain: 0.095, shiftPopGain: 0.14, downBlipPeak: 260,
+  },
+  r34: {
+    // 2.6L RB26DETT twin-turbo I6 — silky straight-6 sixth harmonic + upper rev wail, titanium inlet-pipe high whistle & snappy JDM flutter
+    osc1Type: 'sawtooth', osc2Type: 'triangle', osc2Mult: 1.5, osc2Detune: 2, osc2Mix: 0.44,
+    osc3Type: 'sine', osc3Mult: 3.0, osc3Detune: 0, osc3Mix: 0.24,
+    baseFreq: 58, rpmSpan: 134, gearStep: 9.5, lpBase: 290, lpMax: 3300, filterQ: 2.7,
+    hasTurbo: true, spoolRate: 3.4, bleedRate: 2.2,
+    whistleMinHz: 2700, whistleMaxHz: 7800, whistleGain: 0.062,
+    whooshMinHz: 1900, whooshMaxHz: 4800, whooshQ: 2.5, whooshGain: 0.10,
+    bovHissGain: 0.12, flutterPulses: 4, flutterRateHz: 23, flutterStartHz: 4400, flutterEndHz: 1950, flutterGain: 0.16,
+    shiftCutMs: 46, shiftClackHz: 1320, shiftClackGain: 0.09, shiftPopGain: 0.10, downBlipPeak: 295,
+  },
+  model3: {
+    // 2026 Tesla Model 3 Highland Dual-Motor EV — silent ICE/shift, 4-layer inverter + regen whine calibrated at 75% vol
+    isEV: true,
+    hasTurbo: false,
+    evBaseHz: 170,
+    evSpanHz: 810,
+    evVolScale: 0.75,
+  },
+  tofu: {
+    // AE86 4A-GE 16V NA I4 with open ITBs — screaming 10k shriek, warm trumpet induction roar, zero turbo whistle/flutter
+    osc1Type: 'sawtooth', osc2Type: 'sawtooth', osc2Mult: 2.0, osc2Detune: 4, osc2Mix: 0.40,
+    osc3Type: 'triangle', osc3Mult: 4.0, osc3Detune: -3, osc3Mix: 0.18,
+    baseFreq: 66, rpmSpan: 152, gearStep: 10.5, lpBase: 360, lpMax: 3900, filterQ: 2.9,
+    hasTurbo: false,
+    naItb: true, itbMinHz: 750, itbMaxHz: 2200, itbQ: 1.4, itbGain: 0.10,
+    shiftCutMs: 44, shiftClackHz: 1180, shiftClackGain: 0.085, shiftPopGain: 0.045, downBlipPeak: 335,
+  },
+  imp: {
+    // Subaru Impreza WRX STI GC8 EJ20 Boxer-4 Turbo — uneven-header AM boxer rumble, short-ram whoosh, rally BOV + anti-lag dog-box pop
+    osc1Type: 'sawtooth', osc2Type: 'square', osc2Mult: 0.5, osc2Detune: -3, osc2Mix: 0.38,
+    osc3Type: 'triangle', osc3Mult: 1.5, osc3Detune: 5, osc3Mix: 0.30,
+    baseFreq: 48, rpmSpan: 112, gearStep: 8.8, lpBase: 250, lpMax: 2650, filterQ: 2.5,
+    boxerLfo: true,
+    hasTurbo: true, spoolRate: 3.2, bleedRate: 2.0,
+    whistleMinHz: 2400, whistleMaxHz: 7100, whistleGain: 0.06,
+    whooshMinHz: 1600, whooshMaxHz: 4200, whooshQ: 2.0, whooshGain: 0.108,
+    bovHissGain: 0.14, flutterPulses: 4, flutterRateHz: 21, flutterStartHz: 3750, flutterEndHz: 1700, flutterGain: 0.17,
+    shiftCutMs: 48, shiftClackHz: 1260, shiftClackGain: 0.105, shiftPopGain: 0.15, downBlipPeak: 250,
+  },
+};
+
 // High-octane Initial D / Dave Rodgers ("Deja Vu" 0:30–1:38) style Super Eurobeat tracks.
 // drumHat values: 0 = rest, 1 = tight closed hat, 2 = sizzling offbeat open hat.
 // lead entries: [step, midi, durationInSixteenths] played on detuned Euro-brass / anthem lead.
@@ -548,9 +625,27 @@ export class SoundEngine {
     this._engineFilter = null;
     this._engineOsc1 = null;
     this._engineOsc2 = null;
+    this._engineOsc3 = null;
+    this._engineOsc2Mix = null;
+    this._engineOsc3Mix = null;
+    this._engineDrive = null;
+    this._engineBoxerLfo = null;
+    this._engineBoxerLfoGain = null;
+    this._turboWhistleOsc = null;
+    this._turboWhistleFilter = null;
+    this._turboWhistleGain = null;
+    this._turboTunnelTap = null;
+    this._turboWhooshSrc = null;
+    this._turboWhooshFilter = null;
+    this._turboWhooshGain = null;
     this._noiseBuffer = null;
     this._screechGain = null;
     this._screechFilter = null;
+    this._screechFilter2 = null;
+    this._screechHiMix = null;
+    this._screechTunnelTap = null;
+    this._scrubFilter = null;
+    this._scrubGain = null;
     this._offroadGain = null;
     this._offroadFilter = null;
     this._windGain = null;
@@ -560,6 +655,12 @@ export class SoundEngine {
     this._tunnelDelay = null;
     this._tunnelFilter = null;
     this._tunnelReverbAmount = 0;
+    this._activeCarId = 'f40';
+    this._turboSpool = 0;
+    this._prevThrottle = false;
+    this._lastFlutterTime = -10;
+    this._engineDipUntil = 0;
+    this._lastUpdateNow = 0;
 
     this._muted = false;
     this._bgmVolume = 0.70; // 0..1 user slider (0.70 * 0.80 = 0.56 baseline)
@@ -769,7 +870,7 @@ export class SoundEngine {
   }
 
   _setupEngineNodes(ctx) {
-    // Dual detuned sawtooth/triangle Ferrari V12-inspired drone
+    // 3-oscillator harmonic ICE synth engine with per-car waveforms, boxer AM LFO & subtle warmth
     this._engineFilter = ctx.createBiquadFilter();
     this._engineFilter.type = 'lowpass';
     this._engineFilter.frequency.value = 320;
@@ -780,22 +881,47 @@ export class SoundEngine {
 
     this._engineOsc1 = ctx.createOscillator();
     this._engineOsc1.type = 'sawtooth';
-    this._engineOsc1.frequency.value = 65;
+    this._engineOsc1.frequency.value = 64;
 
     this._engineOsc2 = ctx.createOscillator();
-    this._engineOsc2.type = 'triangle';
-    this._engineOsc2.frequency.value = 130.6;
+    this._engineOsc2.type = 'sawtooth';
+    this._engineOsc2.frequency.value = 128;
+    this._engineOsc2Mix = ctx.createGain();
+    this._engineOsc2Mix.gain.value = 0.42;
 
-    const osc2Mix = ctx.createGain();
-    osc2Mix.gain.value = 0.45;
+    this._engineOsc3 = ctx.createOscillator();
+    this._engineOsc3.type = 'triangle';
+    this._engineOsc3.frequency.value = 96;
+    this._engineOsc3Mix = ctx.createGain();
+    this._engineOsc3Mix.gain.value = 0.24;
 
     this._engineOsc1.connect(this._engineFilter);
-    this._engineOsc2.connect(osc2Mix);
-    osc2Mix.connect(this._engineFilter);
-    this._engineFilter.connect(this._engineGain);
+    this._engineOsc2.connect(this._engineOsc2Mix);
+    this._engineOsc2Mix.connect(this._engineFilter);
+    this._engineOsc3.connect(this._engineOsc3Mix);
+    this._engineOsc3Mix.connect(this._engineFilter);
+
+    if (ctx.createWaveShaper) {
+      this._engineDrive = ctx.createWaveShaper();
+      this._engineDrive.curve = this._makeOverdriveCurve(10);
+      this._engineFilter.connect(this._engineDrive);
+      this._engineDrive.connect(this._engineGain);
+    } else {
+      this._engineFilter.connect(this._engineGain);
+    }
+
+    // Subtle uneven-header Boxer-4 rumble AM LFO (active on Subaru Impreza STI "The Imp")
+    this._engineBoxerLfo = ctx.createOscillator();
+    this._engineBoxerLfo.type = 'sine';
+    this._engineBoxerLfo.frequency.value = 16;
+    this._engineBoxerLfoGain = ctx.createGain();
+    this._engineBoxerLfoGain.gain.value = 0;
+    this._engineBoxerLfo.connect(this._engineBoxerLfoGain);
+    this._engineBoxerLfoGain.connect(this._engineGain.gain);
+
     this._engineGain.connect(this._sfxGain);
 
-    // Lightweight V8 tunnel echo send (0.072s delay, 0.26 feedback, 2400Hz lowpass -> _sfxGain)
+    // Lightweight tunnel echo send (0.072s delay, 0.26 feedback, 2400Hz lowpass -> _sfxGain)
     this._tunnelSend = ctx.createGain();
     this._tunnelSend.gain.value = this._tunnelReverbAmount;
     this._tunnelDelay = ctx.createDelay(0.25);
@@ -812,25 +938,84 @@ export class SoundEngine {
     tunnelFb.connect(this._tunnelDelay);
     this._engineGain.connect(this._tunnelSend);
 
+    // Modified Turbo Inlet Pipe persistent rig: high-frequency spool whistle + cone-filter intake whoosh (also used for AE86 NA ITB!)
+    this._turboWhistleOsc = ctx.createOscillator();
+    this._turboWhistleOsc.type = 'sine';
+    this._turboWhistleOsc.frequency.value = 2400;
+    this._turboWhistleFilter = ctx.createBiquadFilter();
+    this._turboWhistleFilter.type = 'bandpass';
+    this._turboWhistleFilter.frequency.value = 2400;
+    this._turboWhistleFilter.Q.value = 4.5;
+    this._turboWhistleGain = ctx.createGain();
+    this._turboWhistleGain.gain.value = 0;
+    this._turboWhistleOsc.connect(this._turboWhistleFilter);
+    this._turboWhistleFilter.connect(this._turboWhistleGain);
+    this._turboWhistleGain.connect(this._sfxGain);
+    this._turboTunnelTap = ctx.createGain();
+    this._turboTunnelTap.gain.value = 0.32;
+    this._turboWhistleGain.connect(this._turboTunnelTap);
+    this._turboTunnelTap.connect(this._tunnelSend);
+
+    this._turboWhooshSrc = ctx.createBufferSource();
+    this._turboWhooshSrc.buffer = this._noiseBuffer;
+    this._turboWhooshSrc.loop = true;
+    this._turboWhooshFilter = ctx.createBiquadFilter();
+    this._turboWhooshFilter.type = 'bandpass';
+    this._turboWhooshFilter.frequency.value = 1800;
+    this._turboWhooshFilter.Q.value = 2.2;
+    this._turboWhooshGain = ctx.createGain();
+    this._turboWhooshGain.gain.value = 0;
+    this._turboWhooshSrc.connect(this._turboWhooshFilter);
+    this._turboWhooshFilter.connect(this._turboWhooshGain);
+    this._turboWhooshGain.connect(this._sfxGain);
+
     this._engineOsc1.start();
     this._engineOsc2.start();
+    this._engineOsc3.start();
+    this._engineBoxerLfo.start();
+    this._turboWhistleOsc.start();
+    this._turboWhooshSrc.start();
 
-    // Continuous tire screech noise loop
+    // Dual-formant continuous tire squeal + low-mid asphalt rubber scrub loop (drift & heavy crash lockup!)
     const screechSrc = ctx.createBufferSource();
     screechSrc.buffer = this._noiseBuffer;
     screechSrc.loop = true;
 
     this._screechFilter = ctx.createBiquadFilter();
     this._screechFilter.type = 'bandpass';
-    this._screechFilter.frequency.value = 1650;
-    this._screechFilter.Q.value = 6.5;
+    this._screechFilter.frequency.value = 1480;
+    this._screechFilter.Q.value = 7.2;
+
+    this._screechFilter2 = ctx.createBiquadFilter();
+    this._screechFilter2.type = 'bandpass';
+    this._screechFilter2.frequency.value = 2520;
+    this._screechFilter2.Q.value = 8.8;
+    this._screechHiMix = ctx.createGain();
+    this._screechHiMix.gain.value = 0.55;
 
     this._screechGain = ctx.createGain();
     this._screechGain.gain.value = 0;
 
     screechSrc.connect(this._screechFilter);
     this._screechFilter.connect(this._screechGain);
+    screechSrc.connect(this._screechFilter2);
+    this._screechFilter2.connect(this._screechHiMix);
+    this._screechHiMix.connect(this._screechGain);
     this._screechGain.connect(this._sfxGain);
+    this._screechTunnelTap = ctx.createGain();
+    this._screechTunnelTap.gain.value = 0.25;
+    this._screechGain.connect(this._screechTunnelTap);
+    this._screechTunnelTap.connect(this._tunnelSend);
+
+    this._scrubFilter = ctx.createBiquadFilter();
+    this._scrubFilter.type = 'bandpass';
+    this._scrubFilter.frequency.value = 600;
+    this._scrubFilter.Q.value = 2.4;
+    this._scrubGain = ctx.createGain();
+    this._scrubGain.gain.value = 0;
+    screechSrc.connect(this._scrubFilter);
+    this._scrubFilter.connect(this._scrubGain);
+    this._scrubGain.connect(this._sfxGain);
     screechSrc.start();
 
     // Continuous offroad gravel/sand rumble loop
@@ -873,6 +1058,7 @@ export class SoundEngine {
     windSrc.start();
 
     this._windSrc = windSrc;
+    this._applyCarAudioProfile(this._activeCarId || 'f40');
   }
 
   unlock() {
@@ -1629,37 +1815,282 @@ export class SoundEngine {
     }
   }
 
-  _playGearBlip(now, isUpshift = true) {
+  _applyCarAudioProfile(carId) {
+    const key = CAR_AUDIO_PROFILES[carId] ? carId : 'f40';
+    const prof = CAR_AUDIO_PROFILES[key];
+    this._activeCarId = key;
+    if (!this._ctx || !this._engineOsc1) return prof;
+    const now = this._ctx.currentTime;
+    if (prof.isEV) return prof;
+    this._engineOsc1.type = prof.osc1Type || 'sawtooth';
+    if (this._engineOsc2) this._engineOsc2.type = prof.osc2Type || 'triangle';
+    if (this._engineOsc3) this._engineOsc3.type = prof.osc3Type || 'triangle';
+    if (this._engineOsc2Mix) this._engineOsc2Mix.gain.setTargetAtTime(prof.osc2Mix ?? 0.42, now, 0.03);
+    if (this._engineOsc3Mix) this._engineOsc3Mix.gain.setTargetAtTime(prof.osc3Mix ?? 0.20, now, 0.03);
+    if (this._engineOsc2) this._engineOsc2.detune.setTargetAtTime(prof.osc2Detune || 0, now, 0.03);
+    if (this._engineOsc3) this._engineOsc3.detune.setTargetAtTime(prof.osc3Detune || 0, now, 0.03);
+    if (this._engineFilter) this._engineFilter.Q.setTargetAtTime(prof.filterQ ?? 2.6, now, 0.04);
+    if (this._engineBoxerLfoGain && !prof.boxerLfo) {
+      this._engineBoxerLfoGain.gain.setTargetAtTime(0, now, 0.03);
+    }
+    return prof;
+  }
+
+  _ensureEvNodes(now) {
+    if (this.evGain && this.evOsc1) return;
+    const ctx = this._ctx;
+    this.evFilter = ctx.createBiquadFilter();
+    this.evFilter.type = 'lowpass';
+    this.evFilter.frequency.setValueAtTime(2800, now);
+    this.evFilter.Q.setValueAtTime(0.8, now);
+
+    this.evGain = ctx.createGain();
+    this.evGain.gain.setValueAtTime(0.0001, now);
+
+    // Layer 1: Primary inverter sine whine (170 -> 980Hz)
+    this.evOsc1 = ctx.createOscillator();
+    this.evOsc1.type = 'sine';
+    this.evOsc1.frequency.setValueAtTime(170, now);
+    this.evOsc = this.evOsc1;
+
+    // Layer 2: Upper harmonic inverter shimmer (triangle @ 2.004x)
+    this.evOsc2 = ctx.createOscillator();
+    this.evOsc2.type = 'triangle';
+    this.evOsc2.frequency.setValueAtTime(340.7, now);
+    this.evOsc2Mix = ctx.createGain();
+    this.evOsc2Mix.gain.setValueAtTime(0.22, now);
+
+    // Layer 3: Deep dual-motor torque sub-hum (triangle @ 0.5x under load)
+    this.evOscSub = ctx.createOscillator();
+    this.evOscSub.type = 'triangle';
+    this.evOscSub.frequency.setValueAtTime(85, now);
+    this.evOscSubMix = ctx.createGain();
+    this.evOscSubMix.gain.setValueAtTime(0.16, now);
+
+    // Layer 4: Regenerative braking whine on lift-off / braking (descending 560 -> 165Hz)
+    this.evRegenOsc = ctx.createOscillator();
+    this.evRegenOsc.type = 'sine';
+    this.evRegenOsc.frequency.setValueAtTime(320, now);
+    this.evRegenGain = ctx.createGain();
+    this.evRegenGain.gain.setValueAtTime(0.0001, now);
+
+    this.evOsc1.connect(this.evFilter);
+    this.evOsc2.connect(this.evOsc2Mix);
+    this.evOsc2Mix.connect(this.evFilter);
+    this.evOscSub.connect(this.evOscSubMix);
+    this.evOscSubMix.connect(this.evFilter);
+    this.evRegenOsc.connect(this.evRegenGain);
+    this.evRegenGain.connect(this.evFilter);
+
+    this.evFilter.connect(this.evGain);
+    this.evGain.connect(this._sfxGain);
+    if (this._tunnelSend) {
+      this._evTunnelTap = ctx.createGain();
+      this._evTunnelTap.gain.setValueAtTime(0.25, now);
+      this.evGain.connect(this._evTunnelTap);
+      this._evTunnelTap.connect(this._tunnelSend);
+    }
+
+    this.evOsc1.start(now);
+    this.evOsc2.start(now);
+    this.evOscSub.start(now);
+    this.evRegenOsc.start(now);
+  }
+
+  _playTurboFlutter(now, prof, intensity = 0.8) {
+    const ctx = this._ctx;
+    if (!ctx || !this._sfxGain || !prof || !prof.hasTurbo || !this._noiseBuffer) return;
+    if (now - this._lastFlutterTime < 0.14) return;
+    this._lastFlutterTime = now;
+    const amt = Math.max(0.2, Math.min(1.15, intensity));
+
+    // 1. Sharp modified turbo inlet-pipe BOV pressure release hiss
+    const hissGainAmt = (prof.bovHissGain ?? 0.10) * amt;
+    if (hissGainAmt > 0.01) {
+      const hSrc = ctx.createBufferSource();
+      hSrc.buffer = this._noiseBuffer;
+      const hFlt = ctx.createBiquadFilter();
+      hFlt.type = 'bandpass';
+      hFlt.Q.setValueAtTime(2.8, now);
+      hFlt.frequency.setValueAtTime((prof.flutterStartHz || 3600) * 1.15, now);
+      hFlt.frequency.exponentialRampToValueAtTime(Math.max(1200, (prof.flutterEndHz || 1700) * 0.9), now + 0.16);
+      const hg = ctx.createGain();
+      hg.gain.setValueAtTime(0.0001, now);
+      hg.gain.linearRampToValueAtTime(hissGainAmt, now + 0.012);
+      hg.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+      hSrc.connect(hFlt);
+      hFlt.connect(hg);
+      hg.connect(this._sfxGain);
+      if (this._tunnelSend && this._tunnelReverbAmount > 0.02) hg.connect(this._tunnelSend);
+      hSrc.onended = () => { try { hFlt.disconnect(); hg.disconnect(); } catch {} };
+      hSrc.start(now);
+      hSrc.stop(now + 0.21);
+    }
+
+    // 2. Signature compressor surge flutter pulses ("stu-tu-tu-tu-tu" through metal inlet pipe)
+    const pulses = Math.max(1, prof.flutterPulses || 3);
+    const rateHz = prof.flutterRateHz || 20;
+    const period = 1 / rateHz;
+    const fStart = prof.flutterStartHz || 3400;
+    const fEnd = prof.flutterEndHz || 1650;
+    const fGain = (prof.flutterGain ?? 0.16) * amt;
+
+    for (let i = 0; i < pulses; i++) {
+      const t0 = now + 0.018 + i * period;
+      const decay = Math.pow(0.76, i);
+      const freq = fStart * Math.pow(fEnd / fStart, i / Math.max(1, pulses));
+      const pSrc = ctx.createBufferSource();
+      pSrc.buffer = this._noiseBuffer;
+      const pFlt = ctx.createBiquadFilter();
+      pFlt.type = 'bandpass';
+      pFlt.Q.setValueAtTime(6.0, t0);
+      pFlt.frequency.setValueAtTime(freq, t0);
+      pFlt.frequency.exponentialRampToValueAtTime(Math.max(500, freq * 0.72), t0 + period * 0.78);
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(0.0001, t0);
+      pg.gain.linearRampToValueAtTime(fGain * decay, t0 + 0.008);
+      pg.gain.exponentialRampToValueAtTime(0.0008, t0 + period * 0.85);
+      pSrc.connect(pFlt);
+      pFlt.connect(pg);
+      pg.connect(this._sfxGain);
+      if (this._tunnelSend && this._tunnelReverbAmount > 0.02) pg.connect(this._tunnelSend);
+      pSrc.onended = () => { try { pFlt.disconnect(); pg.disconnect(); } catch {} };
+      pSrc.start(t0);
+      pSrc.stop(t0 + period * 0.92);
+    }
+
+    // 3. Subtle high-pitch impeller blade-stall whistle chirp on lift-off
+    const chirp = ctx.createOscillator();
+    const cg = ctx.createGain();
+    chirp.type = 'sine';
+    chirp.frequency.setValueAtTime((prof.whistleMaxHz || 6800) * (0.68 + 0.25 * amt), now);
+    chirp.frequency.exponentialRampToValueAtTime(Math.max(1400, (prof.whistleMinHz || 2200) * 0.88), now + 0.16);
+    cg.gain.setValueAtTime(0.0001, now);
+    cg.gain.linearRampToValueAtTime(0.032 * amt, now + 0.01);
+    cg.gain.exponentialRampToValueAtTime(0.0006, now + 0.17);
+    chirp.connect(cg);
+    cg.connect(this._sfxGain);
+    if (this._tunnelSend && this._tunnelReverbAmount > 0.02) cg.connect(this._tunnelSend);
+    chirp.onended = () => { try { cg.disconnect(); } catch {} };
+    chirp.start(now);
+    chirp.stop(now + 0.19);
+  }
+
+  _playGearBlip(now, isUpshift = true, carId = null) {
     const ctx = this._ctx;
     if (!ctx || !this._sfxGain) return;
+    const prof = CAR_AUDIO_PROFILES[carId || this._activeCarId] || CAR_AUDIO_PROFILES.f40;
+    if (prof.isEV) return;
 
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(isUpshift ? 185 : 150, now);
-    osc.frequency.exponentialRampToValueAtTime(isUpshift ? 115 : 240, now + 0.065);
-    g.gain.setValueAtTime(0.09, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-    osc.connect(g);
-    g.connect(this._sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.08);
+    const clackHz = prof.shiftClackHz || 1050;
+    const clackGain = prof.shiftClackGain ?? 0.085;
+    if (isUpshift) {
+      // Brief drivetrain torque-cut dip on _engineGain for authentic mechanical shift feel
+      const cutSec = (prof.shiftCutMs || 55) / 1000;
+      this._engineDipUntil = Math.max(this._engineDipUntil, now + cutSec);
+      if (this._engineGain) {
+        this._engineGain.gain.setTargetAtTime(0.018, now, 0.008);
+      }
 
-    if (this._noiseBuffer) {
-      const src = ctx.createBufferSource();
-      src.buffer = this._noiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = isUpshift ? 950 : 1250;
-      filter.Q.value = 1.6;
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.065, now);
-      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-      src.connect(filter);
-      filter.connect(ng);
-      ng.connect(this._sfxGain);
-      src.start(now);
-      src.stop(now + 0.065);
+      // Metallic gated / dog-box lever clack + engagement thump
+      const thump = ctx.createOscillator();
+      const tg = ctx.createGain();
+      thump.type = 'triangle';
+      thump.frequency.setValueAtTime(clackHz * 0.22, now);
+      thump.frequency.exponentialRampToValueAtTime(Math.max(58, clackHz * 0.09), now + 0.068);
+      tg.gain.setValueAtTime(0.11, now);
+      tg.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+      thump.connect(tg);
+      tg.connect(this._sfxGain);
+      thump.onended = () => { try { tg.disconnect(); } catch {} };
+      thump.start(now);
+      thump.stop(now + 0.085);
+
+      if (this._noiseBuffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = this._noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(clackHz, now);
+        filter.Q.setValueAtTime(2.6, now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(clackGain, now);
+        ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.052);
+        src.connect(filter);
+        filter.connect(ng);
+        ng.connect(this._sfxGain);
+        src.onended = () => { try { filter.disconnect(); ng.disconnect(); } catch {} };
+        src.start(now);
+        src.stop(now + 0.06);
+      }
+
+      // Exhaust upshift bark / anti-lag pop (amplified cleanly inside tunnels)
+      const popGain = prof.shiftPopGain ?? 0.09;
+      if (this._noiseBuffer && popGain > 0.01) {
+        const pop = ctx.createBufferSource();
+        pop.buffer = this._noiseBuffer;
+        const pf = ctx.createBiquadFilter();
+        pf.type = 'bandpass';
+        pf.frequency.setValueAtTime(prof.boxerLfo ? 460 : 620, now + 0.025);
+        pf.Q.setValueAtTime(1.4, now + 0.025);
+        const pg = ctx.createGain();
+        pg.gain.setValueAtTime(0.0001, now + 0.025);
+        pg.gain.linearRampToValueAtTime(popGain, now + 0.032);
+        pg.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+        pop.connect(pf);
+        pf.connect(pg);
+        pg.connect(this._sfxGain);
+        if (this._tunnelSend && this._tunnelReverbAmount > 0.02) pg.connect(this._tunnelSend);
+        pop.onended = () => { try { pf.disconnect(); pg.disconnect(); } catch {} };
+        pop.start(now + 0.025);
+        pop.stop(now + 0.12);
+      }
+
+      // Release pressurized turbo spool on upshift with signature inlet-pipe flutter!
+      if (prof.hasTurbo && this._turboSpool > 0.25) {
+        this._playTurboFlutter(now + 0.015, prof, Math.min(1, this._turboSpool));
+        this._turboSpool *= 0.45;
+      }
+    } else {
+      // Crisp heel-toe rev-match downshift blip
+      const peak = prof.downBlipPeak || 260;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(peak * 0.56, now);
+      osc.frequency.exponentialRampToValueAtTime(peak, now + 0.055);
+      osc.frequency.exponentialRampToValueAtTime(peak * 0.72, now + 0.125);
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.min(2800, peak * 6.5), now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.095, now + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(this._sfxGain);
+      if (this._tunnelSend && this._tunnelReverbAmount > 0.02) g.connect(this._tunnelSend);
+      osc.onended = () => { try { flt.disconnect(); g.disconnect(); } catch {} };
+      osc.start(now);
+      osc.stop(now + 0.14);
+
+      if (this._noiseBuffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = this._noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(clackHz * 1.15, now);
+        filter.Q.setValueAtTime(2.0, now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(clackGain * 0.72, now);
+        ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.048);
+        src.connect(filter);
+        filter.connect(ng);
+        ng.connect(this._sfxGain);
+        src.onended = () => { try { filter.disconnect(); ng.disconnect(); } catch {} };
+        src.start(now);
+        src.stop(now + 0.056);
+      }
     }
   }
 
@@ -1669,86 +2100,218 @@ export class SoundEngine {
       speedRatio = 0,
       rpm = 0,
       gear = 1,
+      throttle = true,
       braking = false,
       drifting = false,
+      driftIntensity = 0,
+      crashSkid = 0,
       offroad = false,
       boosting = false,
       slipstream = 0,
       active = false,
       isEV = false,
+      carId = null,
     } = params;
 
     const now = this._ctx.currentTime;
+    const dt = Math.max(0.001, Math.min(0.1, this._lastUpdateNow > 0 ? now - this._lastUpdateNow : 0.016));
+    this._lastUpdateNow = now;
+
     if (!active) {
       this._engineGain.gain.setTargetAtTime(0, now, 0.08);
       if (this.evGain) this.evGain.gain.setTargetAtTime(0.0001, now, 0.06);
+      if (this.evRegenGain) this.evRegenGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (this._turboWhistleGain) this._turboWhistleGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (this._turboWhooshGain) this._turboWhooshGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (this._engineBoxerLfoGain) this._engineBoxerLfoGain.gain.setTargetAtTime(0, now, 0.05);
       this._screechGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this._scrubGain) this._scrubGain.gain.setTargetAtTime(0, now, 0.06);
       this._offroadGain.gain.setTargetAtTime(0, now, 0.06);
       if (this._windGain) this._windGain.gain.setTargetAtTime(0, now, 0.08);
+      this._turboSpool = 0;
+      this._prevThrottle = false;
       return;
     }
+
+    const resolvedId = carId && CAR_AUDIO_PROFILES[carId]
+      ? carId
+      : (isEV ? 'model3' : this._activeCarId || 'f40');
+    const prof = resolvedId !== this._activeCarId
+      ? this._applyCarAudioProfile(resolvedId)
+      : (CAR_AUDIO_PROFILES[resolvedId] || CAR_AUDIO_PROFILES.f40);
 
     const clampedRpm = Math.max(0, Math.min(1.25, rpm || speedRatio));
     const clampedSpeed = Math.max(0, Math.min(1.3, speedRatio));
     const clampedSlip = Math.max(0, Math.min(1, slipstream || 0));
+    const isThrottle = Boolean(throttle && !braking);
+    const evActive = Boolean(isEV || prof.isEV);
 
-    if (isEV) {
-      // Mute all combustion/ICE engine oscillators completely
+    if (evActive) {
+      // Mute all combustion/ICE/turbo oscillators completely
       this._engineGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      if (this._turboWhistleGain) this._turboWhistleGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      if (this._turboWhooshGain) this._turboWhooshGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      if (this._engineBoxerLfoGain) this._engineBoxerLfoGain.gain.setTargetAtTime(0, now, 0.03);
+      this._turboSpool = 0;
       this._lastGear = gear;
 
-      // Lazily initialize subtle EV inverter sine oscillator routed to _sfxGain
-      if (!this.evOsc || !this.evGain) {
-        this.evOsc = this._ctx.createOscillator();
-        this.evGain = this._ctx.createGain();
-        this.evOsc.type = 'sine';
-        this.evOsc.frequency.setValueAtTime(190, now);
-        this.evGain.gain.setValueAtTime(0.0001, now);
-        this.evOsc.connect(this.evGain);
-        this.evGain.connect(this._sfxGain);
-        this.evOsc.start(now);
-      }
+      // Persistent 4-layer EV sound rig (preserving user's 75% EV volume calibration!)
+      this._ensureEvNodes(now);
+      const evScale = prof.evVolScale ?? 0.75;
 
       if (clampedSpeed < 0.02) {
         this.evGain.gain.setTargetAtTime(0.0001, now, 0.05);
+        this.evRegenGain.gain.setTargetAtTime(0.0001, now, 0.05);
       } else {
-        const evFreq = 190 + clampedSpeed * 670;
-        const evVol = (0.045 + clampedSpeed * 0.085 + (boosting ? 0.035 : 0)) * 0.75;
-        this.evOsc.frequency.setTargetAtTime(evFreq, now, 0.045);
+        const evFreq = (prof.evBaseHz || 170) + clampedSpeed * (prof.evSpanHz || 810);
+        const load = boosting ? 1.15 : isThrottle ? 0.92 : 0.36;
+        const evVol = (0.045 + clampedSpeed * 0.085 + (boosting ? 0.035 : 0)) * evScale;
+        this.evOsc1.frequency.setTargetAtTime(evFreq, now, 0.045);
+        this.evOsc2.frequency.setTargetAtTime(evFreq * 2.004, now, 0.045);
+        this.evOscSub.frequency.setTargetAtTime(evFreq * 0.5, now, 0.05);
+        this.evOscSubMix.gain.setTargetAtTime(0.14 + 0.22 * load, now, 0.05);
         this.evGain.gain.setTargetAtTime(evVol, now, 0.05);
+
+        // Layer 4: Regenerative braking whine on throttle lift-off or braking
+        const regenActive = (braking || !isThrottle) && clampedSpeed > 0.08;
+        const regenAmt = regenActive
+          ? (braking ? 0.26 : 0.14) * Math.min(1, clampedSpeed * 1.15)
+          : 0.0001;
+        const regenFreq = 165 + clampedSpeed * 395;
+        this.evRegenOsc.frequency.setTargetAtTime(regenFreq, now, 0.05);
+        this.evRegenGain.gain.setTargetAtTime(regenAmt, now, 0.055);
       }
     } else {
-      if (this.evGain) {
-        this.evGain.gain.setTargetAtTime(0.0001, now, 0.04);
-      }
+      if (this.evGain) this.evGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      if (this.evRegenGain) this.evRegenGain.gain.setTargetAtTime(0.0001, now, 0.04);
 
       if (gear !== this._lastGear) {
-        // Only play automatic downshift blip here (upshift SFX is triggered via playSfx('gear_shift'))
         if (clampedSpeed > 0.12 && gear < this._lastGear) {
-          this._playGearBlip(now, false);
+          this._playGearBlip(now, false, resolvedId);
         }
         this._lastGear = gear;
       }
 
-      const baseFreq = 52 + clampedRpm * 112 + (gear - 1) * 9 + (boosting ? 24 : 0);
-      this._engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.035);
-      this._engineOsc2.frequency.setTargetAtTime(baseFreq * 1.995, now, 0.035);
+      // Per-car harmonic ICE synthesis
+      const baseFreq = (prof.baseFreq || 56) + clampedRpm * (prof.rpmSpan || 118) + (gear - 1) * (prof.gearStep || 9) + (boosting ? 24 : 0);
+      this._engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.032);
+      this._engineOsc2.frequency.setTargetAtTime(baseFreq * (prof.osc2Mult || 2.0), now, 0.032);
+      if (this._engineOsc3) {
+        this._engineOsc3.frequency.setTargetAtTime(baseFreq * (prof.osc3Mult || 1.5), now, 0.032);
+      }
 
-      const cutoff = 260 + clampedRpm * 1250 + (boosting ? 650 : 0) - (braking ? 140 : 0);
-      this._engineFilter.frequency.setTargetAtTime(Math.max(160, cutoff), now, 0.04);
+      const lpBase = prof.lpBase || 260;
+      const lpMax = prof.lpMax || 2800;
+      const cutoff = lpBase + clampedRpm * (lpMax - lpBase) * 0.72 + (isThrottle ? 260 : -120) + (boosting ? 720 : 0) - (braking ? 180 : 0);
+      this._engineFilter.frequency.setTargetAtTime(Math.max(150, Math.min(5400, cutoff)), now, 0.038);
 
-      const engVol = 0.06 + clampedSpeed * 0.1 + (boosting ? 0.05 : 0);
-      this._engineGain.gain.setTargetAtTime(engVol, now, 0.05);
+      const engDip = now < this._engineDipUntil;
+      const engVol = engDip ? 0.022 : (0.062 + clampedSpeed * 0.095 + (isThrottle ? 0.018 : -0.012) + (boosting ? 0.05 : 0));
+      this._engineGain.gain.setTargetAtTime(Math.max(0.01, engVol), now, engDip ? 0.012 : 0.048);
+
+      // Subtle uneven-header Boxer-4 rumble modulation for Subaru Impreza STI ("The Imp")
+      if (this._engineBoxerLfo && this._engineBoxerLfoGain) {
+        if (prof.boxerLfo) {
+          this._engineBoxerLfo.frequency.setTargetAtTime(12 + clampedRpm * 16, now, 0.05);
+          this._engineBoxerLfoGain.gain.setTargetAtTime(engDip ? 0 : 0.018 + clampedRpm * 0.016, now, 0.05);
+        } else {
+          this._engineBoxerLfoGain.gain.setTargetAtTime(0, now, 0.04);
+        }
+      }
+
+      // Modified Turbo Inlet Pipe Acoustics (spool whistle + cone-filter whoosh + lift-off flutter)
+      if (prof.hasTurbo) {
+        const spoolTarget = isThrottle
+          ? Math.min(1.15, Math.max(0.08, (clampedRpm * 0.78 + clampedSpeed * 0.25) + (boosting ? 0.28 : 0)))
+          : 0;
+        const rate = spoolTarget > this._turboSpool ? (prof.spoolRate || 2.8) : (prof.bleedRate || 1.9);
+        this._turboSpool += (spoolTarget - this._turboSpool) * (1 - Math.exp(-rate * dt));
+
+        // Lift-off compressor surge flutter when lifting throttle off boost
+        if (!isThrottle && this._prevThrottle && this._turboSpool > 0.34 && (now - this._lastFlutterTime > 0.32)) {
+          this._playTurboFlutter(now, prof, Math.min(1.05, this._turboSpool));
+          this._turboSpool *= 0.42;
+        }
+
+        const sp = Math.max(0, Math.min(1.15, this._turboSpool));
+        const wMin = prof.whistleMinHz || 2200;
+        const wMax = prof.whistleMaxHz || 7000;
+        const whistleFreq = wMin + (wMax - wMin) * Math.min(1, sp * 0.92);
+        const whistleGain = sp > 0.14 ? Math.max(0, (sp - 0.14)) * (prof.whistleGain ?? 0.052) * (boosting ? 1.35 : 1.0) : 0.0001;
+        if (this._turboWhistleOsc && this._turboWhistleFilter && this._turboWhistleGain) {
+          this._turboWhistleOsc.frequency.setTargetAtTime(whistleFreq, now, 0.035);
+          this._turboWhistleFilter.frequency.setTargetAtTime(whistleFreq, now, 0.04);
+          this._turboWhistleGain.gain.setTargetAtTime(whistleGain, now, 0.045);
+        }
+
+        const whMin = prof.whooshMinHz || 1500;
+        const whMax = prof.whooshMaxHz || 4400;
+        const whooshFreq = whMin + (whMax - whMin) * Math.min(1, sp);
+        const whooshGain = isThrottle && sp > 0.12
+          ? Math.max(0, (sp - 0.12)) * (prof.whooshGain ?? 0.09) * (boosting ? 1.28 : 1.0)
+          : 0.0001;
+        if (this._turboWhooshFilter && this._turboWhooshGain) {
+          this._turboWhooshFilter.frequency.setTargetAtTime(whooshFreq, now, 0.045);
+          this._turboWhooshFilter.Q.setTargetAtTime(prof.whooshQ ?? 2.2, now, 0.06);
+          this._turboWhooshGain.gain.setTargetAtTime(whooshGain, now, 0.05);
+        }
+      } else if (prof.naItb) {
+        // AE86 4A-GE open-trumpet NA ITB induction roar (no turbo whistle/flutter!)
+        this._turboSpool = 0;
+        if (this._turboWhistleGain) this._turboWhistleGain.gain.setTargetAtTime(0.0001, now, 0.03);
+        const itbFreq = (prof.itbMinHz || 750) + clampedRpm * ((prof.itbMaxHz || 2200) - (prof.itbMinHz || 750));
+        const itbVol = isThrottle && clampedSpeed > 0.04
+          ? (0.018 + Math.pow(clampedRpm, 1.3) * (prof.itbGain ?? 0.095))
+          : 0.0001;
+        if (this._turboWhooshFilter && this._turboWhooshGain) {
+          this._turboWhooshFilter.frequency.setTargetAtTime(itbFreq, now, 0.04);
+          this._turboWhooshFilter.Q.setTargetAtTime(prof.itbQ ?? 1.4, now, 0.05);
+          this._turboWhooshGain.gain.setTargetAtTime(itbVol, now, 0.045);
+        }
+      } else {
+        this._turboSpool = 0;
+        if (this._turboWhistleGain) this._turboWhistleGain.gain.setTargetAtTime(0.0001, now, 0.04);
+        if (this._turboWhooshGain) this._turboWhooshGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      }
     }
+    this._prevThrottle = isThrottle;
 
-    // Tire screech during drift or heavy braking at speed
-    const screechAmt = drifting
-      ? 0.13 + clampedSpeed * 0.06
-      : braking && clampedSpeed > 0.45
-        ? 0.07 * clampedSpeed
-        : 0;
+    // Dual-formant Tire Squeal + Low-Mid Rubber Scrub (drift & heavy crash lockup!)
+    const di = Math.max(0, Math.min(1, driftIntensity || (drifting ? 0.65 : 0)));
+    const crashAmt = Math.max(0, Math.min(1, crashSkid ? 1 : 0));
+    let screechAmt = 0;
+    let scrubAmt = 0;
+    let screechF1 = 1350;
+    let screechF2 = 2400;
+    let scrubF = 620;
+
+    if (crashAmt > 0 && clampedSpeed > 0.08) {
+      screechAmt = 0.14 + clampedSpeed * 0.085;
+      scrubAmt = 0.16 + clampedSpeed * 0.10;
+      screechF1 = 1120 + clampedSpeed * 320;
+      screechF2 = 2050 + clampedSpeed * 420;
+      scrubF = 470 + clampedSpeed * 180;
+    } else if (drifting) {
+      const wob = Math.sin(now * 23.0) * 95;
+      screechAmt = 0.10 + di * 0.095 + clampedSpeed * 0.055;
+      scrubAmt = 0.085 + di * 0.085 + clampedSpeed * 0.045;
+      screechF1 = 1180 + clampedSpeed * 560 + di * 220 + wob;
+      screechF2 = 2120 + clampedSpeed * 780 + di * 260 + wob * 1.15;
+      scrubF = 510 + clampedSpeed * 240 + di * 90;
+    } else if (braking && clampedSpeed > 0.35) {
+      screechAmt = 0.075 * clampedSpeed;
+      scrubAmt = 0.09 * clampedSpeed;
+      screechF1 = 1280 + clampedSpeed * 420;
+      screechF2 = 2280 + clampedSpeed * 520;
+      scrubF = 500 + clampedSpeed * 160;
+    }
     this._screechGain.gain.setTargetAtTime(screechAmt, now, 0.04);
-    this._screechFilter.frequency.setTargetAtTime(1400 + clampedSpeed * 650, now, 0.05);
+    this._screechFilter.frequency.setTargetAtTime(screechF1, now, 0.045);
+    if (this._screechFilter2) this._screechFilter2.frequency.setTargetAtTime(screechF2, now, 0.045);
+    if (this._scrubGain && this._scrubFilter) {
+      this._scrubGain.gain.setTargetAtTime(scrubAmt, now, 0.045);
+      this._scrubFilter.frequency.setTargetAtTime(scrubF, now, 0.05);
+    }
 
     // Gravel / sand offroad rumble
     const offroadAmt = offroad && clampedSpeed > 0.08 ? 0.16 * Math.min(1, clampedSpeed * 1.2) : 0;
@@ -1803,7 +2366,7 @@ export class SoundEngine {
     this.playSfx('pre_checkpoint');
   }
 
-  playSfx(type) {
+  playSfx(type, opts = {}) {
     const ctx = this._ensureContext();
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
@@ -1918,25 +2481,14 @@ export class SoundEngine {
         tone(440, 1174, 0.32, 'triangle', 0.16, 0.04);
         noise(0.26, 'bandpass', 2600, 0.12, 0);
         break;
-      case 'gear_shift':
-        tone(220, 150, 0.05, 'triangle', 0.14, 0);
-        noise(0.04, 'highpass', 1800, 0.06, 0);
-        if (this._tunnelSend && this._tunnelReverbAmount > 0.02) {
-          const pop = ctx.createBufferSource();
-          pop.buffer = this._noiseBuffer;
-          const pf = ctx.createBiquadFilter();
-          pf.type = 'bandpass';
-          pf.frequency.value = 620;
-          const pg = ctx.createGain();
-          pg.gain.setValueAtTime(0.18, now);
-          pg.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-          pop.connect(pf);
-          pf.connect(pg);
-          pg.connect(this._tunnelSend);
-          pop.start(now);
-          pop.stop(now + 0.08);
-        }
+      case 'gear_shift': {
+        const cId = opts?.carId || this._activeCarId || 'f40';
+        const prof = CAR_AUDIO_PROFILES[cId] || CAR_AUDIO_PROFILES.f40;
+        if (prof.isEV) break;
+        const isUp = opts?.isUpshift !== false;
+        this._playGearBlip(now, isUp, cId);
         break;
+      }
       case 'finish': {
         const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
         notes.forEach((f, i) => {
@@ -2058,6 +2610,14 @@ export class SoundEngine {
     try {
       if (this._engineOsc1) this._engineOsc1.stop();
       if (this._engineOsc2) this._engineOsc2.stop();
+      if (this._engineOsc3) this._engineOsc3.stop();
+      if (this._engineBoxerLfo) this._engineBoxerLfo.stop();
+      if (this._turboWhistleOsc) this._turboWhistleOsc.stop();
+      if (this._turboWhooshSrc) this._turboWhooshSrc.stop();
+      if (this.evOsc1) this.evOsc1.stop();
+      if (this.evOsc2) this.evOsc2.stop();
+      if (this.evOscSub) this.evOscSub.stop();
+      if (this.evRegenOsc) this.evRegenOsc.stop();
       if (this._screechSrc) this._screechSrc.stop();
       if (this._offroadSrc) this._offroadSrc.stop();
       if (this._windSrc) this._windSrc.stop();

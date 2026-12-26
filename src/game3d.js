@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261226e';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226e';
+import { createTextureLibrary } from './textures.js?v=20261226g';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226g';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226e';
+} from './track3d.js?v=20261226g';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,8 +22,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261226e';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226a';
+} from './physics.js?v=20261226g';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226g';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -74,6 +74,15 @@ const DEV_STAGE_LISTS = {
     { biomeId: 'hk_iec', stageIndex: 4, tag: 'STG 5', label: 'ISLAND EASTERN CORRIDOR', hist: ['hk_mongkok', 'hk_tst', 'hk_cht', 'hk_cwb', 'hk_iec'] },
     { biomeId: 'hk_taikoo', stageIndex: 5, tag: 'STG 6', label: 'TAIKOO SHING', hist: ['hk_mongkok', 'hk_tst', 'hk_cht', 'hk_cwb', 'hk_iec', 'hk_taikoo'] },
   ],
+  hongkong_west: [
+    { biomeId: 'hk_lantau', stageIndex: 0, tag: 'STG 1', label: 'LANTAU ISLAND', hist: ['hk_lantau'] },
+    { biomeId: 'hk_tsingyi', stageIndex: 1, tag: 'STG 2', label: 'TSING MA BRIDGE', hist: ['hk_lantau', 'hk_tsingyi'] },
+    { biomeId: 'hk_route3', stageIndex: 2, tag: 'STG 3', label: 'ROUTE 3 · TSING KWAI', hist: ['hk_lantau', 'hk_tsingyi', 'hk_route3'] },
+    { biomeId: 'hk_whc', stageIndex: 3, tag: 'STG 4', label: 'WESTERN HARBOUR CROSSING', hist: ['hk_lantau', 'hk_tsingyi', 'hk_route3', 'hk_whc'] },
+    { biomeId: 'hk_sheungwan', stageIndex: 4, tag: 'STG 5', label: 'SHEUNG WAN', hist: ['hk_lantau', 'hk_tsingyi', 'hk_route3', 'hk_whc', 'hk_sheungwan'] },
+    { biomeId: 'hk_cwb_tunnel', stageIndex: 5, tag: 'STG 6', label: 'WAN CHAI BYPASS TUNNEL', hist: ['hk_lantau', 'hk_tsingyi', 'hk_route3', 'hk_whc', 'hk_sheungwan', 'hk_cwb_tunnel'] },
+    { biomeId: 'hk_taikoo', stageIndex: 6, tag: 'STG 7', label: 'TAIKOO SHING', hist: ['hk_lantau', 'hk_tsingyi', 'hk_route3', 'hk_whc', 'hk_sheungwan', 'hk_cwb_tunnel', 'hk_taikoo'] },
+  ],
 };
 
 const PLAYER_CARS = {
@@ -122,7 +131,7 @@ const COURSES = {
   },
   hongkong: {
     id: 'hongkong',
-    name: 'HONG KONG',
+    name: 'HK KOWLOON',
     kicker: 'HONG KONG EXPRESS · 1986',
     stageCount: 6,
     initialBiome: 'hk_mongkok',
@@ -130,6 +139,17 @@ const COURSES = {
     clearTitle: 'HONG KONG CLEAR!',
     bestScoreKey: 'sunset_drive_86_hk_best_6stg',
     bestTimeKey: 'sunset_drive_86_hk_best_time_6stg',
+  },
+  hongkong_west: {
+    id: 'hongkong_west',
+    name: 'HK LANTAU',
+    kicker: 'HONG KONG LANTAU EXPRESS · 1986',
+    stageCount: 7,
+    initialBiome: 'hk_lantau',
+    tagline: 'Lantau → Tsing Ma → Route 3 → West Harbour → Sheung Wan → CWB Bypass → Taikoo',
+    clearTitle: 'LANTAU EXPRESS CLEAR!',
+    bestScoreKey: 'sunset_drive_86_hkw_best_7stg',
+    bestTimeKey: 'sunset_drive_86_hkw_best_time_7stg',
   },
 };
 DEV_STAGE_LISTS.wangan_night = DEV_STAGE_LISTS.wangan;
@@ -243,6 +263,35 @@ const ROUTE_EDGE_IDS = [
   ['hk_cwb', 'hk_iec', 'edge-hk_cwb-hk_iec'],
   ['hk_iec', 'hk_taikoo', 'edge-hk_iec-hk_taikoo'],
 ];
+
+const MAP_NODE_POS_HKW = {
+  hk_lantau: { x: 14, y: 34 },
+  hk_tsingyi: { x: 39, y: 34 },
+  hk_route3: { x: 64, y: 34 },
+  hk_whc: { x: 90, y: 34 },
+  hk_sheungwan: { x: 116, y: 34 },
+  hk_cwb_tunnel: { x: 141, y: 34 },
+  hk_taikoo: { x: 166, y: 34 },
+};
+
+const ROUTE_EDGE_IDS_HKW = [
+  ['hk_lantau', 'hk_tsingyi', 'edge-hkw-hk_lantau-hk_tsingyi'],
+  ['hk_tsingyi', 'hk_route3', 'edge-hkw-hk_tsingyi-hk_route3'],
+  ['hk_route3', 'hk_whc', 'edge-hkw-hk_route3-hk_whc'],
+  ['hk_whc', 'hk_sheungwan', 'edge-hkw-hk_whc-hk_sheungwan'],
+  ['hk_sheungwan', 'hk_cwb_tunnel', 'edge-hkw-hk_sheungwan-hk_cwb_tunnel'],
+  ['hk_cwb_tunnel', 'hk_taikoo', 'edge-hkw-hk_cwb_tunnel-hk_taikoo'],
+];
+
+function isInTunnelBore(biomeId, frac) {
+  if (biomeId === 'harbor_tunnel') return true;
+  if (biomeId === 'hk_cht') return frac >= 0.145 && frac <= 0.86;
+  if (biomeId === 'hk_tsingyi') return frac >= 0.88;
+  if (biomeId === 'hk_route3') return frac <= 0.24;
+  if (biomeId === 'hk_whc') return frac >= 0.16 && frac <= 0.84;
+  if (biomeId === 'hk_cwb_tunnel') return frac >= 0.11 && frac <= 0.85;
+  return false;
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -912,6 +961,163 @@ const STAGE_VISUALS = {
     waterDeep: 0x18528a,
     waterShallow: 0x42b0cc,
     shoreFoam: 0.82,
+  },
+  // --- Hong Kong West / Lantau Express ---
+  hk_lantau: {
+    top: 0x1858b4,
+    upperMid: 0x3b86dc,
+    lowerMid: 0x8cc4f4,
+    horizon: 0xe6f2fc,
+    sunColor: 0xfff8dc,
+    sunBottom: 0xffd288,
+    sunAzim: -0.26,
+    sunElev: 0.34,
+    sunLightColor: 0xfff4de,
+    sunIntensity: 2.45,
+    hemiSky: 0x9ad0ff,
+    hemiGround: 0x3c5d3a,
+    hemiIntensity: 1.02,
+    ambient: 0.42,
+    fogColor: 0xc2def4,
+    fogDensity: 0.00118,
+    exposure: 1.12,
+    silNear: 0x36607a,
+    silFar: 0x628eb8,
+    cityMix: 0.15,
+    stars: 0.0,
+    waterDeep: 0x0e548e,
+    waterShallow: 0x269ec4,
+    shoreFoam: 0.85,
+  },
+  hk_tsingyi: {
+    top: 0x1b52a4,
+    upperMid: 0x4b8ad6,
+    lowerMid: 0x9ec0e8,
+    horizon: 0xf4dec0,
+    sunColor: 0xfff2cc,
+    sunBottom: 0xffc478,
+    sunAzim: 0.22,
+    sunElev: 0.24,
+    sunLightColor: 0xffedd0,
+    sunIntensity: 2.38,
+    hemiSky: 0xa8d0ff,
+    hemiGround: 0x3a4958,
+    hemiIntensity: 1.0,
+    ambient: 0.42,
+    fogColor: 0xc6d6e8,
+    fogDensity: 0.00122,
+    exposure: 1.12,
+    silNear: 0x344e6e,
+    silFar: 0x6684a8,
+    cityMix: 0.35,
+    stars: 0.0,
+    waterDeep: 0x104c84,
+    waterShallow: 0x2e94b8,
+    shoreFoam: 0.78,
+  },
+  hk_route3: {
+    top: 0x20488e,
+    upperMid: 0x5c7eb8,
+    lowerMid: 0xb6a8c4,
+    horizon: 0xf2c69c,
+    sunColor: 0xffe4b6,
+    sunBottom: 0xff9d5c,
+    sunAzim: -0.18,
+    sunElev: 0.17,
+    sunLightColor: 0xffdfba,
+    sunIntensity: 2.24,
+    hemiSky: 0xbac8e8,
+    hemiGround: 0x3a404c,
+    hemiIntensity: 0.96,
+    ambient: 0.40,
+    fogColor: 0xc4bcc4,
+    fogDensity: 0.00142,
+    exposure: 1.10,
+    silNear: 0x323b56,
+    silFar: 0x626c8c,
+    cityMix: 0.65,
+    stars: 0.0,
+    waterDeep: 0x124272,
+    waterShallow: 0x3282a4,
+    shoreFoam: 0.65,
+  },
+  hk_whc: {
+    top: 0x101c3c,
+    upperMid: 0x283a68,
+    lowerMid: 0x6c5474,
+    horizon: 0xc27e6c,
+    sunColor: 0xffc684,
+    sunBottom: 0xe66850,
+    sunAzim: -0.10,
+    sunElev: 0.06,
+    sunLightColor: 0xd0e2f8,
+    sunIntensity: 1.15,
+    hemiSky: 0xc8daf0,
+    hemiGround: 0x2a3444,
+    hemiIntensity: 1.05,
+    ambient: 0.48,
+    fogColor: 0x222c3a,
+    fogDensity: 0.00205,
+    exposure: 1.10,
+    silNear: 0x1a2238,
+    silFar: 0x344260,
+    cityMix: 0.85,
+    stars: 0.22,
+    waterDeep: 0x0c203e,
+    waterShallow: 0x1e4c6c,
+    shoreFoam: 0.35,
+  },
+  hk_sheungwan: {
+    top: 0x12204a,
+    upperMid: 0x363c6e,
+    lowerMid: 0x9a5874,
+    horizon: 0xec946a,
+    sunColor: 0xffd292,
+    sunBottom: 0xe86c52,
+    sunAzim: 0.16,
+    sunElev: 0.09,
+    sunLightColor: 0xffcca0,
+    sunIntensity: 1.82,
+    hemiSky: 0xaab8ec,
+    hemiGround: 0x2c3042,
+    hemiIntensity: 0.96,
+    ambient: 0.42,
+    fogColor: 0x564c6e,
+    fogDensity: 0.00158,
+    exposure: 1.12,
+    silNear: 0x202242,
+    silFar: 0x48385c,
+    cityMix: 0.92,
+    stars: 0.18,
+    waterDeep: 0x103662,
+    waterShallow: 0x327aa0,
+    shoreFoam: 0.62,
+  },
+  hk_cwb_tunnel: {
+    top: 0x14244c,
+    upperMid: 0x3e4876,
+    lowerMid: 0xa26674,
+    horizon: 0xf0a26c,
+    sunColor: 0xffda94,
+    sunBottom: 0xee7856,
+    sunAzim: 0.12,
+    sunElev: 0.07,
+    sunLightColor: 0xdcf0ff,
+    sunIntensity: 1.10,
+    hemiSky: 0xd8eef8,
+    hemiGround: 0x2e3848,
+    hemiIntensity: 1.08,
+    ambient: 0.50,
+    fogColor: 0x243240,
+    fogDensity: 0.00195,
+    exposure: 1.12,
+    silNear: 0x1e2840,
+    silFar: 0x3e4a66,
+    cityMix: 0.85,
+    stars: 0.16,
+    waterDeep: 0x102e54,
+    waterShallow: 0x286a8c,
+    shoreFoam: 0.45,
   },
 };
 
@@ -1679,14 +1885,19 @@ class Outrun3DGame {
       const warpParam = params.get('warp');
       if (warpParam) {
         const [wBiome, wFracStr, wSpdStr] = warpParam.split(',');
-        const allSpecs = [...DEV_STAGE_LISTS.wangan, ...DEV_STAGE_LISTS.coastal, ...DEV_STAGE_LISTS.hongkong];
-        const spec = allSpecs.find((s) => s.biomeId === wBiome);
+        const allSpecs = [...DEV_STAGE_LISTS.wangan, ...DEV_STAGE_LISTS.coastal, ...DEV_STAGE_LISTS.hongkong, ...DEV_STAGE_LISTS.hongkong_west];
+        const prefCourse = (params.get('course') || '').toLowerCase();
+        const spec = prefCourse === 'hongkong_west'
+          ? (DEV_STAGE_LISTS.hongkong_west.find((s) => s.biomeId === wBiome) || allSpecs.find((s) => s.biomeId === wBiome))
+          : allSpecs.find((s) => s.biomeId === wBiome);
         if (spec) {
           this.courseId = DEV_STAGE_LISTS.wangan.includes(spec)
             ? (this.courseId === 'wangan_night' ? 'wangan_night' : 'wangan')
-            : DEV_STAGE_LISTS.hongkong.includes(spec)
-              ? 'hongkong'
-              : 'coastal';
+            : DEV_STAGE_LISTS.hongkong_west.includes(spec)
+              ? 'hongkong_west'
+              : DEV_STAGE_LISTS.hongkong.includes(spec)
+                ? 'hongkong'
+                : 'coastal';
           this.syncCourseUi();
           this.renderDevStageButtons();
           this.devSpawnFrac = clamp(Number(wFracStr) || 0, 0, 0.92);
@@ -1942,6 +2153,8 @@ class Outrun3DGame {
     const id = (s) => document.getElementById(s);
     const mapEdges = {};
     for (const [, , eid] of ROUTE_EDGE_IDS) mapEdges[eid] = id(eid);
+    const mapEdgesHkWest = {};
+    for (const [, , eid] of ROUTE_EDGE_IDS_HKW) mapEdgesHkWest[eid] = id(eid);
     return {
       hudTop: id('hud-top'),
       hudBottom: id('hud-bottom'),
@@ -1985,10 +2198,13 @@ class Outrun3DGame {
       mapPlayer: id('map-player'),
       mapPlayerWangan: id('map-player-wangan'),
       mapPlayerHk: id('map-player-hk'),
+      mapPlayerHkWest: id('map-player-hkw'),
       routeSvgCoastal: id('route-svg'),
       routeSvgWangan: id('route-svg-wangan'),
       routeSvgHk: id('route-svg-hk'),
+      routeSvgHkWest: id('route-svg-hkw'),
       mapEdges,
+      mapEdgesHkWest,
       mapNodes: {
         beach: id('map-beach'),
         canyon: id('map-canyon'),
@@ -2013,6 +2229,15 @@ class Outrun3DGame {
         hk_cwb: id('map-hk_cwb'),
         hk_iec: id('map-hk_iec'),
         hk_taikoo: id('map-hk_taikoo'),
+      },
+      mapNodesHkWest: {
+        hk_lantau: id('map-hkw-hk_lantau'),
+        hk_tsingyi: id('map-hkw-hk_tsingyi'),
+        hk_route3: id('map-hkw-hk_route3'),
+        hk_whc: id('map-hkw-hk_whc'),
+        hk_sheungwan: id('map-hkw-hk_sheungwan'),
+        hk_cwb_tunnel: id('map-hkw-hk_cwb_tunnel'),
+        hk_taikoo: id('map-hkw-hk_taikoo'),
       },
       hudGear: id('hud-gear'),
       gearSegments: Array.from(document.querySelectorAll('#gear-bar .gear-seg')),
@@ -2641,6 +2866,7 @@ class Outrun3DGame {
     this.stageSplits = [];
     this.nextStagePending = null;
     this.cpBannerTimer = 0;
+    this._wasInTunnelBore = false;
     if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
     if (this.ui.hudNextStage) this.ui.hudNextStage.classList.add('hidden');
     if (this.ui.checkpointBanner) this.ui.checkpointBanner.classList.add('hidden');
@@ -2925,7 +3151,7 @@ class Outrun3DGame {
     const lanes = [-6.4, -2.15, 2.15, 6.4];
     const poolTarget = Math.max(MAX_TRAFFIC_POOL, activeCount);
     const spacing = Math.max(18, Math.round(28 / Math.sqrt(this.getTrafficDensityMult())));
-    const specs = this.courseId === 'hongkong' ? HK_TRAFFIC_SPECS : TRAFFIC_SPECS;
+    const specs = (this.courseId === 'hongkong' || this.courseId === 'hongkong_west') ? HK_TRAFFIC_SPECS : TRAFFIC_SPECS;
     for (let i = 0; i < poolTarget; i++) {
       const spec = specs[i % specs.length];
       const mesh = createTrafficCar(THREE, this.textures, spec.variant, spec.color, i);
@@ -3070,8 +3296,10 @@ class Outrun3DGame {
     const activeId = activeStage ? activeStage.biomeId : nextBiome?.id;
 
     // Sync hero headlights & tunnel reverb cleanly to active biome/progress
+    const inBore = isInTunnelBore(activeId, stageProgress);
     let targetHeadlights = 0.0;
     if (
+      inBore ||
       activeId === 'tokyo_c1' ||
       activeId === 'tokyo_tower' ||
       activeId === 'airport' ||
@@ -3079,11 +3307,15 @@ class Outrun3DGame {
       activeId === 'harbor_tunnel' ||
       activeId === 'hk_mongkok' ||
       activeId === 'hk_tst' ||
-      activeId === 'hk_cht'
+      activeId === 'hk_cht' ||
+      activeId === 'hk_whc' ||
+      activeId === 'hk_cwb_tunnel'
     ) {
       targetHeadlights = 1.0;
     } else if (activeId === 'shibuya' || activeId === 'hk_cwb') {
       targetHeadlights = 0.85;
+    } else if (activeId === 'hk_sheungwan') {
+      targetHeadlights = 0.78;
     } else if (activeId === 'hk_iec') {
       targetHeadlights = 0.72;
     } else if (activeId === 'daikoku') {
@@ -3094,8 +3326,11 @@ class Outrun3DGame {
       targetHeadlights = 0.55;
     }
     this.setHeadlightsIntensity(lerp(this.headlightIntensity, targetHeadlights, Math.min(1, dt * 4.5)));
-    const inChtBore = activeId === 'hk_cht' && stageProgress >= 0.145 && stageProgress <= 0.86;
-    this.audio.setTunnelReverb(activeId === 'harbor_tunnel' || inChtBore ? 0.55 : 0.0);
+    if (this._wasInTunnelBore && !inBore) {
+      this.triggerTunnelExitGlare(0.85, 0.90);
+    }
+    this._wasInTunnelBore = inBore;
+    this.audio.setTunnelReverb(inBore ? 0.55 : 0.0);
 
     const needsDawnTick = activeId === 'tokyo_port' || activeId === 'hk_taikoo';
     if (!needsDawnTick && this.biomeBlend >= 1 && this.tunnelGlareTimer <= 0) return;
@@ -3257,6 +3492,7 @@ class Outrun3DGame {
     const cfg = this.getCourseConfig();
     const isWangan = cfg.id === 'wangan' || cfg.id === 'wangan_night';
     const isHk = cfg.id === 'hongkong';
+    const isHkWest = cfg.id === 'hongkong_west';
     if (this.ui?.courseBtns) {
       for (const btn of this.ui.courseBtns) {
         const active = btn.dataset.course === cfg.id;
@@ -3270,9 +3506,10 @@ class Outrun3DGame {
       const timeSuffix = this.bestTime !== null ? ` · ${fmtSplit(this.bestTime)}` : '';
       this.ui.titleBest.textContent = `BEST ${fmtScore(this.bestScore)}${timeSuffix}`;
     }
-    if (this.ui?.routeSvgCoastal) this.ui.routeSvgCoastal.classList.toggle('hidden', isWangan || isHk);
+    if (this.ui?.routeSvgCoastal) this.ui.routeSvgCoastal.classList.toggle('hidden', isWangan || isHk || isHkWest);
     if (this.ui?.routeSvgWangan) this.ui.routeSvgWangan.classList.toggle('hidden', !isWangan);
     if (this.ui?.routeSvgHk) this.ui.routeSvgHk.classList.toggle('hidden', !isHk);
+    if (this.ui?.routeSvgHkWest) this.ui.routeSvgHkWest.classList.toggle('hidden', !isHkWest);
   }
 
   toggleTitleSettings(forceState = null) {
@@ -3415,10 +3652,12 @@ class Outrun3DGame {
     const darkBiomes = new Set([
       'tokyo_c1', 'shibuya', 'tokyo_tower', 'airport', 'factory', 'harbor_tunnel', 'daikoku', 'tokyo_port', 'neon',
       'hk_mongkok', 'hk_tst', 'hk_cht', 'hk_cwb', 'hk_iec',
+      'hk_whc', 'hk_sheungwan', 'hk_cwb_tunnel',
     ]);
-    this.setHeadlightsIntensity(darkBiomes.has(spec.biomeId) ? 1.0 : 0.0);
-    const inCht = spec.biomeId === 'hk_cht' && (this.devSpawnFrac || 0) >= 0.145 && (this.devSpawnFrac || 0) <= 0.86;
-    this.audio.setTunnelReverb(spec.biomeId === 'harbor_tunnel' || inCht ? 0.85 : 0.0);
+    const inBore = isInTunnelBore(spec.biomeId, this.devSpawnFrac || 0);
+    this._wasInTunnelBore = inBore;
+    this.setHeadlightsIntensity(inBore || darkBiomes.has(spec.biomeId) ? 1.0 : 0.0);
+    this.audio.setTunnelReverb(inBore ? 0.85 : 0.0);
     this.mode = 'playing';
     this.ui.countdownOverlay.classList.add('hidden');
     this.camInitialized = false;
@@ -3442,7 +3681,7 @@ class Outrun3DGame {
       this.initialBiome = COURSES[key].initialBiome;
     }
     this.loadCourseRecords();
-    const targetStationId = key === 'wangan' || key === 'wangan_night' || key === 'hongkong' ? 'wangan_max' : 'outrun';
+    const targetStationId = key === 'wangan' || key === 'wangan_night' || key === 'hongkong' || key === 'hongkong_west' ? 'wangan_max' : 'outrun';
     const stIdx = RADIO_STATIONS.findIndex((s) => s.id === targetStationId);
     if (stIdx >= 0) {
       this.audio.setStation(stIdx);
@@ -3454,6 +3693,7 @@ class Outrun3DGame {
       this.syncAudioUi();
     }
     this.tunnelGlareTimer = 0;
+    this._wasInTunnelBore = false;
     this.audio.setTunnelReverb(0.0);
     this.setHeadlightsIntensity(key === 'wangan_night' || this.initialBiome === 'hk_mongkok' ? 1.0 : 0.0);
     this.initCourse(this.initialBiome);
@@ -4310,7 +4550,7 @@ class Outrun3DGame {
       this.mode = 'paused';
       this.resetAnalogSteer();
       this.ui.pauseScreen.classList.remove('hidden');
-      this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1 });
+      this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1, carId: this.carId });
     } else if (!pause && this.mode === 'paused') {
       this.mode = this.prevMode || 'playing';
       this.ui.pauseScreen.classList.add('hidden');
@@ -4323,7 +4563,7 @@ class Outrun3DGame {
     this.audio.cancelVoice();
     this.audio.setTunnelReverb(0.0);
     this.tunnelGlareTimer = 0;
-    this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1 });
+    this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1, carId: this.carId });
     this.mode = 'title';
     this.resetAnalogSteer();
     this.setHeadlightsIntensity(this.initialBiome === 'tokyo_c1' ? 1.0 : 0.0);
@@ -4358,7 +4598,7 @@ class Outrun3DGame {
       const finalStageIdx = cfg.stageCount - 1;
       if (!this.stageSplits.some((sp) => sp.stageIndex === finalStageIdx)) {
         const finalId = this.routeHistory[this.routeHistory.length - 1]
-          || (cfg.id === 'wangan' || cfg.id === 'wangan_night' ? 'tokyo_port' : cfg.id === 'hongkong' ? 'hk_taikoo' : 'neon');
+          || (cfg.id === 'wangan' || cfg.id === 'wangan_night' ? 'tokyo_port' : (cfg.id === 'hongkong' || cfg.id === 'hongkong_west') ? 'hk_taikoo' : 'neon');
         this.stageSplits.push({
           stageIndex: finalStageIdx,
           biomeId: finalId,
@@ -4493,7 +4733,7 @@ class Outrun3DGame {
           this.renderer.render(this.scene, this.camera);
         },
         warp: (biomeId, frac = 0, speedMs = 52) => {
-          const allSpecs = [...DEV_STAGE_LISTS.wangan, ...DEV_STAGE_LISTS.coastal, ...DEV_STAGE_LISTS.hongkong];
+          const allSpecs = [...DEV_STAGE_LISTS.wangan, ...DEV_STAGE_LISTS.coastal, ...DEV_STAGE_LISTS.hongkong, ...DEV_STAGE_LISTS.hongkong_west];
           const spec = allSpecs.find((s) => s.biomeId === biomeId);
           if (!spec) return false;
           this.devSpawnFrac = clamp(Number(frac) || 0, 0, 0.92);
@@ -4593,7 +4833,7 @@ class Outrun3DGame {
         this.audio.playSfx('countdown');
       }
       this.physics.rpm = throttleHeld ? lerp(this.physics.rpm, 0.88, dt * 6) : lerp(this.physics.rpm, 0.2, dt * 4);
-      this.audio.updateEngine({ speedRatio: 0.08, rpm: this.physics.rpm, gear: 1, active: true, isEV: Boolean(this.player?.isEV) });
+      this.audio.updateEngine({ speedRatio: 0.08, rpm: this.physics.rpm, gear: 1, active: true, isEV: Boolean(this.player?.isEV), carId: this.carId, throttle: throttleHeld ? 1 : 0 });
       this.physics.stepTraffic(dt, this.traffic, this.course, true, this.getTrafficDensityMult());
       if (this.countdownTimer <= 0) {
         this.mode = 'playing';
@@ -4607,7 +4847,7 @@ class Outrun3DGame {
       this.physics.s += this.physics.speed * dt;
       this.physics.stepTraffic(dt, this.traffic, this.course, true, this.getTrafficDensityMult());
       if (this.mode === 'finished') this.updateFireworks(dt);
-      this.audio.updateEngine({ speedRatio: this.physics.speed / TOP_SPEED, rpm: 0.2, gear: 1, active: this.physics.speed > 4, isEV: Boolean(this.player?.isEV) });
+      this.audio.updateEngine({ speedRatio: this.physics.speed / TOP_SPEED, rpm: 0.2, gear: 1, active: this.physics.speed > 4, isEV: Boolean(this.player?.isEV), carId: this.carId, throttle: 0 });
     } else {
       // Active Racing!
       this.elapsedTime += dt;
@@ -4914,11 +5154,15 @@ class Outrun3DGame {
         gear: this.physics.gear,
         braking: this.keys.down && this.physics.speed > 5,
         drifting: this.physics.drifting,
+        driftIntensity: this.physics.driftIntensity || 0,
+        crashSkid: clamp((this.physics.crashSkidTimer || 0) / 0.55, 0, 1),
+        throttle: Boolean(this.keys.up || (this.autoGas && !this.keys.down)) ? 1 : 0,
         offroad: this.physics.offroad && this.physics.speed > 8,
         boosting: this.physics.boostTimer > 0,
         slipstream: this.physics.slipstream,
         active: true,
         isEV: Boolean(this.player?.isEV),
+        carId: this.carId,
       });
     }
 
@@ -4966,8 +5210,9 @@ class Outrun3DGame {
         this.showCallout(`DRIFT +${ev.score}`, 'good', 0.75);
       } else if (ev.type === 'gear_shift') {
         if (!this.player?.isEV) {
-          this.audio.playSfx('gear_shift');
-          if (this.physics.gear > this.prevGear) {
+          const isUpshift = ev.isUpshift !== false;
+          this.audio.playSfx('gear_shift', { carId: this.carId, isUpshift });
+          if (isUpshift) {
             this.exhaustPopTimer = 0.16;
           }
         }
@@ -5061,7 +5306,7 @@ class Outrun3DGame {
     const pw = this.course.worldPos(this.physics.s, this.physics.d, 0.04);
     const roadPose = this.course.sample(this.physics.s);
     const activeStage = this.course.getActiveStage(this.physics.s);
-    this.updateOverheadJetliner(dt, activeStage?.biomeId === 'airport', roadPose);
+    this.updateOverheadJetliner(dt, activeStage?.biomeId === 'airport' || activeStage?.biomeId === 'hk_lantau', roadPose);
     const throttleHeld = Boolean(this.keys.up || (this.autoGas && !this.keys.down));
     const brakingNow = this.keys.down && this.physics.speed > 5;
     const boostingNow = this.physics.boostTimer > 0;
@@ -5707,9 +5952,7 @@ class Outrun3DGame {
       const targetBack = cm.back + (isPortrait ? 0.95 : 0) - 0.35 * di + (this.physics.boostTimer > 0 ? 0.36 : 0);
       const activeStg = this.course.getActiveStage(this.physics.s);
       const localS = activeStg ? this.physics.s - activeStg.startGlobalS : 0;
-      const inTunnel =
-        roadPose.biomeId === 'harbor_tunnel' ||
-        (roadPose.biomeId === 'hk_cht' && localS >= STAGE_LEN * 0.145 && localS <= STAGE_LEN * 0.86);
+      const inTunnel = isInTunnelBore(roadPose.biomeId, localS / STAGE_LEN);
       const targetHeight = cm.height + (isPortrait ? 0.35 : 0) - 0.14 * di + (this.mode === 'title' ? 0.45 : 0) - (inTunnel ? 0.42 : 0);
       const targetLookD = this.physics.d * 0.68;
       const targetLookYOff = 0.92;
@@ -5775,14 +6018,20 @@ class Outrun3DGame {
   updateRouteMap() {
     const active = this.course.getActiveStage(this.physics.s);
     const currId = active.biomeId;
-    Object.entries(this.ui.mapNodes).forEach(([id, el]) => {
+    const isHkw = this.courseId === 'hongkong_west';
+    const nodeMap = isHkw ? this.ui.mapNodesHkWest : this.ui.mapNodes;
+    const edgeList = isHkw ? ROUTE_EDGE_IDS_HKW : ROUTE_EDGE_IDS;
+    const edgeMap = isHkw ? this.ui.mapEdgesHkWest : this.ui.mapEdges;
+    const posMap = isHkw ? MAP_NODE_POS_HKW : MAP_NODE_POS;
+
+    Object.entries(nodeMap || {}).forEach(([id, el]) => {
       if (!el) return;
       el.classList.toggle('active', id === currId);
       el.classList.toggle('visited', this.routeHistory.includes(id) && id !== currId);
     });
-    for (let i = 0; i < ROUTE_EDGE_IDS.length; i++) {
-      const [fromId, toId, eid] = ROUTE_EDGE_IDS[i];
-      const edgeEl = this.ui.mapEdges?.[eid];
+    for (let i = 0; i < edgeList.length; i++) {
+      const [fromId, toId, eid] = edgeList[i];
+      const edgeEl = edgeMap?.[eid];
       if (!edgeEl) continue;
       let visited = false;
       for (let h = 0; h < this.routeHistory.length - 1; h++) {
@@ -5793,12 +6042,14 @@ class Outrun3DGame {
       }
       edgeEl.classList.toggle('visited', visited);
     }
-    const pt = MAP_NODE_POS[currId] || { x: 14, y: 34 };
+    const pt = posMap[currId] || { x: 14, y: 34 };
     const activeDot = this.courseId === 'wangan' || this.courseId === 'wangan_night'
       ? this.ui.mapPlayerWangan
       : this.courseId === 'hongkong'
         ? this.ui.mapPlayerHk
-        : this.ui.mapPlayer;
+        : isHkw
+          ? this.ui.mapPlayerHkWest
+          : this.ui.mapPlayer;
     if (activeDot) {
       activeDot.setAttribute('cx', String(pt.x));
       activeDot.setAttribute('cy', String(pt.y));

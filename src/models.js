@@ -91,6 +91,7 @@ export function buildInstancedPropLayers(THREE, layers, transforms) {
     for (let i = 0; i < count; i++) {
       const t = transforms[i];
       dummy.position.set(t.x, t.y, t.z);
+      dummy.rotation.order = 'YXZ';
       dummy.rotation.set(t.rx || 0, t.ry || 0, t.rz || 0);
       dummy.scale.set(t.sx ?? 1, t.sy ?? 1, t.sz ?? 1);
       dummy.updateMatrix();
@@ -8774,6 +8775,293 @@ export function getBiomePropTemplates(THREE, textures) {
       ];
     })(),
 
+    tsingMaDeckBay: (() => {
+      // 12m Tsing Ma Bridge double-deck typhoon-resistant steel truss fascia (right-side orientation; mirror rotY=PI for left)
+      const depth = 12.0;
+      const bodyParts = [
+        // Lower enclosed railway deck box (Airport Express / Tung Chung Line) + lower structural soffit
+        (() => { const box = new THREE.BoxGeometry(2.6, 7.2, depth); box.translate(0.9, -3.7, 0); return box; })(),
+        // Aerodynamic triangular wind-vane bullnose projecting outward from the fascia edge
+        (() => { const nose = new THREE.BoxGeometry(1.5, 1.35, depth); nose.rotateZ(0.55); nose.translate(2.55, -1.6, 0); return nose; })(),
+        (() => { const nose2 = new THREE.BoxGeometry(1.5, 1.35, depth); nose2.rotateZ(-0.55); nose2.translate(2.55, -3.1, 0); return nose2; })(),
+        // Raised concrete highway walkway curb + inner steel barrier parapet
+        (() => { const curb = new THREE.BoxGeometry(1.2, 0.92, depth); curb.translate(0.22, 0.44, 0); return curb; })(),
+        // Suspender cable deck anchor gusset block
+        (() => { const gus = new THREE.BoxGeometry(0.95, 1.35, 1.05); gus.translate(1.55, 0.95, 0); return gus; })(),
+      ];
+      const bodyGeo = mergeGeometries(THREE, bodyParts);
+      bodyParts.forEach((g) => g.dispose());
+
+      // Silver-grey stainless wind-vane guardrails, longitudinal beams & truss stiffener ribs
+      const railParts = [
+        (() => { const r1 = new THREE.BoxGeometry(0.14, 0.14, depth); r1.translate(0.06, 1.18, 0); return r1; })(),
+        (() => { const r2 = new THREE.BoxGeometry(0.14, 0.14, depth); r2.translate(0.06, 1.56, 0); return r2; })(),
+        (() => { const r3 = new THREE.BoxGeometry(0.14, 0.12, depth); r3.translate(0.06, 1.92, 0); return r3; })(),
+      ];
+      for (const rz of [-4.5, -1.5, 1.5, 4.5]) {
+        const post = new THREE.BoxGeometry(0.14, 1.25, 0.14);
+        post.translate(0.08, 1.38, rz);
+        railParts.push(post);
+        // External diagonal truss web bracing over the lower rail deck
+        const rib = new THREE.BoxGeometry(0.28, 6.8, 0.24);
+        rib.rotateX(rz > 0 ? 0.36 : -0.36);
+        rib.translate(2.22, -3.65, rz);
+        railParts.push(rib);
+      }
+      const railGeo = mergeGeometries(THREE, railParts);
+      railParts.forEach((g) => g.dispose());
+
+      // Dark horizontal typhoon louver slots exposing the enclosed lower-deck railway corridor
+      const louverParts = [];
+      for (const ly of [-1.45, -2.65, -4.35, -5.55]) {
+        const slot = new THREE.BoxGeometry(0.18, 0.62, depth - 0.5);
+        slot.translate(2.14, ly, 0);
+        louverParts.push(slot);
+      }
+      const louverGeo = mergeGeometries(THREE, louverParts);
+      louverParts.forEach((g) => g.dispose());
+
+      return [
+        { geometry: bodyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xbac3cd, metalness: 0.38, roughness: 0.52 })) },
+        { geometry: railGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 0.58, roughness: 0.34 })) },
+        { geometry: louverGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2a333e, roughness: 0.85, metalness: 0.2 })) },
+      ];
+    })(),
+
+    hkModernTunnelRing: (() => {
+      // Modern HK highway tunnel ring (Cheung Tsing Tunnel & Western Harbour Crossing):
+      // Clean silver-grey ceramic tiled walls, chamfered haunches, raised concrete walkways,
+      // flat dark acoustic ceiling, continuous cool-white LED coves & overhead lane-arrow gantry bracket.
+      const innerHalfW = 14.0;
+      const topHalfW = 12.1;
+      const outerHalfW = 16.4;
+      const crownY = 9.2;
+      const outerCrownY = 11.6;
+      const depth = 10.6;
+
+      const shape = new THREE.Shape();
+      shape.moveTo(-outerHalfW, -12.0);
+      shape.lineTo(-outerHalfW, outerCrownY);
+      shape.lineTo(outerHalfW, outerCrownY);
+      shape.lineTo(outerHalfW, -12.0);
+      shape.lineTo(innerHalfW, -12.0);
+      shape.lineTo(innerHalfW, 6.2);
+      shape.lineTo(topHalfW, crownY);
+      shape.lineTo(-topHalfW, crownY);
+      shape.lineTo(-innerHalfW, 6.2);
+      shape.lineTo(-innerHalfW, -12.0);
+      shape.closePath();
+
+      const shellGeo = markShared(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }));
+      shellGeo.translate(0, 0, -depth / 2);
+
+      // Procedural silver-grey modern tunnel tile canvas texture
+      const wcCv = document.createElement('canvas');
+      wcCv.width = 256; wcCv.height = 256;
+      const wc = wcCv.getContext('2d');
+      wc.fillStyle = '#d4dce4';
+      wc.fillRect(0, 0, 256, 256);
+      wc.fillStyle = 'rgba(84,96,110,0.14)';
+      for (let x = 0; x < 256; x += 32) wc.fillRect(x, 0, 2, 256);
+      for (let y = 0; y < 256; y += 32) wc.fillRect(0, y, 256, 2);
+      // Lower charcoal dado skirting + subtle safety stripe
+      wc.fillStyle = '#4c5866';
+      wc.fillRect(0, 224, 256, 32);
+      wc.fillStyle = '#d98a1c';
+      wc.fillRect(0, 218, 256, 6);
+      const wg = wc.createLinearGradient(0, 0, 0, 256);
+      wg.addColorStop(0, 'rgba(245,250,255,0.22)');
+      wg.addColorStop(0.7, 'rgba(0,0,0,0)');
+      wg.addColorStop(1, 'rgba(38,44,52,0.28)');
+      wc.fillStyle = wg;
+      wc.fillRect(0, 0, 256, 256);
+      const wallTex = new THREE.CanvasTexture(wcCv);
+      wallTex.wrapS = THREE.RepeatWrapping;
+      wallTex.wrapT = THREE.RepeatWrapping;
+      if (THREE.SRGBColorSpace) wallTex.colorSpace = THREE.SRGBColorSpace;
+      wallTex.needsUpdate = true;
+      markShared(wallTex);
+
+      const wallParts = [];
+      for (const side of [-1, 1]) {
+        const w = new THREE.BoxGeometry(0.24, 5.5, depth * 1.01);
+        w.translate(side * (innerHalfW - 0.14), 3.65, 0);
+        wallParts.push(w);
+        const chamfer = new THREE.BoxGeometry(0.24, 3.65, depth * 1.01);
+        chamfer.rotateZ(side * 0.56);
+        chamfer.translate(side * ((innerHalfW + topHalfW) * 0.5 - 0.1), 7.68, 0);
+        wallParts.push(chamfer);
+      }
+      const wallGeo = mergeGeometries(THREE, wallParts);
+      wallParts.forEach((g) => g.dispose());
+
+      const trimParts = [
+        // Raised concrete walkways
+        (() => { const cL = new THREE.BoxGeometry(1.5, 0.92, depth * 1.01); cL.translate(-innerHalfW + 0.75, 0.46, 0); return cL; })(),
+        (() => { const cR = new THREE.BoxGeometry(1.5, 0.92, depth * 1.01); cR.translate(innerHalfW - 0.75, 0.46, 0); return cR; })(),
+        // Overhead steel lane-control / sign mounting bar + central exhaust grille beam
+        (() => { const bar = new THREE.BoxGeometry(16.0, 0.24, 0.36); bar.translate(0, crownY - 0.72, 0); return bar; })(),
+        (() => { const sL = new THREE.BoxGeometry(0.22, 0.65, 0.28); sL.translate(-6.5, crownY - 0.32, 0); return sL; })(),
+        (() => { const sR = new THREE.BoxGeometry(0.22, 0.65, 0.28); sR.translate(6.5, crownY - 0.32, 0); return sR; })(),
+        // Compact paired ceiling jet fan cylinders
+        (() => { const jfL = new THREE.CylinderGeometry(0.42, 0.42, 1.9, 8); jfL.rotateX(Math.PI / 2); jfL.translate(-5.2, crownY - 0.95, 0); return jfL; })(),
+        (() => { const jfR = new THREE.CylinderGeometry(0.42, 0.42, 1.9, 8); jfR.rotateX(Math.PI / 2); jfR.translate(5.2, crownY - 0.95, 0); return jfR; })(),
+      ];
+      const trimGeo = mergeGeometries(THREE, trimParts);
+      trimParts.forEach((g) => g.dispose());
+
+      const ledParts = [
+        (() => { const lL = new THREE.BoxGeometry(0.54, 0.26, depth * 1.01); lL.rotateZ(-0.56); lL.translate(-12.2, crownY - 0.52, 0); return lL; })(),
+        (() => { const lR = new THREE.BoxGeometry(0.54, 0.26, depth * 1.01); lR.rotateZ(0.56); lR.translate(12.2, crownY - 0.52, 0); return lR; })(),
+      ];
+      const ledGeo = mergeGeometries(THREE, ledParts);
+      ledParts.forEach((g) => g.dispose());
+
+      const exitGeo = markShared(new THREE.BoxGeometry(0.18, 0.62, 1.15));
+      exitGeo.translate(-innerHalfW + 0.34, 2.35, 0);
+
+      return [
+        { geometry: shellGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.86 })) },
+        {
+          geometry: wallGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: wallTex,
+            emissive: 0x455464,
+            emissiveIntensity: 0.56,
+            roughness: 0.28,
+            metalness: 0.14,
+          })),
+        },
+        { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x56606d, roughness: 0.66, metalness: 0.25 })) },
+        { geometry: ledGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xeef6ff })) },
+        { geometry: exitGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x2de07a })) },
+      ];
+    })(),
+
+    hkCwbTunnelRing: (() => {
+      // Central–Wan Chai Bypass Tunnel signature ring:
+      // Glossy off-white Vitreous Enamel (VE) panels + teal-blue horizontal accent band,
+      // flat dark-grey thermal-barrier acoustic ceiling (NO hanging jet fans — overhead duct!),
+      // dual crisp ice-white LED cove lighting strips & glowing green emergency markers.
+      const innerHalfW = 14.0;
+      const outerHalfW = 16.4;
+      const crownY = 8.9;
+      const outerCrownY = 11.4;
+      const depth = 10.6;
+
+      const shape = new THREE.Shape();
+      shape.moveTo(-outerHalfW, -12.0);
+      shape.lineTo(-outerHalfW, outerCrownY);
+      shape.lineTo(outerHalfW, outerCrownY);
+      shape.lineTo(outerHalfW, -12.0);
+      shape.lineTo(innerHalfW, -12.0);
+      shape.lineTo(innerHalfW, crownY);
+      shape.lineTo(-innerHalfW, crownY);
+      shape.lineTo(-innerHalfW, -12.0);
+      shape.closePath();
+
+      const shellGeo = markShared(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }));
+      shellGeo.translate(0, 0, -depth / 2);
+
+      // Glossy off-white Vitreous Enamel (VE) wall panels texture
+      const veCv = document.createElement('canvas');
+      veCv.width = 256; veCv.height = 256;
+      const vc = veCv.getContext('2d');
+      vc.fillStyle = '#eef2f4';
+      vc.fillRect(0, 0, 256, 256);
+      // Crisp large modular VE panel seams
+      vc.fillStyle = 'rgba(72,88,104,0.22)';
+      for (let x = 0; x < 256; x += 64) vc.fillRect(x, 0, 2, 256);
+      for (let y = 0; y < 256; y += 64) vc.fillRect(0, y, 256, 2);
+      // Subtle cool architectural sheen gradient
+      const vg = vc.createLinearGradient(0, 0, 0, 256);
+      vg.addColorStop(0, 'rgba(220,244,255,0.24)');
+      vg.addColorStop(0.65, 'rgba(255,255,255,0)');
+      vg.addColorStop(1, 'rgba(54,68,82,0.16)');
+      vc.fillStyle = vg;
+      vc.fillRect(0, 0, 256, 256);
+      const veTex = new THREE.CanvasTexture(veCv);
+      veTex.wrapS = THREE.RepeatWrapping;
+      veTex.wrapT = THREE.RepeatWrapping;
+      if (THREE.SRGBColorSpace) veTex.colorSpace = THREE.SRGBColorSpace;
+      veTex.needsUpdate = true;
+      markShared(veTex);
+
+      const veParts = [];
+      for (const side of [-1, 1]) {
+        const p = new THREE.BoxGeometry(0.24, 8.2, depth * 1.01);
+        p.translate(side * (innerHalfW - 0.14), 4.95, 0);
+        veParts.push(p);
+      }
+      const veGeo = mergeGeometries(THREE, veParts);
+      veParts.forEach((g) => g.dispose());
+
+      // Signature CWB teal-blue architectural accent band along both VE walls
+      const stripeParts = [];
+      for (const side of [-1, 1]) {
+        const s = new THREE.BoxGeometry(0.28, 0.72, depth * 1.01);
+        s.translate(side * (innerHalfW - 0.18), 3.15, 0);
+        stripeParts.push(s);
+      }
+      const stripeGeo = mergeGeometries(THREE, stripeParts);
+      stripeParts.forEach((g) => g.dispose());
+
+      // Raised concrete walkways + flat overhead ventilation duct slot seam (no hanging jet fans!)
+      const curbParts = [
+        (() => { const cL = new THREE.BoxGeometry(1.45, 0.90, depth * 1.01); cL.translate(-innerHalfW + 0.73, 0.45, 0); return cL; })(),
+        (() => { const cR = new THREE.BoxGeometry(1.45, 0.90, depth * 1.01); cR.translate(innerHalfW - 0.73, 0.45, 0); return cR; })(),
+        (() => { const dL = new THREE.BoxGeometry(0.26, 0.14, depth * 1.01); dL.translate(-6.2, crownY - 0.08, 0); return dL; })(),
+        (() => { const dR = new THREE.BoxGeometry(0.26, 0.14, depth * 1.01); dR.translate(6.2, crownY - 0.08, 0); return dR; })(),
+        // Dark navy thin lower accent trim under teal band
+        (() => { const tL = new THREE.BoxGeometry(0.29, 0.14, depth * 1.01); tL.translate(-innerHalfW + 0.18, 2.72, 0); return tL; })(),
+        (() => { const tR = new THREE.BoxGeometry(0.29, 0.14, depth * 1.01); tR.translate(innerHalfW - 0.18, 2.72, 0); return tR; })(),
+      ];
+      const curbGeo = mergeGeometries(THREE, curbParts);
+      curbParts.forEach((g) => g.dispose());
+
+      // Dual sleek ice-blue/white LED cove lighting strips tucked along flat ceiling shoulders
+      const ledParts = [
+        (() => { const lL = new THREE.BoxGeometry(0.76, 0.20, depth * 1.01); lL.translate(-innerHalfW + 1.2, crownY - 0.16, 0); return lL; })(),
+        (() => { const lR = new THREE.BoxGeometry(0.76, 0.20, depth * 1.01); lR.translate(innerHalfW - 1.2, crownY - 0.16, 0); return lR; })(),
+        (() => { const cMidL = new THREE.BoxGeometry(0.32, 0.12, depth * 1.01); cMidL.translate(-3.4, crownY - 0.08, 0); return cMidL; })(),
+        (() => { const cMidR = new THREE.BoxGeometry(0.32, 0.12, depth * 1.01); cMidR.translate(3.4, crownY - 0.08, 0); return cMidR; })(),
+      ];
+      const ledGeo = mergeGeometries(THREE, ledParts);
+      ledParts.forEach((g) => g.dispose());
+
+      const markerGeo = markShared(new THREE.BoxGeometry(0.18, 0.68, 1.3));
+      markerGeo.translate(innerHalfW - 0.34, 2.15, 0);
+
+      return [
+        { geometry: shellGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2c333c, roughness: 0.78 })) },
+        {
+          geometry: veGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: veTex,
+            emissive: 0x566c7d,
+            emissiveIntensity: 0.62,
+            roughness: 0.18,
+            metalness: 0.16,
+          })),
+        },
+        {
+          geometry: stripeGeo,
+          material: markShared(new THREE.MeshStandardMaterial({
+            color: 0x1b8ea8,
+            emissive: 0x0a3a48,
+            emissiveIntensity: 0.42,
+            roughness: 0.24,
+            metalness: 0.18,
+          })),
+        },
+        { geometry: curbGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4856, roughness: 0.62 })) },
+        { geometry: ledGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xebf8ff })) },
+        { geometry: markerGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x26ea7c })) },
+      ];
+    })(),
+
     hkHarbourBoat: (() => {
       // Illuminated Victoria Harbour yacht / Star Ferry / Typhoon Shelter boat
       const hullParts = [
@@ -14202,6 +14490,914 @@ export function createWanganNamcoTower(THREE, textures) {
   g.add(podium, sign);
 
   void textures;
+  return g;
+}
+
+// ==================== HONG KONG WEST / LANTAU EXPRESS LANDMARKS ====================
+function makeHkBannerCanvasTex(THREE, titleZh, titleEn, bgHex = '#0c5c36', fgHex = '#f8fafc', accentHex = '#f6c445', w = 1024, h = 192) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(0, 0, w, 10);
+  ctx.fillRect(0, h - 10, w, 10);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = fgHex;
+  if (titleZh && titleEn) {
+    ctx.font = '800 58px "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(titleZh, w / 2, h * 0.38, w - 48);
+    ctx.font = '700 36px "Barlow Semi Condensed", Arial, sans-serif';
+    ctx.fillStyle = accentHex;
+    ctx.fillText(titleEn, w / 2, h * 0.74, w - 48);
+  } else {
+    ctx.font = '800 54px "Barlow Semi Condensed", Arial, sans-serif';
+    ctx.fillText(titleEn || titleZh, w / 2, h * 0.52, w - 48);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  markShared(tex);
+  return tex;
+}
+
+/**
+ * 1. Hong Kong International Airport (Chek Lap Kok) — Norman Foster Terminal 1
+ *    (6 silver metallic barrel-vault roof bays over glowing glass hall + cantilevered departures canopy),
+ *    87m cylindrical white/silver ATC Control Tower, and 2 parked widebody jetliners!
+ */
+export function createHkAirportTerminal(THREE, textures) {
+  const g = new THREE.Group();
+  const silverRoofMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcad4de, metalness: 0.62, roughness: 0.28 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x627080, metalness: 0.58, roughness: 0.36 }));
+  const whiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe8eef4, roughness: 0.36, metalness: 0.14 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c2636, roughness: 0.48 }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x90d0ff, emissive: 0x4ca6e8, emissiveIntensity: 0.68, metalness: 0.45, roughness: 0.14,
+  }));
+  const warmGlowMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xfff0c8, emissive: 0xffd280, emissiveIntensity: 0.72, roughness: 0.2,
+  }));
+  const beaconMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff3b2f }));
+
+  // Apron podium slab
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(58, 1.4, 152), markShared(new THREE.MeshStandardMaterial({ color: 0x4e5662, roughness: 0.88 })));
+  apron.position.set(-14, 0.2, 0);
+  g.add(apron);
+
+  // Terminal 1 glowing glass hall facing highway (+X)
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(28, 13.5, 118), glassMat);
+  hall.position.set(-4, 7.2, 0);
+  g.add(hall);
+  const innerFloor = new THREE.Mesh(new THREE.BoxGeometry(28.4, 4.2, 118.4), warmGlowMat);
+  innerFloor.position.set(-4, 3.2, 0);
+  g.add(innerFloor);
+
+  // 6 signature Norman Foster silver metallic barrel-vault roof bays running along Terminal 1!
+  for (let i = 0; i < 6; i++) {
+    const bz = -48 + i * 19.2;
+    const vault = new THREE.Mesh(new THREE.CylinderGeometry(10.0, 10.0, 34, 12, 1, false, 0, Math.PI), silverRoofMat);
+    vault.rotation.z = Math.PI * 0.5;
+    vault.rotation.y = Math.PI * 0.5;
+    vault.scale.set(1.0, 0.46, 1.0);
+    vault.position.set(-4, 13.8, bz);
+    g.add(vault);
+    // Exterior truss ridge & structural column pairs
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(36.0, 0.65, 1.0), steelMat);
+    rib.position.set(-4, 13.6, bz + 9.4);
+    g.add(rib);
+    for (const cx of [-16, 11.5]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 13.6, 6), whiteMat);
+      col.position.set(cx, 6.8, bz);
+      g.add(col);
+    }
+  }
+
+  // Cantilevered departures drop-off canopy facing road (+X) + airport signage
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.85, 96), silverRoofMat);
+  canopy.position.set(13.5, 8.2, 0);
+  g.add(canopy);
+  const signTex = makeHkBannerCanvasTex(THREE, '香港國際機場', "HONG KONG INT'L AIRPORT", '#163864', '#f8fafc', '#5ce1ff', 1024, 160);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.6, 28), [
+    signMat, signMat, darkMat, darkMat, darkMat, darkMat,
+  ]);
+  signBoard.position.set(18.0, 10.2, 0);
+  g.add(signBoard);
+
+  // Iconic 87m-scale HKIA ATC Control Tower rising cleanly behind north end
+  const twrX = -22;
+  const twrZ = -58;
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.9, 54, 12), whiteMat);
+  stalk.position.set(twrX, 27, twrZ);
+  g.add(stalk);
+  const flare = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 3.6, 8.5, 12), silverRoofMat);
+  flare.position.set(twrX, 56.5, twrZ);
+  g.add(flare);
+  const cab = new THREE.Mesh(new THREE.CylinderGeometry(8.0, 6.8, 5.2, 12), darkMat);
+  cab.position.set(twrX, 62.6, twrZ);
+  g.add(cab);
+  const cabGlow = new THREE.Mesh(new THREE.CylinderGeometry(8.1, 7.2, 2.2, 12), glassMat);
+  cabGlow.position.set(twrX, 62.8, twrZ);
+  g.add(cabGlow);
+  const roofCap = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 8.4, 2.4, 12), silverRoofMat);
+  roofCap.position.set(twrX, 66.2, twrZ);
+  g.add(roofCap);
+  const radar = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 8), whiteMat);
+  radar.position.set(twrX, 69.2, twrZ);
+  g.add(radar);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 10, 6), steelMat);
+  mast.position.set(twrX, 74.5, twrZ);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 6, 5), beaconMat);
+  beacon.position.set(twrX, 79.8, twrZ);
+  g.add(mast, beacon);
+
+  // 2 parked widebody jetliners on the airport apron behind the terminal wing
+  for (const [px, pz, tailCol] of [[-36, 18, 0x0b645c], [-36, -24, 0xdc2626]]) {
+    const jet = new THREE.Group();
+    const fus = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.5, 22, 8), whiteMat);
+    fus.rotation.x = Math.PI * 0.5;
+    fus.position.set(0, 3.0, 0);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(1.58, 8, 6), whiteMat);
+    nose.position.set(0, 3.0, -11);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(21, 0.35, 3.6), silverRoofMat);
+    wing.position.set(0, 2.7, -1.0);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 4.0), markShared(new THREE.MeshStandardMaterial({ color: tailCol, roughness: 0.38 })));
+    tail.position.set(0, 5.4, 9.2);
+    const hTail = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.28, 2.0), silverRoofMat);
+    hTail.position.set(0, 3.4, 9.6);
+    jet.add(fus, nose, wing, tail, hTail);
+    jet.position.set(px, 0.6, pz);
+    jet.rotation.y = Math.PI * 0.42;
+    g.add(jet);
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 2. Ngong Ping 360 Cable Car — tall silver steel lattice pylons climbing the Lantau hillside,
+ *    dual taut steel haulage cables, colorful gondola cabins & bilingual crest sign!
+ */
+export function createNgongPing360(THREE, textures) {
+  const g = new THREE.Group();
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb8c4d0, metalness: 0.58, roughness: 0.36 }));
+  const darkSteelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b4856, metalness: 0.5, roughness: 0.48 }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x8ad8ff, emissive: 0x2468a0, emissiveIntensity: 0.35, roughness: 0.14 }));
+  const gondolaCols = [0xdc2626, 0x1680c8, 0xe8eef4, 0xf2a81e, 0x1c9a68];
+
+  // Lower pylon near Tung Chung corridor (x = 0, y = 0..24) & upper hillside pylon (x = 34, y = 12..46)
+  const buildPylon = (x, baseY, h) => {
+    const p = new THREE.Group();
+    for (const lx of [-1.4, 1.4]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.58, h, 6), steelMat);
+      leg.position.set(lx, h * 0.5, 0);
+      leg.rotation.z = lx > 0 ? 0.06 : -0.06;
+      p.add(leg);
+    }
+    for (const ry of [h * 0.3, h * 0.62, h * 0.9]) {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.35, 0.38), steelMat);
+      brace.position.set(0, ry, 0);
+      p.add(brace);
+    }
+    const crossArm = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.75, 1.1), steelMat);
+    crossArm.position.set(0, h, 0);
+    p.add(crossArm);
+    for (const sx of [-4.6, 4.6]) {
+      const sheave = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 3.6), darkSteelMat);
+      sheave.position.set(sx, h + 0.3, 0);
+      p.add(sheave);
+    }
+    p.position.set(x, baseY, 0);
+    return p;
+  };
+
+  g.add(buildPylon(0, -1, 24));
+  g.add(buildPylon(36, 10, 32));
+  g.add(buildPylon(-32, -1, 16));
+
+  // Dual sweeping haulage cables linking the 3 pylons
+  const pts = [
+    new THREE.Vector3(-32, 15.2, 0),
+    new THREE.Vector3(0, 23.2, 0),
+    new THREE.Vector3(36, 42.2, 0),
+  ];
+  for (const cz of [-4.2, 4.2]) {
+    for (let s = 0; s < pts.length - 1; s++) {
+      const a = pts[s].clone(); a.z = cz;
+      const b = pts[s + 1].clone(); b.z = cz;
+      const mid = a.clone().lerp(b, 0.5);
+      const dist = a.distanceTo(b);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, dist, 5), darkSteelMat);
+      cable.position.copy(mid);
+      cable.lookAt(b);
+      cable.rotateX(Math.PI * 0.5);
+      g.add(cable);
+    }
+  }
+
+  // 5 colorful suspended Ngong Ping 360 gondola cabins along both spans
+  const cabinStops = [
+    { s: 0, t: 0.36, z: -4.2, col: 0 },
+    { s: 0, t: 0.76, z: 4.2, col: 1 },
+    { s: 1, t: 0.24, z: -4.2, col: 2 },
+    { s: 1, t: 0.56, z: 4.2, col: 3 },
+    { s: 1, t: 0.84, z: -4.2, col: 4 },
+  ];
+  for (const cs of cabinStops) {
+    const pos = pts[cs.s].clone().lerp(pts[cs.s + 1], cs.t);
+    pos.z = cs.z;
+    const cab = new THREE.Group();
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.2, 0.18), darkSteelMat);
+    arm.position.y = -1.1;
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 2.3, 2.2),
+      markShared(new THREE.MeshStandardMaterial({ color: gondolaCols[cs.col], roughness: 0.28, metalness: 0.25 }))
+    );
+    body.position.y = -3.1;
+    const win = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.0, 2.3), glassMat);
+    win.position.y = -2.85;
+    cab.add(arm, body, win);
+    cab.position.copy(pos);
+    g.add(cab);
+  }
+
+  // Roadside bilingual Ngong Ping 360 crest badge
+  const npTex = makeHkBannerCanvasTex(THREE, '昂坪 360', 'NGONG PING 360', '#184276', '#ffffff', '#ffd454', 512, 160);
+  const npMat = new THREE.MeshBasicMaterial({ map: npTex });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.0, 4.2, 11.5), [npMat, npMat, darkSteelMat, darkSteelMat, darkSteelMat, darkSteelMat]);
+  sign.position.set(-4.5, 4.6, 0);
+  g.add(sign);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 5.2, 6), steelMat);
+  post.position.set(-4.5, 2.2, 0);
+  g.add(post);
+
+  void textures;
+  return g;
+}
+
+/**
+ * 3. Po Lin Monastery (寶蓮禪寺) — ceremonial vermilion pailou archway, white marble terrace,
+ *    and Grand Hall with imperial golden-yellow glazed curved roofs & crimson pillars!
+ */
+export function createPoLinMonastery(THREE, textures) {
+  const g = new THREE.Group();
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xded9cf, roughness: 0.78 }));
+  const marbleMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.48 }));
+  const redMat = markShared(new THREE.MeshStandardMaterial({ color: 0x9e1f1e, roughness: 0.48 }));
+  const goldRoofMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6a822, metalness: 0.35, roughness: 0.28, emissive: 0x3b2400, emissiveIntensity: 0.32 }));
+  const darkWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.72 }));
+  const lanternMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffd268 }));
+
+  // Elevated hillside monastery courtyard terrace
+  const terrace = new THREE.Mesh(new THREE.BoxGeometry(42, 6.5, 58), stoneMat);
+  terrace.position.set(8, 2.4, 0);
+  g.add(terrace);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 56), marbleMat);
+  rail.position.set(-12.2, 6.4, 0);
+  g.add(rail);
+
+  // Vermilion-and-gold ceremonial Pailou archway facing road (-X)
+  for (const pz of [-9, -3.2, 3.2, 9]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.58, 12.5, 8), redMat);
+    col.position.set(-11, 11.4, pz);
+    g.add(col);
+  }
+  const pBeam = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 20.5), redMat);
+  pBeam.position.set(-11, 16.0, 0);
+  const pRoof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 22.8), goldRoofMat);
+  pRoof.position.set(-11, 17.6, 0);
+  const pMidRoof = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.4, 11.5), goldRoofMat);
+  pMidRoof.position.set(-11, 19.6, 0);
+  g.add(pBeam, pRoof, pMidRoof);
+
+  // Grand Hall of Ten Thousand Buddhas (double-tier yellow glazed hip roof!)
+  const hallBase = new THREE.Mesh(new THREE.BoxGeometry(24, 10.5, 34), redMat);
+  hallBase.position.set(10, 10.6, 0);
+  g.add(hallBase);
+  for (const pz of [-13, -7.8, -2.6, 2.6, 7.8, 13]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.65, 10.5, 8), redMat);
+    col.position.set(-2.4, 10.6, pz);
+    g.add(col);
+  }
+  const lowerRoof = new THREE.Mesh(new THREE.ConeGeometry(24.5, 5.8, 4), goldRoofMat);
+  lowerRoof.rotation.y = Math.PI * 0.25;
+  lowerRoof.scale.set(0.85, 1.0, 1.32);
+  lowerRoof.position.set(10, 18.2, 0);
+  const upperHall = new THREE.Mesh(new THREE.BoxGeometry(16, 6.2, 23), redMat);
+  upperHall.position.set(10, 21.8, 0);
+  const upperRoof = new THREE.Mesh(new THREE.ConeGeometry(18.5, 6.5, 4), goldRoofMat);
+  upperRoof.rotation.y = Math.PI * 0.25;
+  upperRoof.scale.set(0.82, 1.0, 1.25);
+  upperRoof.position.set(10, 27.6, 0);
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 16.5), goldRoofMat);
+  ridge.position.set(10, 30.8, 0);
+  g.add(lowerRoof, upperHall, upperRoof, ridge);
+
+  // Warm golden courtyard lanterns flanking the Grand Hall
+  for (const lz of [-11, 11]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 4.2, 6), darkWoodMat);
+    post.position.set(-6, 7.6, lz);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), lanternMat);
+    bulb.position.set(-6, 9.8, lz);
+    g.add(post, bulb);
+  }
+
+  void textures;
+  return g;
+}
+
+/**
+ * 4. Tian Tan Buddha (天壇大佛) — monumental 34m-scale dark-patina bronze seated Buddha
+ *    atop circular sculpted lotus pedestal, 3-tier octagonal Altar of Heaven terrace & 268-step grand staircase!
+ */
+export function createTianTanBuddha(THREE, textures) {
+  const g = new THREE.Group();
+  const bronzeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b4844, metalness: 0.72, roughness: 0.34, emissive: 0x16221e, emissiveIntensity: 0.25 }));
+  const warmBronzeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c533c, metalness: 0.68, roughness: 0.36 }));
+  const graniteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4cfc4, roughness: 0.80 }));
+  const hillMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3c6b3a, roughness: 0.92 }));
+  const railMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6e0d4, roughness: 0.62 }));
+
+  // Green Mount Muk Yue peak plinth beneath the Altar of Heaven
+  const hill = new THREE.Mesh(new THREE.CylinderGeometry(28, 52, 24, 12), hillMat);
+  hill.position.set(0, -2.5, 0);
+  g.add(hill);
+
+  // Sweeping 268-step granite ceremonial staircase descending toward the road (-X)
+  const stairLen = 42;
+  const stair = new THREE.Mesh(new THREE.BoxGeometry(stairLen, 2.2, 8.5), graniteMat);
+  stair.rotation.z = 0.44;
+  stair.position.set(-28, 2.0, 0);
+  g.add(stair);
+  for (const sz of [-4.4, 4.4]) {
+    const stairRail = new THREE.Mesh(new THREE.BoxGeometry(stairLen, 1.4, 0.55), railMat);
+    stairRail.rotation.z = 0.44;
+    stairRail.position.set(-28, 3.3, sz);
+    g.add(stairRail);
+  }
+
+  // 3-tier octagonal Altar of Heaven granite terrace
+  for (let tier = 0; tier < 3; tier++) {
+    const r = 21.5 - tier * 3.8;
+    const h = 3.2;
+    const oct = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.8, h, 8), graniteMat);
+    oct.position.set(0, 10.5 + tier * 3.1, 0);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.15, r + 0.15, 0.9, 8, 1, true), railMat);
+    rim.position.set(0, 12.2 + tier * 3.1, 0);
+    g.add(oct, rim);
+  }
+
+  // Circular bronze lotus petal pedestal (36 petals modeled cleanly as radial fins)
+  const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 10.6, 5.5, 16), warmBronzeMat);
+  pedBase.position.set(0, 21.2, 0);
+  const lotus = new THREE.Mesh(new THREE.CylinderGeometry(11.4, 8.2, 4.2, 16), bronzeMat);
+  lotus.position.set(0, 25.0, 0);
+  g.add(pedBase, lotus);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const petal = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4.6, 4), warmBronzeMat);
+    petal.rotation.z = Math.cos(a) * 0.48;
+    petal.rotation.x = Math.sin(a) * 0.48;
+    petal.position.set(Math.sin(a) * 9.8, 25.2, Math.cos(a) * 9.8);
+    g.add(petal);
+  }
+
+  // Iconic 26.4m bronze seated Tian Tan Buddha figure facing toward the road (-X)!
+  const buddha = new THREE.Group();
+  // Crossed lotus-pose legs base
+  const knees = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 10.4, 5.8, 14), bronzeMat);
+  knees.scale.set(0.84, 1.0, 1.15);
+  knees.position.set(0, 29.2, 0);
+  buddha.add(knees);
+  // Broad draped torso & shoulders
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 7.6, 13.5, 12), bronzeMat);
+  torso.scale.set(0.76, 1.0, 1.14);
+  torso.position.set(0, 38.0, 0);
+  buddha.add(torso);
+  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(6.8, 12, 8), bronzeMat);
+  shoulders.scale.set(0.70, 0.56, 1.28);
+  shoulders.position.set(0, 44.0, 0);
+  buddha.add(shoulders);
+  // Head & iconic ushnisha topknot
+  const head = new THREE.Mesh(new THREE.SphereGeometry(4.4, 12, 10), bronzeMat);
+  head.position.set(0, 50.2, 0);
+  const bun = new THREE.Mesh(new THREE.SphereGeometry(1.75, 10, 8), bronzeMat);
+  bun.position.set(0, 54.4, 0);
+  // Warm golden subtle halo accent behind head for sunset silhouette legibility
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.25, 6, 20), markShared(new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.45 })));
+  halo.rotation.y = Math.PI * 0.5;
+  halo.position.set(3.2, 50.4, 0);
+  buddha.add(head, bun, halo);
+  // Raised right hand (Abhaya Mudra blessing) & resting left arm
+  const rArm = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, 7.5, 8), bronzeMat);
+  rArm.rotation.x = 0.25;
+  rArm.rotation.z = -0.35;
+  rArm.position.set(-4.2, 41.2, -6.2);
+  const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, 2.2), bronzeMat);
+  rHand.position.set(-6.0, 44.6, -6.5);
+  const lArm = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 8.2, 8), bronzeMat);
+  lArm.rotation.z = 0.42;
+  lArm.position.set(-2.6, 36.2, 6.8);
+  buddha.add(rArm, rHand, lArm);
+
+  g.add(buddha);
+  void textures;
+  return g;
+}
+
+/**
+ * 5. Tsing Ma Bridge Twin H-Frame Portal Tower (206m-scale light concrete-grey pylon straddling highway)
+ */
+export function createTsingMaTower(THREE, textures) {
+  const g = new THREE.Group();
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc8cfd6, roughness: 0.62, metalness: 0.14 }));
+  const saddleMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4b5662, metalness: 0.62, roughness: 0.36 }));
+  const beaconMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff2b2b }));
+  const floodMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+
+  // Towering twin concrete legs straddling the double-deck bridge (x = ±16.5, rising to y = 112, plunging down to -42)
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(5.6, 154, 7.4), concMat);
+    leg.position.set(sx * 16.5, 35, 0);
+    g.add(leg);
+    // Top steel cable saddle housing
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.8, 9.6), saddleMat);
+    saddle.position.set(sx * 16.5, 113.5, 0);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.95, 8, 6), beaconMat);
+    beacon.position.set(sx * 16.5, 116.8, 0);
+    g.add(saddle, beacon);
+    // Concrete caisson marine pier cap at waterline below road deck
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(9.6, 16, 14.5), concMat);
+    foot.position.set(sx * 16.5, -34, 0);
+    g.add(foot);
+  }
+  // 4 signature recessed horizontal portal cross-beams bracing the Tsing Ma tower
+  for (const by of [24, 54, 82, 108]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(30.0, 5.2, 5.4), concMat);
+    beam.position.set(0, by, 0);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.35, 0.35), floodMat);
+    lamp.position.set(0, by - 2.65, 2.8);
+    g.add(beam, lamp);
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 6. Modern Hong Kong Concrete Tunnel Portal (Cheung Tsing Tunnel West & East portals)
+ */
+export function createHkModernPortal(THREE, textures, titleZh, titleEn, routeNum = '3', spanWidth = 30) {
+  const g = new THREE.Group();
+  const halfW = spanWidth * 0.5;
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc8ced6, roughness: 0.72 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.74 }));
+  const ledWhite = markShared(new THREE.MeshBasicMaterial({ color: 0xf4faff }));
+  const greenSig = markShared(new THREE.MeshBasicMaterial({ color: 0x22e068 }));
+
+  const signTex = makeHkBannerCanvasTex(THREE, titleZh, `${titleEn}  ·  ROUTE ${routeNum}`, '#0a6c3a', '#f8fafc', '#fde047', 1024, 160);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 7.0, 3.8, 3.2), [
+    concMat, concMat, concMat, concMat, signMat, signMat,
+  ]);
+  lintel.position.set(0, 11.4, 0);
+  g.add(lintel);
+
+  for (const sx of [-1, 1]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(4.2, 24.0, 3.8), concMat);
+    pier.position.set(sx * (halfW + 2.0), 1.0, 0);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.8, 18.0, 18.0), concMat);
+    wing.position.set(sx * (halfW + 1.2), -1.0, -9.0);
+    g.add(pier, wing);
+  }
+  // Louvred sun-baffle ribs & overhead green lane-arrow matrices
+  for (let i = 0; i < 4; i++) {
+    const baffle = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 1.2, 0.7, 1.0), concMat);
+    baffle.position.set(0, 10.6 - i * 0.45, -3.5 - i * 3.8);
+    g.add(baffle);
+  }
+  for (const lx of [-6.4, -2.15, 2.15, 6.4]) {
+    const sigBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.45), darkMat);
+    sigBox.position.set(lx, 9.0, 1.75);
+    const arrow = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), greenSig);
+    arrow.position.set(lx, 9.0, 2.0);
+    g.add(sigBox, arrow);
+  }
+  const topLed = new THREE.Mesh(new THREE.BoxGeometry(spanWidth - 2.0, 0.25, 0.3), ledWhite);
+  topLed.position.set(0, 9.65, 1.65);
+  g.add(topLed);
+
+  void textures;
+  return g;
+}
+
+/**
+ * 7. Stonecutters Bridge (昂船洲大橋) — iconic distant single-pylon twin-deck cable-stayed bridge!
+ */
+export function createStonecuttersBridge(THREE, textures) {
+  const g = new THREE.Group();
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4dbe2, roughness: 0.56 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6edf4, metalness: 0.65, roughness: 0.24 }));
+  const cableMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.78 }));
+  const tipGlow = markShared(new THREE.MeshBasicMaterial({ color: 0xffd278 }));
+
+  // Slender 298m-scale tapered cylindrical concrete + stainless-steel upper pylon
+  const lower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.2, 92, 12), concMat);
+  lower.position.set(0, 46, 0);
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 3.2, 42, 12), steelMat);
+  upper.position.set(0, 113, 0);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 2.0, 8, 10), tipGlow);
+  cap.position.set(0, 138, 0);
+  g.add(lower, upper, cap);
+
+  // Twin parallel elevated bridge decks sweeping lengthwise along Z
+  for (const dx of [-6.5, 6.5]) {
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.2, 240), concMat);
+    deck.position.set(dx, 26, 0);
+    g.add(deck);
+    // Sweeping fan of white stay cables anchored to the upper stainless tower
+    for (let k = 1; k <= 7; k++) {
+      const zOff = k * 14.5;
+      const topY = 92 + k * 4.5;
+      for (const sz of [-1, 1]) {
+        const a = new THREE.Vector3(0, topY, 0);
+        const b = new THREE.Vector3(dx, 26.8, sz * zOff);
+        const mid = a.clone().lerp(b, 0.5);
+        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, a.distanceTo(b), 4), cableMat);
+        cable.position.copy(mid);
+        cable.lookAt(b);
+        cable.rotateX(Math.PI * 0.5);
+        g.add(cable);
+      }
+    }
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 8. Kwai Chung Container Terminal Yard — multi-tier colorful 40ft container stacks & tall port floodlight masts
+ */
+export function createContainerYardCluster(THREE, textures, seed = 0) {
+  const g = new THREE.Group();
+  const palette = [0x1c5ea8, 0xb82424, 0x1c7e4c, 0xdedede, 0xd86c1e, 0x243b5e];
+  const mats = palette.map((c) => markShared(new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0.22 })));
+  const poleMat = markShared(new THREE.MeshStandardMaterial({ color: 0x707b88, metalness: 0.55, roughness: 0.44 }));
+  const lampMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff4d6 }));
+
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 5; col++) {
+      const idx = (row * 5 + col + seed * 3) % 100;
+      const tiers = 2 + (idx % 3);
+      for (let t = 0; t < tiers; t++) {
+        const m = mats[(idx + t * 2) % mats.length];
+        const box = new THREE.Mesh(new THREE.BoxGeometry(12.2, 2.6, 2.6), m);
+        box.position.set(row * 14.5, 1.3 + t * 2.65, -26 + col * 12.5);
+        box.rotation.y = Math.PI * 0.5;
+        g.add(box);
+      }
+    }
+  }
+  // Tall lattice port floodlight towers casting crisp harbour glow
+  for (const lz of [-22, 22]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.58, 28, 6), poleMat);
+    mast.position.set(-4, 14, lz);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 5.4), lampMat);
+    bar.position.set(-4, 28, lz);
+    g.add(mast, bar);
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 9. International Commerce Centre (ICC / 環球貿易廣場) & West Kowloon Cullinan Towers
+ */
+export function createHkIccTower(THREE, textures) {
+  const g = new THREE.Group();
+  const iccGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x86c4f2, emissive: 0x204e84, emissiveIntensity: 0.48, metalness: 0.72, roughness: 0.14,
+  }));
+  const trimMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6f0fa, metalness: 0.58, roughness: 0.24 }));
+  const ledStrip = markShared(new THREE.MeshBasicMaterial({ color: 0x72e4ff }));
+  const cullinanMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x7a6452, emissive: 0x3b2c1c, emissiveIntensity: 0.34, metalness: 0.55, roughness: 0.24,
+  }));
+
+  // Towering 484m-scale ICC tapered glass shaft with signature corner diagonal fins & glowing crown
+  const core = new THREE.Mesh(new THREE.BoxGeometry(24, 148, 24), iccGlassMat);
+  core.position.set(0, 74, 0);
+  g.add(core);
+  for (const [fx, fz] of [[-12.2, -12.2], [12.2, -12.2], [-12.2, 12.2], [12.2, 12.2]]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 152, 1.8), trimMat);
+    fin.position.set(fx, 76, fz);
+    g.add(fin);
+  }
+  const crownGlow = new THREE.Mesh(new THREE.BoxGeometry(25.2, 6.5, 25.2), ledStrip);
+  crownGlow.position.set(0, 142, 0);
+  g.add(crownGlow);
+  for (let i = 0; i < 6; i++) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.9, 24.8), ledStrip);
+    band.position.set(0, 22 + i * 19, 0);
+    g.add(band);
+  }
+
+  // Flanking bronze-glass Cullinan / Elements West Kowloon residential twin towers
+  for (const tz of [-36, 36]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(16, 86, 16), cullinanMat);
+    side.position.set(-8, 43, tz);
+    g.add(side);
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 10. Western Harbour Crossing Toll Plaza (West Kowloon) — wide blue/silver cantilevered canopy,
+ *     pedestrian footbridge, toll islands & lozenge-shaped 2-story Administration Building!
+ */
+export function createWhcTollPlaza(THREE, textures, spanWidth = 32) {
+  const g = new THREE.Group();
+  const silverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcad2dc, metalness: 0.48, roughness: 0.34 }));
+  const whcBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x0f5696, roughness: 0.42, metalness: 0.25 }));
+  const adminMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.46 }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7cd0ff, emissive: 0x226ca6, emissiveIntensity: 0.42, roughness: 0.16 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c232e, roughness: 0.72 }));
+
+  const signTex = makeHkBannerCanvasTex(THREE, '西區海底隧道 · 易通行', 'WESTERN HARBOUR CROSSING · HKeToll', '#0f5696', '#ffffff', '#6ee7ff', 1024, 160);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 14, 2.2, 11.5), [
+    whcBlueMat, whcBlueMat, silverMat, darkMat, signMat, signMat,
+  ]);
+  roof.position.set(0, 8.8, 0);
+  g.add(roof);
+
+  // Toll lane booth islands
+  for (const bx of [-13.5, -4.5, 4.5, 13.5]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.9, 8.8, 1.4), silverMat);
+    col.position.set(bx, 4.4, 0);
+    const island = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 9.5), markShared(new THREE.MeshStandardMaterial({ color: 0xd8a828, roughness: 0.65 })));
+    island.position.set(bx, 0.45, 0);
+    g.add(col, island);
+  }
+  // Overhead pedestrian footbridge spanning behind the canopy
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 18, 2.0, 2.8), silverMat);
+  bridge.position.set(0, 10.6, -16);
+  g.add(bridge);
+
+  // Signature 2-story lozenge-shaped Administration Building on right/east side
+  const admin = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 8.4, 12), adminMat);
+  admin.scale.set(1.0, 1.0, 2.4);
+  admin.position.set(spanWidth * 0.5 + 14, 4.2, -10);
+  const adminWin = new THREE.Mesh(new THREE.CylinderGeometry(7.35, 7.35, 2.8, 12), glassMat);
+  adminWin.scale.set(1.0, 1.0, 2.4);
+  adminWin.position.set(spanWidth * 0.5 + 14, 6.2, -10);
+  g.add(admin, adminWin);
+
+  void textures;
+  return g;
+}
+
+/**
+ * 11. Western Harbour Crossing Portal + signature 38m-diameter circular concrete Ventilation Building!
+ */
+export function createWhcPortal(THREE, textures, sideLabel = 'WEST KOWLOON', spanWidth = 30) {
+  const g = createHkModernPortal(THREE, textures, '西區海底隧道', `WESTERN HARBOUR CROSSING · ${sideLabel}`, '3', spanWidth);
+  // Monumental 38m-diameter circular concrete ventilation shaft landmark beside each WHC portal
+  const ventMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc2c8d0, roughness: 0.72, metalness: 0.08 }));
+  const louverMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2c3642, roughness: 0.62 }));
+  const vent = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 26.0, 16), ventMat);
+  vent.position.set(sideLabel === 'WEST KOWLOON' ? 28 : -28, 13.0, -4);
+  const louver = new THREE.Mesh(new THREE.CylinderGeometry(11.75, 11.75, 5.2, 16), louverMat);
+  louver.position.set(vent.position.x, 20.5, -4);
+  const capRing = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 11.5, 2.0, 16), markShared(new THREE.MeshStandardMaterial({ color: 0x0f5696, roughness: 0.45 })));
+  capRing.position.set(vent.position.x, 26.5, -4);
+  g.add(vent, louver, capRing);
+  return g;
+}
+
+/**
+ * 12. Shun Tak Centre (信德中心) — twin 38-story crimson-red & white banded waterfront towers,
+ *     Macau Ferry Terminal podium, circular rooftop helipad ('H') & moored red TurboJET hydrofoil!
+ */
+export function createShunTakCentre(THREE, textures) {
+  const g = new THREE.Group();
+  const redBandMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa62020, roughness: 0.46, metalness: 0.14 }));
+  const whiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xeae6e0, roughness: 0.56 }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x6280a4, emissive: 0x26384e, emissiveIntensity: 0.5, metalness: 0.5, roughness: 0.2 }));
+  const padMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2f3742, roughness: 0.85 }));
+  const heliYellow = markShared(new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+
+  // Wide 4-story Macau Ferry Terminal podium + pier walkway
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(28, 12.5, 68), whiteMat);
+  podium.position.set(0, 6.2, 0);
+  g.add(podium);
+  const podSignTex = makeHkBannerCanvasTex(THREE, '信德中心 · 港澳碼頭', 'SHUN TAK CENTRE · MACAU FERRY', '#8a1a1a', '#ffffff', '#ffd454', 1024, 160);
+  const podSignMat = new THREE.MeshBasicMaterial({ map: podSignTex });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.8, 30), [podSignMat, podSignMat, redBandMat, redBandMat, redBandMat, redBandMat]);
+  sign.position.set(14.3, 10.6, 0);
+  g.add(sign);
+
+  // Twin iconic 38-story crimson-red & white banded towers!
+  for (const tz of [-19, 19]) {
+    const core = new THREE.Mesh(new THREE.BoxGeometry(16, 72, 20), glassMat);
+    core.position.set(2, 48, tz);
+    g.add(core);
+    for (const fy of [22, 34, 46, 58, 70, 82]) {
+      const redBand = new THREE.Mesh(new THREE.BoxGeometry(16.6, 3.4, 20.6), redBandMat);
+      redBand.position.set(2, fy, tz);
+      g.add(redBand);
+    }
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(16.8, 3.5, 20.8), redBandMat);
+    crown.position.set(2, 85, tz);
+    g.add(crown);
+  }
+
+  // Signature circular Macau Ferry Terminal rooftop Helipad on harbour side (-X)
+  const heliDeck = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 1.0, 16), padMat);
+  heliDeck.position.set(-14, 12.8, 0);
+  const hRing = new THREE.Mesh(new THREE.TorusGeometry(6.0, 0.35, 6, 20), heliYellow);
+  hRing.rotation.x = Math.PI * 0.5;
+  hRing.position.set(-14, 13.4, 0);
+  g.add(heliDeck, hRing);
+
+  // Red-and-white TurboJET hydrofoil ferry moored alongside harbour pier
+  const ferry = new THREE.Group();
+  const fHull = new THREE.Mesh(new THREE.BoxGeometry(6.5, 2.6, 22), redBandMat);
+  const fDeck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.8, 17), whiteMat);
+  fDeck.position.y = 2.0;
+  ferry.add(fHull, fDeck);
+  ferry.position.set(-28, 0.4, -12);
+  g.add(ferry);
+
+  void textures;
+  return g;
+}
+
+/**
+ * 13. Western Market (西港城) — 1906 Edwardian red-brick & white granite heritage building
+ *     with white corner quoins, arched colonnade windows, corner turret cupolas & pitched slate roof!
+ */
+export function createWesternMarket(THREE, textures) {
+  const g = new THREE.Group();
+  const brickMat = markShared(new THREE.MeshStandardMaterial({ color: 0x9c3228, roughness: 0.78 }));
+  const graniteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dfd2, roughness: 0.62 }));
+  const roofMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b4d4a, roughness: 0.58 }));
+  const winGlow = markShared(new THREE.MeshStandardMaterial({ color: 0xffe49c, emissive: 0xffb84d, emissiveIntensity: 0.72, roughness: 0.25 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.7 }));
+
+  // Granite podium & red-brick Edwardian main hall
+  const base = new THREE.Mesh(new THREE.BoxGeometry(20, 2.6, 36), graniteMat);
+  base.position.set(0, 1.3, 0);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(19.2, 13.5, 35), brickMat);
+  body.position.set(0, 9.2, 0);
+  g.add(base, body);
+
+  // Horizontal white granite Edwardian band courses
+  for (const by of [6.4, 11.4, 16.0]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(19.9, 0.85, 35.8), graniteMat);
+    band.position.set(0, by, 0);
+    g.add(band);
+  }
+  // Glowing arched colonnade window bays along road-facing facade (-X)
+  for (const wz of [-12, -6, 0, 6, 12]) {
+    const archLow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, 2.8), winGlow);
+    archLow.position.set(-9.65, 4.4, wz);
+    const archHi = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.8, 2.6), winGlow);
+    archHi.position.set(-9.65, 13.2, wz);
+    g.add(archLow, archHi);
+  }
+  // Corner Edwardian turret towers with white granite quoins & dark slate cupolas
+  for (const [cx, cz] of [[-9.6, -17.5], [9.6, -17.5], [-9.6, 17.5], [9.6, 17.5]]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(3.8, 19.5, 3.8), brickMat);
+    t.position.set(cx, 9.8, cz);
+    const q = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.2, 4.2), graniteMat);
+    q.position.set(cx, 16.6, cz);
+    const cupola = new THREE.Mesh(new THREE.ConeGeometry(2.8, 5.2, 4), roofMat);
+    cupola.rotation.y = Math.PI * 0.25;
+    cupola.position.set(cx, 22.0, cz);
+    g.add(t, q, cupola);
+  }
+  // Pitched slate roof + bilingual heritage badge
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 13.2, 34, 4), roofMat);
+  roof.rotation.x = Math.PI * 0.5;
+  roof.rotation.z = Math.PI * 0.25;
+  roof.scale.set(1.0, 1.0, 0.52);
+  roof.position.set(0, 19.2, 0);
+  g.add(roof);
+
+  const wmTex = makeHkBannerCanvasTex(THREE, '西港城', 'WESTERN MARKET · 1906', '#721f18', '#f8fafc', '#f6c445', 512, 144);
+  const wmMat = new THREE.MeshBasicMaterial({ map: wmTex });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.8, 11.5), [wmMat, wmMat, darkMat, darkMat, darkMat, darkMat]);
+  sign.position.set(-9.9, 9.0, 0);
+  g.add(sign);
+
+  void textures;
+  return g;
+}
+
+/**
+ * 14. Blake Garden (卜公花園) — historic Sheung Wan terraced park with rough granite stone retaining walls,
+ *     mature stone-wall banyan trees (石牆樹), granite stairs & red-brick/emerald-roof pavilion!
+ */
+export function createBlakeGarden(THREE, textures) {
+  const g = new THREE.Group();
+  const stoneWallMat = markShared(new THREE.MeshStandardMaterial({ color: 0x6f6e68, roughness: 0.90 }));
+  const turfMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.88 }));
+  const barkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4f3e2e, roughness: 0.92 }));
+  const canopyMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2f6b32, roughness: 0.84 }));
+  const pavilionRed = markShared(new THREE.MeshStandardMaterial({ color: 0x9c2c24, roughness: 0.55 }));
+  const emeraldRoof = markShared(new THREE.MeshStandardMaterial({ color: 0x1c6a52, roughness: 0.42 }));
+  const lampMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe4a0 }));
+
+  // Lower & upper terraced granite retaining walls rising above road
+  const wall1 = new THREE.Mesh(new THREE.BoxGeometry(24, 5.2, 46), stoneWallMat);
+  wall1.position.set(8, 2.6, 0);
+  const turf1 = new THREE.Mesh(new THREE.BoxGeometry(23.5, 0.5, 45.2), turfMat);
+  turf1.position.set(8, 5.4, 0);
+  const wall2 = new THREE.Mesh(new THREE.BoxGeometry(16, 4.6, 38), stoneWallMat);
+  wall2.position.set(14, 7.6, 0);
+  g.add(wall1, turf1, wall2);
+
+  // Iconic stone-wall banyan trees (石牆樹) with cascading aerial roots & wide lush green crowns
+  for (const bz of [-16, -6, 6, 16]) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.15, 7.5, 7), barkMat);
+    trunk.position.set(-1.5, 6.2, bz);
+    const root1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, 0.85), barkMat);
+    root1.position.set(-3.9, 2.6, bz - 0.8);
+    const root2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, 0.65), barkMat);
+    root2.position.set(-3.9, 2.6, bz + 1.0);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(5.6, 9, 7), canopyMat);
+    crown.scale.set(1.05, 0.62, 1.15);
+    crown.position.set(-2.0, 10.6, bz);
+    g.add(trunk, root1, root2, crown);
+  }
+
+  // Heritage red-brick / emerald-roof park pavilion & warm park lamps
+  const pavCol = new THREE.Mesh(new THREE.BoxGeometry(7.2, 4.8, 10.5), pavilionRed);
+  pavCol.position.set(6.5, 8.2, 0);
+  const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(8.2, 3.8, 4), emeraldRoof);
+  pavRoof.rotation.y = Math.PI * 0.25;
+  pavRoof.scale.set(0.85, 1.0, 1.25);
+  pavRoof.position.set(6.5, 12.2, 0);
+  g.add(pavCol, pavRoof);
+  for (const lz of [-11, 11]) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 6, 5), lampMat);
+    bulb.position.set(-3.2, 7.2, lz);
+    g.add(bulb);
+  }
+
+  const bgTex = makeHkBannerCanvasTex(THREE, '卜公花園', 'BLAKE GARDEN', '#1c543a', '#f8fafc', '#ffe082', 512, 144);
+  const bgMat = new THREE.MeshBasicMaterial({ map: bgTex });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.4, 9.6), [bgMat, bgMat, stoneWallMat, stoneWallMat, stoneWallMat, stoneWallMat]);
+  sign.position.set(-4.3, 4.2, 0);
+  g.add(sign);
+
+  void textures;
+  return g;
+}
+
+/**
+ * 15. Central–Wan Chai Bypass Tunnel Portal:
+ *     - 'entrance' (Central / Rumsey St): sleek white architectural concrete + sun-louvre canopy + Two IFC spire silhouette
+ *     - 'exit' (North Point): iconic stepped wavy green-planted "Urban Floating Oasis" acoustic semi-enclosure!
+ */
+export function createCwbTunnelPortal(THREE, textures, type = 'entrance', spanWidth = 30) {
+  const g = createHkModernPortal(
+    THREE,
+    textures,
+    type === 'entrance' ? '中環 · 灣仔繞道隧道' : '北角 · 東區走廊出口',
+    type === 'entrance' ? 'CENTRAL-WAN CHAI BYPASS' : 'NORTH POINT · ISLAND EAST',
+    '4',
+    spanWidth
+  );
+  if (type === 'entrance') {
+    // Sleek Two IFC-inspired silver glass spire rising behind Central portal!
+    const ifcGlass = markShared(new THREE.MeshStandardMaterial({
+      color: 0x9ed2f2, emissive: 0x265e88, emissiveIntensity: 0.45, metalness: 0.72, roughness: 0.16,
+    }));
+    const ifc = new THREE.Mesh(new THREE.BoxGeometry(16, 118, 16), ifcGlass);
+    ifc.position.set(-34, 59, -12);
+    const finCrown = new THREE.Mesh(new THREE.BoxGeometry(17.5, 9, 17.5), markShared(new THREE.MeshBasicMaterial({ color: 0xfff8e2 })));
+    finCrown.position.set(-34, 116, -12);
+    g.add(ifc, finCrown);
+  } else {
+    // Iconic stepped wavy green-planted "Urban Floating Oasis" acoustic roof over North Point portal!
+    const oasisGreen = markShared(new THREE.MeshStandardMaterial({ color: 0x2e7d3c, roughness: 0.85 }));
+    const oasisDeck = markShared(new THREE.MeshStandardMaterial({ color: 0xe6edf0, roughness: 0.52 }));
+    const waveCols = [0x3b8f42, 0x2e7a3a, 0x52a648];
+    for (let i = 0; i < 4; i++) {
+      const z = -2 - i * 8.5;
+      const y = 13.8 + Math.sin(i * 0.9) * 1.1;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 10, 1.4, 8.2), oasisDeck);
+      deck.position.set(0, y, z);
+      const hedge = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 8.5, 1.6, 6.8), i % 2 === 0 ? oasisGreen : markShared(new THREE.MeshStandardMaterial({ color: waveCols[i % waveCols.length], roughness: 0.86 })));
+      hedge.position.set(0, y + 1.4, z);
+      g.add(deck, hedge);
+    }
+  }
   return g;
 }
 

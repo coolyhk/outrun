@@ -35,6 +35,12 @@ export const CHECKPOINT_TIME_BONUSES = {
   hk_cwb: 44,
   hk_iec: 42,
   hk_taikoo: 40,
+  hk_lantau: 44,
+  hk_tsingyi: 44,
+  hk_route3: 44,
+  hk_whc: 44,
+  hk_sheungwan: 44,
+  hk_cwb_tunnel: 42,
 };
 
 // Near-miss tightening (1x per car, 0.35s cooldown, ~17% tighter lateral window)
@@ -505,7 +511,7 @@ export class CarPhysics {
     const gFloor = (this.gear - 1) / 5;
     this.rpm = clamp((norm - gFloor) / 0.215, 0.16, 1.0);
     if (this.gear > prevGear && this.speed > 10) {
-      events.push({ type: 'gear_shift', gear: this.gear });
+      events.push({ type: 'gear_shift', gear: this.gear, isUpshift: this.gear > prevGear });
     }
 
     const kmh = this.speed * MS_TO_KMH;

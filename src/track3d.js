@@ -76,7 +76,22 @@ import {
   createWanganTollPlaza,
   createWanganTealFlyover,
   createWanganNamcoTower,
-} from './models.js?v=20261226e';
+  createHkAirportTerminal,
+  createNgongPing360,
+  createPoLinMonastery,
+  createTianTanBuddha,
+  createTsingMaTower,
+  createHkModernPortal,
+  createStonecuttersBridge,
+  createContainerYardCluster,
+  createHkIccTower,
+  createWhcTollPlaza,
+  createWhcPortal,
+  createShunTakCentre,
+  createWesternMarket,
+  createBlakeGarden,
+  createCwbTunnelPortal,
+} from './models.js?v=20261226g';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -804,6 +819,199 @@ export const BIOMES = {
     nextRight: null,
     nextStage: null,
   },
+  // --- Hong Kong West / Lantau Express (7-stage linear route terminating at existing hk_taikoo) ---
+  hk_lantau: {
+    id: 'hk_lantau',
+    name: 'Lantau Island',
+    shortName: 'LANTAU ISLAND',
+    timeBonus: 44,
+    coastal: true,
+    isHk: true,
+    isHkLantau: true,
+    seaDrop: 4.0,
+    sky: {
+      top: 0x1e60b8,
+      mid: 0x5ca4e6,
+      horizon: 0xd8ecf8,
+      sunColor: 0xfff6dc,
+      sunElev: 0.36,
+      sunAzim: -0.26,
+      stars: 0.0,
+    },
+    fogColor: 0xb8d6ee,
+    fogNear: 155,
+    fogFar: 620,
+    groundColor: 0x3b6e3e,
+    shoulderColor: 0xa4adb8,
+    hillAmp: 2.2,
+    sunIntensity: 2.45,
+    hemiSky: 0x9ad0ff,
+    hemiGround: 0x385838,
+    ambient: 0.44,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_tsingyi',
+  },
+  hk_tsingyi: {
+    id: 'hk_tsingyi',
+    name: 'Tsing Yi · Tsing Ma',
+    shortName: 'TSING MA',
+    timeBonus: 44,
+    coastal: true,
+    isHk: true,
+    isHkTsingYi: true,
+    seaDrop: 18.0,
+    sky: {
+      top: 0x2058a8,
+      mid: 0x6298dc,
+      horizon: 0xf4dcbe,
+      sunColor: 0xffefd0,
+      sunElev: 0.24,
+      sunAzim: 0.22,
+      stars: 0.0,
+    },
+    fogColor: 0xbcd0e4,
+    fogNear: 155,
+    fogFar: 640,
+    groundColor: 0x3a5d3d,
+    shoulderColor: 0x96a0ae,
+    hillAmp: 1.6,
+    sunIntensity: 2.38,
+    hemiSky: 0xa8d0ff,
+    hemiGround: 0x364454,
+    ambient: 0.44,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_route3',
+  },
+  hk_route3: {
+    id: 'hk_route3',
+    name: 'Route 3 · Tsing Kwai',
+    shortName: 'ROUTE 3',
+    timeBonus: 44,
+    coastal: true,
+    isHk: true,
+    isHkRoute3: true,
+    seaDrop: 8.5,
+    sky: {
+      top: 0x234c8f,
+      mid: 0x6e88be,
+      horizon: 0xf2c89c,
+      sunColor: 0xffdfb0,
+      sunElev: 0.17,
+      sunAzim: -0.18,
+      stars: 0.0,
+    },
+    fogColor: 0xc2b8bc,
+    fogNear: 140,
+    fogFar: 560,
+    groundColor: 0x424a56,
+    shoulderColor: 0x86909e,
+    hillAmp: 0.0,
+    sunIntensity: 2.24,
+    hemiSky: 0xbac8e8,
+    hemiGround: 0x383c48,
+    ambient: 0.42,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_whc',
+  },
+  hk_whc: {
+    id: 'hk_whc',
+    name: 'Western Harbour Crossing',
+    shortName: 'WEST HARBOUR',
+    timeBonus: 44,
+    coastal: false,
+    isHk: true,
+    isTunnel: true,
+    isHkWhc: true,
+    sky: {
+      top: 0x101c3c,
+      mid: 0x344672,
+      horizon: 0xb87a68,
+      sunColor: 0xffb874,
+      sunElev: 0.06,
+      sunAzim: -0.10,
+      stars: 0.22,
+    },
+    fogColor: 0x202836,
+    fogNear: 95,
+    fogFar: 380,
+    groundColor: 0x202630,
+    shoulderColor: 0x727c8c,
+    hillAmp: 0.0,
+    sunIntensity: 1.05,
+    hemiSky: 0xc8daf0,
+    hemiGround: 0x28303e,
+    ambient: 0.48,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_sheungwan',
+  },
+  hk_sheungwan: {
+    id: 'hk_sheungwan',
+    name: 'Sheung Wan',
+    shortName: 'SHEUNG WAN',
+    timeBonus: 44,
+    coastal: true,
+    isHk: true,
+    isHkSheungWan: true,
+    seaDrop: 3.8,
+    sky: {
+      top: 0x121f48,
+      mid: 0x3a3e6c,
+      horizon: 0xe6926c,
+      sunColor: 0xffc688,
+      sunElev: 0.09,
+      sunAzim: 0.16,
+      stars: 0.18,
+    },
+    fogColor: 0x5c5472,
+    fogNear: 120,
+    fogFar: 500,
+    groundColor: 0x282e3c,
+    shoulderColor: 0x6e7888,
+    hillAmp: 0.0,
+    sunIntensity: 1.75,
+    hemiSky: 0xaab4e8,
+    hemiGround: 0x2a2e3e,
+    ambient: 0.42,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_cwb_tunnel',
+  },
+  hk_cwb_tunnel: {
+    id: 'hk_cwb_tunnel',
+    name: 'Wan Chai Bypass Tunnel',
+    shortName: 'CWB BYPASS',
+    timeBonus: 42,
+    coastal: false,
+    isHk: true,
+    isTunnel: true,
+    isHkCwbTunnel: true,
+    sky: {
+      top: 0x122248,
+      mid: 0x424a78,
+      horizon: 0xee9c68,
+      sunColor: 0xffd088,
+      sunElev: 0.07,
+      sunAzim: 0.12,
+      stars: 0.16,
+    },
+    fogColor: 0x24303e,
+    fogNear: 100,
+    fogFar: 400,
+    groundColor: 0x202832,
+    shoulderColor: 0x768290,
+    hillAmp: 0.0,
+    sunIntensity: 1.0,
+    hemiSky: 0xd8eef8,
+    hemiGround: 0x2c3644,
+    ambient: 0.50,
+    nextLeft: null,
+    nextRight: null,
+    nextStage: 'hk_taikoo',
+  },
 };
 
 function makeRng(seed) {
@@ -864,6 +1072,112 @@ function createStageProfile(biomeId, stageIndex, isFinal, hasFork) {
     push(520, 0.0024, -0.005);     // 2340..2860m: High harbourfront sweep approaching Taikoo Shing
     push(580, -0.0016, -0.050);    // 2860..3440m (79.4..95.6%): Dramatic downslope descending ~14.5m off the IEC viaduct!
     push(STAGE_LEN - 3440, 0, 0);  // 3440..3600m: Level alignment into Stage 6 Taikoo Shing
+    return (localS) => {
+      for (const seg of segs) {
+        if (localS >= seg.start && localS <= seg.end) {
+          const span = Math.max(1, seg.end - seg.start);
+          const t = (localS - seg.start) / span;
+          const env = 0.5 * (1 - Math.cos(t * Math.PI * 2));
+          return {
+            curvature: clamp(seg.curv * env, -0.0082, 0.0082),
+            slope: clamp(seg.slope * env, -0.088, 0.088),
+          };
+        }
+      }
+      return { curvature: 0, slope: 0 };
+    };
+  }
+
+  // Bespoke Tsing Ma Bridge & Cheung Tsing Tunnel Approach (hk_tsingyi):
+  // Steep climb (+18m) onto the soaring double-deck suspension viaduct, high panoramic Ma Wan Channel sweep,
+  // descent through Tsing Yi Northwestern Interchange into the Cheung Tsing Tunnel west portal (88..100%).
+  if (biomeId === 'hk_tsingyi') {
+    push(100, 0, 0);               // 0..100m: Level approach from Lantau Link / North Lantau Highway
+    push(380, 0.0008, 0.072);      // 100..480m: Climb ~14m onto Tsing Ma Bridge deck
+    push(1960, -0.0004, 0.004);    // 480..2440m (13.3..67.8%): Soaring straight-sweeping Tsing Ma main span & back-stays
+    push(540, 0.0018, -0.022);     // 2440..2980m: Tsing Yi hillside curve toward Northwestern Interchange
+    push(480, 0.0008, -0.014);     // 2980..3460m (82.8..96.1%): Approach & entry into Cheung Tsing Tunnel west portal
+    push(STAGE_LEN - 3460, 0, 0);  // 3460..3600m: Level bore alignment into Stage 3 Route 3
+    return (localS) => {
+      for (const seg of segs) {
+        if (localS >= seg.start && localS <= seg.end) {
+          const span = Math.max(1, seg.end - seg.start);
+          const t = (localS - seg.start) / span;
+          const env = 0.5 * (1 - Math.cos(t * Math.PI * 2));
+          return {
+            curvature: clamp(seg.curv * env, -0.0082, 0.0082),
+            slope: clamp(seg.slope * env, -0.088, 0.088),
+          };
+        }
+      }
+      return { curvature: 0, slope: 0 };
+    };
+  }
+
+  // Bespoke Route 3 / Tsing Kwai Highway (hk_route3):
+  // Emerges from Cheung Tsing Tunnel east portal (0..24%), climbs smoothly onto elevated Cheung Tsing Bridge &
+  // Tsing Kwai viaduct above Kwai Chung Container Terminals (+10m), descending cleanly toward West Kowloon.
+  if (biomeId === 'hk_route3') {
+    push(840, 0.0006, 0.012);      // 0..840m (0..23.3%): Cheung Tsing Tunnel east bore emerging to daylight
+    push(460, -0.0012, 0.044);     // 840..1300m: Climb onto Cheung Tsing Bridge & Rambler Channel viaduct
+    push(1480, 0.0016, 0.002);     // 1300..2780m: High viaduct flanking Kwai Chung container terminals & Stonecutters view
+    push(620, -0.0018, -0.036);    // 2780..3400m: Smooth descent toward West Kowloon Toll Plaza
+    push(STAGE_LEN - 3400, 0, 0);  // 3400..3600m: Clean alignment into Stage 4 WHC
+    return (localS) => {
+      for (const seg of segs) {
+        if (localS >= seg.start && localS <= seg.end) {
+          const span = Math.max(1, seg.end - seg.start);
+          const t = (localS - seg.start) / span;
+          const env = 0.5 * (1 - Math.cos(t * Math.PI * 2));
+          return {
+            curvature: clamp(seg.curv * env, -0.0082, 0.0082),
+            slope: clamp(seg.slope * env, -0.088, 0.088),
+          };
+        }
+      }
+      return { curvature: 0, slope: 0 };
+    };
+  }
+
+  // Bespoke Western Harbour Crossing (hk_whc):
+  // West Kowloon ICC & Toll Plaza (0..16%), steep plunge (-0.082) into 2.2km modern immersed tube bore (16..84%),
+  // steep climb (+0.082) bursting out at Sai Ying Pun / Central-Western toward Sheung Wan.
+  if (biomeId === 'hk_whc') {
+    push(340, 0, -0.010);          // 0..340m (0..9.4%): ICC backdrop & West Kowloon Toll Plaza
+    push(740, 0.0007, -0.082);     // 340..1080m: Steep dive through WHC portal beneath Victoria Harbour
+    push(480, -0.0016, -0.008);    // 1080..1560m: Deep immersed tube sweep
+    push(560, 0.0018, 0.006);      // 1560..2120m: Mid-harbour tube curve
+    push(380, -0.0012, 0.010);     // 2120..2500m: Harbour rise transition
+    push(680, 0.0008, 0.082);      // 2500..3180m: Steep climb out of Sai Ying Pun portal
+    push(260, 0.0018, 0.004);      // 3180..3440m: Connaught Rd West ramp into Sheung Wan
+    push(STAGE_LEN - 3440, 0, 0);
+    return (localS) => {
+      for (const seg of segs) {
+        if (localS >= seg.start && localS <= seg.end) {
+          const span = Math.max(1, seg.end - seg.start);
+          const t = (localS - seg.start) / span;
+          const env = 0.5 * (1 - Math.cos(t * Math.PI * 2));
+          return {
+            curvature: clamp(seg.curv * env, -0.0082, 0.0082),
+            slope: clamp(seg.slope * env, -0.088, 0.088),
+          };
+        }
+      }
+      return { curvature: 0, slope: 0 };
+    };
+  }
+
+  // Bespoke Central–Wan Chai Bypass Tunnel (hk_cwb_tunnel):
+  // Rumsey St portal (0..11%), modern flat VE-lined bore curving smoothly under Central/Wan Chai harbourfront (11..85%),
+  // emerging out past North Point "Urban Floating Oasis" green-roofed portal toward Taikoo Shing!
+  if (biomeId === 'hk_cwb_tunnel') {
+    push(260, 0, -0.012);          // 0..260m: Central Rumsey St portal approach
+    push(540, 0.0010, -0.056);     // 260..800m: Smooth dive beneath Central harbourfront
+    push(660, -0.0018, -0.004);    // 800..1460m: Fast modern flat VE/teal bore curve
+    push(680, 0.0018, 0.004);      // 1460..2140m: Wan Chai bypass S-curve
+    push(520, -0.0014, 0.008);     // 2140..2660m: Causeway Bay Typhoon Shelter underpass
+    push(560, 0.0006, 0.056);      // 2660..3220m: Smooth climb out past North Point Urban Floating Oasis portal
+    push(STAGE_LEN - 3220, 0, 0);
     return (localS) => {
       for (const seg of segs) {
         if (localS >= seg.start && localS <= seg.end) {
@@ -1004,7 +1318,19 @@ export function buildStageData(
   let yaw = startPose.yaw;
 
   const returnEndS = hasFork ? FORK_WIDEN_START : STAGE_LEN - 80;
-  const maxCoastalRise = biome.isHkIec ? 16.5 : biome.isViaduct ? 4.5 : biome.isCauseway ? 3.5 : biome.isCliff ? 12.5 : 10.0;
+  const maxCoastalRise = biome.isHkTsingYi
+    ? 19.0
+    : biome.isHkIec
+      ? 16.5
+      : biome.isHkRoute3
+        ? 12.0
+        : biome.isViaduct
+          ? 4.5
+          : biome.isCauseway
+            ? 3.5
+            : biome.isCliff
+              ? 12.5
+              : 10.0;
 
   for (let i = 0; i <= count; i++) {
     const localS = i * STEP;
@@ -1014,7 +1340,7 @@ export function buildStageData(
     if (biome.coastal && i < count) {
       if (!isFinal && localS >= returnEndS - 220 && localS < returnEndS) {
         const rem = Math.max(STEP, returnEndS - localS);
-        const maxRet = biome.isHkIec ? 0.068 : 0.055;
+        const maxRet = (biome.isHkTsingYi || biome.isHkIec || biome.isHkRoute3) ? 0.082 : 0.055;
         slope = clamp((seaBaseY - y) / rem, -maxRet, maxRet);
       } else if (!isFinal && localS >= returnEndS) {
         slope = 0;
@@ -1957,7 +2283,7 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
   const isBiomeCanyon = biome.id === 'canyon';
   const isBiomeDesert = biome.id === 'desert';
   const asphaltMat = mats.asphalt;
-  const curbMat = (biome.isShibuya || biome.isHkCity || biome.isHkTst) ? mats.curbCity : mats.curbClassic;
+  const curbMat = (biome.isShibuya || biome.isHkCity || biome.isHkTst || biome.isHkSheungWan) ? mats.curbCity : mats.curbClassic;
   const goreMat = mats.gore;
   const sandMat = mats.sand;
   const hillMat = isBiomeCanyon ? mats.hillCanyon : isBiomeDesert ? mats.hillDesert : mats.hillDefault;
@@ -2200,6 +2526,276 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
         const m = new THREE.Mesh(apronGeo, viaductDeckMat);
         m.receiveShadow = true;
         group.add(m);
+      }
+      return;
+    }
+
+    // Western Harbour Crossing (hk_whc): West Kowloon & Sai Ying Pun aprons outside immersed tube (0..17% & 83.5..100%)
+    if (biome.isHkWhc) {
+      const entryNodes = nodes.filter((nd) => nd.localS <= STAGE_LEN * 0.17);
+      const exitNodes = nodes.filter((nd) => nd.localS >= STAGE_LEN * 0.835);
+      for (const slice of [entryNodes, exitNodes]) {
+        if (slice.length < 2) continue;
+        const apronGeo = buildRibbonGeo(
+          THREE,
+          slice,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return side < 0 ? [-(hw + 88.0), -(hw + 4.45)] : [hw + 4.45, hw + 88.0];
+          },
+          -0.01,
+          () => [0, 1],
+          20.0,
+          () => 0,
+          null,
+          true
+        );
+        const m = new THREE.Mesh(apronGeo, viaductDeckMat);
+        m.receiveShadow = true;
+        group.add(m);
+      }
+      return;
+    }
+
+    // Central–Wan Chai Bypass Tunnel (hk_cwb_tunnel): Rumsey St & North Point aprons outside bore (0..12% & 84.5..100%)
+    if (biome.isHkCwbTunnel) {
+      const entryNodes = nodes.filter((nd) => nd.localS <= STAGE_LEN * 0.12);
+      const exitNodes = nodes.filter((nd) => nd.localS >= STAGE_LEN * 0.845);
+      for (const slice of [entryNodes, exitNodes]) {
+        if (slice.length < 2) continue;
+        const apronGeo = buildRibbonGeo(
+          THREE,
+          slice,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return side < 0 ? [-(hw + 86.0), -(hw + 4.45)] : [hw + 4.45, hw + 86.0];
+          },
+          -0.01,
+          () => [0, 1],
+          20.0,
+          () => 0,
+          null,
+          true
+        );
+        const m = new THREE.Mesh(apronGeo, viaductDeckMat);
+        m.receiveShadow = true;
+        group.add(m);
+      }
+      return;
+    }
+
+    // Lantau Island (hk_lantau): Left = 22m airport waterfront reclamation + -12m seawall; Right = coastal apron + lush green Lantau mountains!
+    if (biome.isHkLantau) {
+      if (side < 0) {
+        const leftEdge = 22.0;
+        const stripGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [-(hw + leftEdge), -(hw + 4.45)];
+          },
+          -0.01,
+          () => [0, 1],
+          22.0,
+          () => 0,
+          null,
+          true
+        );
+        const sm = new THREE.Mesh(stripGeo, viaductDeckMat);
+        sm.receiveShadow = true;
+        group.add(sm);
+        const wallGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [-(hw + leftEdge + 1.0), -(hw + leftEdge - 0.2)];
+          },
+          -0.01,
+          () => [0, 1],
+          22.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + leftEdge + 0.2 ? -12.0 : 0;
+          },
+          null,
+          true
+        );
+        group.add(new THREE.Mesh(wallGeo, viaductDeckMat));
+      } else {
+        const hillGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [hw + 4.45, hw + 135.0];
+          },
+          -0.02,
+          () => [0, 1],
+          24.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            const out = Math.max(0, d - (hw + 12.0));
+            const ridge = Math.sin(nd.localS * 0.0085) * 4.2 + Math.cos(nd.localS * 0.0042) * 3.0;
+            return out <= 0 ? 0 : Math.min(44, out * 0.34 + (ridge + 6.0) * smoothstep(out / 55));
+          },
+          null,
+          true,
+          groundColorFn
+        );
+        const hm = new THREE.Mesh(hillGeo, hillMat);
+        hm.receiveShadow = true;
+        group.add(hm);
+      }
+      return;
+    }
+
+    // Tsing Yi · Tsing Ma Bridge (hk_tsingyi):
+    // 0..68% double-deck marine viaduct lips; 68..88% Tsing Yi hillside embankments; 88..100% Cheung Tsing Tunnel bore (skip!)
+    if (biome.isHkTsingYi) {
+      const bridgeNodes = nodes.filter((nd) => nd.localS <= STAGE_LEN * 0.685);
+      if (bridgeNodes.length >= 2) {
+        const girderGeo = buildRibbonGeo(
+          THREE,
+          bridgeNodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return side < 0 ? [-(hw + 5.15), -(hw + 4.45)] : [hw + 4.45, hw + 5.15];
+          },
+          0.02,
+          () => [0, 1],
+          12.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + 4.85 ? -1.2 : 0;
+          },
+          null,
+          true
+        );
+        const gm = new THREE.Mesh(girderGeo, viaductDeckMat);
+        gm.receiveShadow = true;
+        group.add(gm);
+      }
+      const hillNodes = nodes.filter((nd) => nd.localS >= STAGE_LEN * 0.675 && nd.localS <= STAGE_LEN * 0.885);
+      if (hillNodes.length >= 2) {
+        const slopeGeo = buildRibbonGeo(
+          THREE,
+          hillNodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return side < 0 ? [-(hw + 95.0), -(hw + 4.45)] : [hw + 4.45, hw + 95.0];
+          },
+          -0.02,
+          () => [0, 1],
+          22.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            const out = Math.max(0, Math.abs(d) - (hw + 7.5));
+            const endBlend = smoothstep((nd.localS - STAGE_LEN * 0.675) / 80);
+            return out * 0.42 * endBlend;
+          },
+          null,
+          true,
+          groundColorFn
+        );
+        const hm = new THREE.Mesh(slopeGeo, hillMat);
+        hm.receiveShadow = true;
+        group.add(hm);
+      }
+      return;
+    }
+
+    // Route 3 · Tsing Kwai Highway (hk_route3):
+    // 0..24% Cheung Tsing Tunnel east bore (skip!); 24..100% elevated viaduct + Kwai Chung Container quay (R) + Lai Chi Kok apron (L)!
+    if (biome.isHkRoute3) {
+      const baseGroundY = nodes[0] ? nodes[0].y : 0;
+      const openNodes = nodes.filter((nd) => nd.localS >= STAGE_LEN * 0.235);
+      if (openNodes.length >= 2) {
+        const girderGeo = buildRibbonGeo(
+          THREE,
+          openNodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return side < 0 ? [-(hw + 5.4), -(hw + 4.45)] : [hw + 4.45, hw + 5.4];
+          },
+          0.02,
+          () => [0, 1],
+          12.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + 4.85 ? -2.8 : 0;
+          },
+          null,
+          true
+        );
+        const gm = new THREE.Mesh(girderGeo, viaductDeckMat);
+        gm.receiveShadow = true;
+        group.add(gm);
+      }
+      const quayStart = side > 0 ? 0.46 : 0.48;
+      const quayNodes = nodes.filter((nd) => nd.localS >= STAGE_LEN * quayStart && nd.localS <= STAGE_LEN * 0.985);
+      if (quayNodes.length >= 2) {
+        const quayGeo = buildRibbonGeo(
+          THREE,
+          quayNodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return side < 0 ? [-(hw + 125.0), -(hw + 5.2)] : [hw + 5.2, hw + 135.0];
+          },
+          -0.04,
+          () => [0, 1],
+          24.0,
+          (d, nd) => Math.min(-0.04, baseGroundY - nd.y),
+          null,
+          true
+        );
+        const qm = new THREE.Mesh(quayGeo, viaductDeckMat);
+        qm.receiveShadow = true;
+        group.add(qm);
+      }
+      return;
+    }
+
+    // Sheung Wan (hk_sheungwan): Left = 26m Victoria Harbour waterfront promenade + -12m seawall; Right = 86m urban sidewalk!
+    if (biome.isHkSheungWan) {
+      const leftEdge = 26.0;
+      const stripGeo = buildRibbonGeo(
+        THREE,
+        nodes,
+        (nd) => {
+          const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+          return side < 0 ? [-(hw + leftEdge), -(hw + 4.45)] : [hw + 4.45, hw + 86.0];
+        },
+        -0.01,
+        () => [0, 1],
+        22.0,
+        () => 0,
+        null,
+        true
+      );
+      const sm = new THREE.Mesh(stripGeo, viaductDeckMat);
+      sm.receiveShadow = true;
+      group.add(sm);
+      if (side < 0) {
+        const wallGeo = buildRibbonGeo(
+          THREE,
+          nodes,
+          (nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return [-(hw + leftEdge + 1.0), -(hw + leftEdge - 0.2)];
+          },
+          -0.01,
+          () => [0, 1],
+          22.0,
+          (d, nd) => {
+            const hw = isBranchOuter ? BASE_HALF_W : nd.halfWidth;
+            return Math.abs(d) > hw + leftEdge + 0.2 ? -12.0 : 0;
+          },
+          null,
+          true
+        );
+        group.add(new THREE.Mesh(wallGeo, viaductDeckMat));
       }
       return;
     }
@@ -2713,9 +3309,23 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
   const stubs = { left: null, right: null };
   const runRoadsPhase = () => {
     runRoadsCore();
-    if (!biome.isTunnel && !biome.isTokyoC1 && !biome.isTokyoTower && !biome.isShibuya && !biome.isHkCity && !biome.isHkTst) {
-      addGuardrail(mainNodes, -1, false);
-      addGuardrail(mainNodes, 1, false);
+    if (!biome.isTunnel && !biome.isTokyoC1 && !biome.isTokyoTower && !biome.isShibuya && !biome.isHkCity && !biome.isHkTst && !biome.isHkSheungWan) {
+      if (biome.isHkTsingYi) {
+        const gNodes = mainNodes.filter((nd) => nd.localS >= STAGE_LEN * 0.68 && nd.localS <= STAGE_LEN * 0.88);
+        if (gNodes.length >= 2) {
+          addGuardrail(gNodes, -1, false);
+          addGuardrail(gNodes, 1, false);
+        }
+      } else if (biome.isHkRoute3) {
+        const gNodes = mainNodes.filter((nd) => nd.localS >= STAGE_LEN * 0.24);
+        if (gNodes.length >= 2) {
+          addGuardrail(gNodes, -1, false);
+          addGuardrail(gNodes, 1, false);
+        }
+      } else {
+        addGuardrail(mainNodes, -1, false);
+        addGuardrail(mainNodes, 1, false);
+      }
     }
     if (stageData.hasFork && stageData.leftBranch && stageData.rightBranch) {
       addGuardrail(stageData.leftBranch, -1, true);
@@ -2866,6 +3476,9 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
     hkChtRing: [],
     hkNoiseBarrier: [],
     hkHarbourBoat: [],
+    tsingMaDeckBay: [],
+    hkModernTunnelRing: [],
+    hkCwbTunnelRing: [],
   };
 
   const pushProp = (key, nd, sideOffset, opts = {}) => {
@@ -4083,6 +4696,255 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
           color: 0xffffff,
         });
       }
+    } else if (biome.id === 'hk_lantau') {
+      // HK WEST STG 1: Lantau Island — HKIA Terminal 1 & ATC (Left), Lush Lantau Hills + Ngong Ping 360 / Po Lin / Tian Tan Buddha (Right)!
+      if (i % 10 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 5.6));
+        pushProp('streetLampRightLit', nd, hw + 5.6);
+      }
+      // Airport reclamation perimeter fence & apron floodlight masts flanking left edge near HKIA (0.02..0.28)
+      if (i % 3 === 0 && ls > 24 && ls < STAGE_LEN * 0.28) {
+        pushProp('airportPerimeterFence', nd, -(hw + 14.5), { y: -0.05 });
+      }
+      if (i % 18 === 4 && ls > 40 && ls < STAGE_LEN * 0.27) {
+        pushProp('airportApronMast', nd, -(hw + 21.0), { y: -0.1 });
+      }
+      // Lush tropical Lantau mountainside greenery climbing the right slope (clear of Ngong Ping / Po Lin / Buddha!)
+      if (i % 5 === 1 && ls > 24 && ls < propEndS - 28) {
+        const nearNgongPing = ls > STAGE_LEN * 0.36 && ls < STAGE_LEN * 0.58;
+        if (!nearNgongPing) {
+          const outD = hw + 13.5 + rng() * 34.0;
+          const out = Math.max(0, outD - (hw + 12.0));
+          const ridge = Math.sin(ls * 0.0085) * 4.2 + Math.cos(ls * 0.0042) * 3.0;
+          const hy = out <= 0 ? 0 : Math.min(44, out * 0.34 + (ridge + 6.0) * smoothstep(out / 55));
+          pushProp(i % 2 === 0 ? 'pine' : 'shibaParkTree', nd, outD, {
+            y: hy - 0.5,
+            scale: 1.05 + rng() * 0.65,
+          });
+        }
+      }
+      // Sparkling boats on South China Sea / Tung Chung bay beyond airport reclamation
+      if (i % 26 === 8 && ls > STAGE_LEN * 0.30) {
+        pushProp('hkHarbourBoat', nd, -(hw + 52 + rng() * 78), {
+          y: stageData.seaLevel - nd.y - 0.15,
+          yawAdd: (rng() - 0.5) * 0.6,
+          scale: 0.9 + rng() * 0.4,
+          color: 0xf4f7fa,
+        });
+      }
+    } else if (biome.id === 'hk_tsingyi') {
+      // HK WEST STG 2: Tsing Yi — Tsing Ma Bridge double-deck steel fascia (0..68%), Tsing Yi hills (68..88%), Cheung Tsing Tunnel west bore (88..100%)
+      if (ls <= STAGE_LEN * 0.68) {
+        if (i % 3 === 0) {
+          // 12m bay spacing matches tsingMaDeckBay depth perfectly on both sides!
+          pushProp('tsingMaDeckBay', nd, hw + 4.85, { y: -0.05 });
+          pushProp('tsingMaDeckBay', nd, -(hw + 4.85), { y: -0.05, yawAdd: Math.PI });
+        }
+        if (i % 10 === 0) {
+          pushProp('streetLampLeftLit', nd, -(hw + 4.6));
+          pushProp('streetLampRightLit', nd, hw + 4.6);
+        }
+        // Marine viaduct piers outside the main suspended channel span
+        if (i % 10 === 0 && (ls < STAGE_LEN * 0.21 || ls > STAGE_LEN * 0.57)) {
+          pushProp('viaductPier', nd, 0, { y: -7.5 });
+        }
+        if (i % 28 === 10) {
+          const bSide = i % 56 === 10 ? 1 : -1;
+          pushProp('hkHarbourBoat', nd, bSide * (hw + 62 + rng() * 88), {
+            y: stageData.seaLevel - nd.y - 0.15,
+            yawAdd: (rng() - 0.5) * 0.7,
+            scale: 0.95 + rng() * 0.45,
+            color: bSide > 0 ? 0xf2f6fa : 0x166846,
+          });
+        }
+      } else if (ls < STAGE_LEN * 0.88) {
+        if (i % 9 === 0 && Math.abs(ls - STAGE_LEN * 0.88) > 36) {
+          pushProp('streetLampLeftLit', nd, -(hw + 5.6));
+          pushProp('streetLampRightLit', nd, hw + 5.6);
+        }
+        if (i % 6 === 2 && ls < STAGE_LEN * 0.855) {
+          for (const side of [-1, 1]) {
+            const outD = hw + 13.0 + rng() * 26.0;
+            const out = Math.max(0, outD - (hw + 7.5));
+            const endBlend = smoothstep((ls - STAGE_LEN * 0.675) / 80);
+            const hy = out * 0.42 * endBlend;
+            pushProp((i + (side > 0 ? 1 : 0)) % 2 === 0 ? 'pine' : 'shibaParkTree', nd, side * outD, {
+              y: hy - 0.4,
+              scale: 1.0 + rng() * 0.55,
+            });
+          }
+        }
+      } else if (i % 2 === 0 && i < mainNodes.length - 1) {
+        pushProp('hkModernTunnelRing', nd, 0, { rx: Math.atan(nd.slope || 0) });
+      }
+    } else if (biome.id === 'hk_route3') {
+      // HK WEST STG 3: Route 3 — Cheung Tsing Tunnel east bore (0..24%), Cheung Tsing Bridge & Tsing Kwai Viaduct + Kwai Chung Container Terminals (24..100%)
+      if (ls <= STAGE_LEN * 0.24) {
+        if (i % 2 === 0) {
+          pushProp('hkModernTunnelRing', nd, 0, { rx: Math.atan(nd.slope || 0) });
+        }
+      } else {
+        const r3GroundY = mainNodes[0] ? mainNodes[0].y : 0;
+        const groundOff = Math.min(-0.4, r3GroundY - nd.y - 0.4);
+        if (i % 9 === 0 && Math.abs(ls - STAGE_LEN * 0.24) > 36) {
+          pushProp('streetLampLeftLit', nd, -(hw + 5.0));
+          pushProp('streetLampRightLit', nd, hw + 5.0);
+        }
+        if (i % 8 === 0) {
+          pushProp('viaductPier', nd, 0, { y: -0.45 });
+        }
+        // Acoustic noise barrier stretch shielding Lai Chi Kok residential towers on left
+        if (i % 3 === 0 && ls > STAGE_LEN * 0.60 && ls < STAGE_LEN * 0.90) {
+          pushProp('hkNoiseBarrier', nd, -(hw + 5.15), { y: -0.06, yawAdd: Math.PI });
+        }
+        // Massive Kwai Chung Container Terminals quay along right shoreline (48..95%)
+        if (ls > STAGE_LEN * 0.48 && ls < STAGE_LEN * 0.95) {
+          if (i % 10 === 2) {
+            pushProp('shippingContainerStack', nd, hw + 24 + (i % 3) * 14, {
+              y: groundOff,
+              yawAdd: (i % 2 === 0 ? 0 : Math.PI * 0.5),
+              scale: 1.05 + rng() * 0.2,
+            });
+          }
+          if (i % 22 === 6) {
+            pushProp('portGantryCrane', nd, hw + 62 + rng() * 14, {
+              y: groundOff,
+              yawAdd: -Math.PI * 0.5,
+              scale: 1.0,
+            });
+          }
+          if (i % 18 === 10) {
+            pushProp('portLightMast', nd, hw + 18, { y: groundOff });
+          }
+        }
+        // Lai Chi Kok / Mei Foo high-rises on left shore
+        if (i % 10 === 4 && ls > STAGE_LEN * 0.60 && ls < STAGE_LEN * 0.96) {
+          const tints = [0xe4dcd0, 0xd4dce8, 0xdcc8b8, 0xd8dfe8];
+          pushProp('hkHighRise', nd, -(hw + 36 + rng() * 24), {
+            y: groundOff,
+            sx: 1.0 + rng() * 0.35,
+            sy: 1.05 + rng() * 0.65,
+            sz: 1.0 + rng() * 0.35,
+            color: tints[Math.floor(rng() * tints.length)],
+          });
+        }
+        if (i % 28 === 12 && ls > STAGE_LEN * 0.28 && ls < STAGE_LEN * 0.55) {
+          pushProp('hkHarbourBoat', nd, -(hw + 54 + rng() * 68), {
+            y: stageData.seaLevel - nd.y - 0.15,
+            yawAdd: (rng() - 0.5) * 0.5,
+            scale: 0.95 + rng() * 0.4,
+            color: 0xf4f7fa,
+          });
+        }
+      }
+    } else if (biome.id === 'hk_whc') {
+      // HK WEST STG 4: Western Harbour Crossing — West Kowloon ICC + Toll Plaza (0..16%), Modern Immersed Tube (16..84%), Sai Ying Pun exit (84..100%)
+      const boreStart = STAGE_LEN * 0.16;
+      const boreEnd = STAGE_LEN * 0.84;
+      if (ls >= boreStart && ls <= boreEnd) {
+        if (i % 2 === 0 && i < mainNodes.length - 1) {
+          pushProp('hkModernTunnelRing', nd, 0, { rx: Math.atan(nd.slope || 0) });
+        }
+      } else {
+        const nearHero =
+          Math.abs(ls - STAGE_LEN * 0.095) < 40 ||
+          Math.abs(ls - boreStart) < 42 ||
+          Math.abs(ls - boreEnd) < 38;
+        if (i % 9 === 0 && !nearHero) {
+          pushProp('streetLampLeftLit', nd, -(hw + 5.8));
+          pushProp('streetLampRightLit', nd, hw + 5.8);
+          pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+          pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+        }
+        if (ls > STAGE_LEN * 0.88 && ls < propEndS - 20 && i % 6 === 2) {
+          for (const side of [-1, 1]) {
+            pushProp('hkHighRise', nd, side * (hw + 32 + rng() * 18), {
+              y: -0.8,
+              sx: 1.0 + rng() * 0.3,
+              sy: 0.95 + rng() * 0.55,
+              sz: 1.0 + rng() * 0.3,
+              color: side < 0 ? 0xcfdbe8 : 0xe4dcd2,
+            });
+          }
+        }
+      }
+    } else if (biome.id === 'hk_sheungwan') {
+      // HK WEST STG 5: Sheung Wan — Left = Shun Tak Centre & Victoria Harbour Promenade; Right = Western Market, Blake Garden & HK Street Canyon!
+      const swBlocks = ['hkStreetBlockC', 'hkStreetBlockE', 'hkStreetBlockA', 'hkStreetBlockD', 'hkStreetBlockF', 'hkStreetBlockB'];
+      if (i % 9 === 0) {
+        pushProp('streetLampLeftLit', nd, -(hw + 5.6));
+        pushProp('streetLampRightLit', nd, hw + 5.6);
+        pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+        pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      // Left harbourfront promenade trees & boats (clear of Shun Tak Centre & Macau Ferry Terminal at 0.145)
+      if (i % 12 === 5) {
+        const nearShunTak = ls > STAGE_LEN * 0.095 && ls < STAGE_LEN * 0.19;
+        if (!nearShunTak) {
+          pushProp('shibaParkTree', nd, -(hw + 14.0), { y: -0.2, scale: 1.15 });
+        }
+      }
+      if (i % 26 === 10) {
+        pushProp('hkHarbourBoat', nd, -(hw + 58 + rng() * 72), {
+          y: stageData.seaLevel - nd.y - 0.15,
+          yawAdd: (rng() - 0.5) * 0.5,
+          scale: 0.9 + rng() * 0.4,
+          color: i % 52 === 10 ? 0xb81e24 : 0xf4f7fa,
+        });
+      }
+      // Right-side Sheung Wan mixed heritage/neon blocks (clear of Western Market 0.30 & Blake Garden 0.51)
+      if (i % 5 === 2 && ls > 24 && ls < propEndS - 28) {
+        const nearWestern = Math.abs(ls - STAGE_LEN * 0.30) < 48;
+        const nearBlake = ls > STAGE_LEN * 0.475 && ls < STAGE_LEN * 0.555;
+        if (!nearWestern && !nearBlake) {
+          const slot = Math.floor(i / 5);
+          const bKey = swBlocks[(slot * 5) % swBlocks.length];
+          pushProp(bKey, nd, hw + 17.5 + (slot % 3) * 1.4, {
+            y: -0.4,
+            sx: 0.96 + rng() * 0.2,
+            sy: 0.92 + rng() * 0.52,
+            sz: 1.0,
+          });
+        }
+      }
+      // Tall Central / Sheung Wan glass towers behind right side
+      if (i % 14 === 6) {
+        pushProp('hkHighRise', nd, hw + 48 + rng() * 20, {
+          y: -0.8,
+          sx: 1.05 + rng() * 0.4,
+          sy: 1.0 + rng() * 0.68,
+          sz: 1.05 + rng() * 0.4,
+          color: i % 28 === 6 ? 0xd2e0f0 : 0xe4dcd0,
+        });
+      }
+    } else if (biome.id === 'hk_cwb_tunnel') {
+      // HK WEST STG 6: Central–Wan Chai Bypass Tunnel — Glossy off-white VE panels + teal stripe + NO hanging jet fans!
+      const boreStart = STAGE_LEN * 0.11;
+      const boreEnd = STAGE_LEN * 0.85;
+      if (ls >= boreStart && ls <= boreEnd) {
+        if (i % 2 === 0 && i < mainNodes.length - 1) {
+          pushProp('hkCwbTunnelRing', nd, 0, { rx: Math.atan(nd.slope || 0) });
+        }
+      } else {
+        const nearPortal = Math.abs(ls - boreStart) < 42 || Math.abs(ls - boreEnd) < 44;
+        if (i % 9 === 0 && !nearPortal) {
+          pushProp('streetLampLeftLit', nd, -(hw + 5.8));
+          pushProp('streetLampRightLit', nd, hw + 5.8);
+          pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+          pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+        }
+        if (i % 10 === 4 && (ls < STAGE_LEN * 0.08 || ls > STAGE_LEN * 0.89)) {
+          for (const side of [-1, 1]) {
+            pushProp('hkHighRise', nd, side * (hw + 36 + rng() * 20), {
+              y: -0.8,
+              sx: 1.05 + rng() * 0.35,
+              sy: 0.95 + rng() * 0.58,
+              sz: 1.05 + rng() * 0.35,
+              color: side < 0 ? 0xcfdbe8 : 0xe8e0d4,
+            });
+          }
+        }
+      }
     }
   }
 
@@ -4423,6 +5285,138 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createOneIslandEast(THREE, textures), stageLen * 0.68, 35, -0.6, 0.05);
     // Distant dawn Kowloon skyline gleaming across golden left harbour water
     place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.36, -170, 0, Math.PI, true);
+  } else if (biomeId === 'hk_lantau') {
+    // HK WEST STG 1: Lantau Island — HKIA Terminal 1 + ATC, Ngong Ping 360, Po Lin Monastery, Tian Tan Buddha!
+    place(createHkHighwayGantry(THREE, textures, '北大嶼山公路 · 機場', 'NORTH LANTAU HWY · HKIA', '8', true, '天壇大佛 · 昂坪360'), stageLen * 0.045, 0, 0, 0);
+    // Hong Kong International Airport Terminal 1 (6 barrel-vault bays + 87m ATC tower) on left reclamation
+    place(createHkAirportTerminal(THREE, textures), stageLen * 0.105, -56, -0.4, Math.PI * 0.5);
+    // Ngong Ping 360 cable car pylons & gondolas ascending the green Lantau hillside on right
+    const npNode = sampleLocal(stageLen * 0.425);
+    place(createNgongPing360(THREE, textures), stageLen * 0.425, 42, 6.5, -Math.PI * 0.18);
+    // Po Lin Monastery (vermilion pailou + imperial golden-yellow glazed roofs)
+    place(createPoLinMonastery(THREE, textures), stageLen * 0.485, 54, 11.2, -Math.PI * 0.5);
+    // Tian Tan Buddha (34m bronze seated Buddha on octagonal Altar of Heaven!) rising majestically above Lantau slope
+    place(createTianTanBuddha(THREE, textures), stageLen * 0.515, 74, 17.5, -Math.PI * 0.5);
+    void npNode;
+    // Approach gantry toward Tsing Ma Bridge
+    place(createHkHighwayGantry(THREE, textures, '青馬大橋 · 九龍', 'TSING MA BRIDGE · KOWLOON', '8', true, '青衣 TSING YI'), stageLen * 0.78, 0, 0, 0);
+  } else if (biomeId === 'hk_tsingyi') {
+    // HK WEST STG 2: Tsing Ma Bridge + Cheung Tsing Tunnel West Portal!
+    place(createHkHighwayGantry(THREE, textures, '青馬大橋 · 馬灣海峽', 'TSING MA BRIDGE · MA WAN', '8', true), stageLen * 0.065, 0, 0, 0);
+    const sAnchorW = stageLen * 0.13;
+    const sTowerW = stageLen * 0.24;
+    const sTowerE = stageLen * 0.54;
+    const sAnchorE = stageLen * 0.65;
+    // Twin 206m-scale light concrete-grey H-frame towers straddling the double-deck bridge
+    place(createTsingMaTower(THREE, textures), sTowerW, 0, 0, 0);
+    place(createTsingMaTower(THREE, textures), sTowerE, 0, 0, 0);
+
+    // Spline-fitted twin parabolic catenary suspension cables + back-stays + vertical suspender hanger rods
+    const cableYAt = (s) => {
+      const saddleY = 113.5;
+      const anchorY = 2.0;
+      const sagMinY = 12.0;
+      if (s <= sTowerW) {
+        const t = Math.max(0, Math.min(1, (s - sAnchorW) / (sTowerW - sAnchorW)));
+        return anchorY + (saddleY - anchorY) * t - 6.0 * t * (1 - t);
+      }
+      if (s >= sTowerE) {
+        const t = Math.max(0, Math.min(1, (s - sTowerE) / (sAnchorE - sTowerE)));
+        return saddleY + (anchorY - saddleY) * t - 6.0 * t * (1 - t);
+      }
+      const u = (s - sTowerW) / (sTowerE - sTowerW);
+      const v = 2 * u - 1;
+      return sagMinY + (saddleY - sagMinY) * v * v;
+    };
+    const cableMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, metalness: 0.48, roughness: 0.38 });
+    const hangerMat = new THREE.MeshStandardMaterial({ color: 0xcbd4de, metalness: 0.52, roughness: 0.36 });
+    const hangerTransforms = [];
+    for (const side of [-1, 1]) {
+      const pts = [];
+      for (let s = sAnchorW; s <= sAnchorE + 1; s += 16) {
+        const sc = Math.min(sAnchorE, s);
+        const nd = sampleLocal(sc);
+        if (!nd) continue;
+        const yaw = nd.yaw || 0;
+        const rx = Math.cos(yaw);
+        const rz = Math.sin(yaw);
+        const cyOff = cableYAt(sc);
+        pts.push(new THREE.Vector3(nd.x + rx * side * 16.5, nd.y + cyOff, nd.z + rz * side * 16.5));
+      }
+      if (pts.length >= 2) {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tubeGeo = new THREE.TubeGeometry(curve, Math.max(36, pts.length * 2), 0.72, 6, false);
+        group.add(new THREE.Mesh(tubeGeo, cableMat));
+      }
+      // Collect vertical hanger rod transforms at 24m spacing
+      for (let s = sAnchorW + 24; s < sAnchorE - 12; s += 24) {
+        if (Math.abs(s - sTowerW) < 16 || Math.abs(s - sTowerE) < 16) continue;
+        const nd = sampleLocal(s);
+        if (!nd) continue;
+        const yaw = nd.yaw || 0;
+        const rx = Math.cos(yaw);
+        const rz = Math.sin(yaw);
+        const cyOff = cableYAt(s);
+        const hLen = Math.max(1.0, cyOff - 0.8);
+        hangerTransforms.push({ x: nd.x + rx * side * 16.5, y: nd.y + 0.8 + hLen * 0.5, z: nd.z + rz * side * 16.5, hLen });
+      }
+    }
+    if (hangerTransforms.length > 0) {
+      const rodGeo = new THREE.CylinderGeometry(0.18, 0.18, 1.0, 5);
+      const rods = new THREE.InstancedMesh(rodGeo, hangerMat, hangerTransforms.length);
+      const dm = new THREE.Object3D();
+      hangerTransforms.forEach((ht, idx) => {
+        dm.position.set(ht.x, ht.y, ht.z);
+        dm.scale.set(1, ht.hLen, 1);
+        dm.updateMatrix();
+        rods.setMatrixAt(idx, dm.matrix);
+      });
+      rods.instanceMatrix.needsUpdate = true;
+      group.add(rods);
+    }
+
+    // Approach gantry toward Cheung Tsing Tunnel + Modern West Portal
+    place(createHkHighwayGantry(THREE, textures, '長青隧道 · 三號幹線', 'CHEUNG TSING TUNNEL · R3', '3', true), stageLen * 0.76, 0, 0, 0);
+    place(createHkModernPortal(THREE, textures, '長青隧道', 'CHEUNG TSING TUNNEL', '3', 30), stageLen * 0.88, 0, 0, 0);
+  } else if (biomeId === 'hk_route3') {
+    // HK WEST STG 3: Route 3 — Cheung Tsing Tunnel East Portal, Stonecutters Bridge, Kwai Chung Container Terminals!
+    place(createHkModernPortal(THREE, textures, '長青隧道出口', 'CHEUNG TSING BRIDGE', '3', 30), stageLen * 0.24, 0, 0, 0);
+    place(createHkHighwayGantry(THREE, textures, '青葵公路 · 葵涌貨櫃碼頭', 'TSING KWAI HWY · KWAI CHUNG', '3', true, '昂船洲大橋 STONECUTTERS'), stageLen * 0.30, 0, 0, 0);
+    // Distant monumental single-pylon cable-stayed Stonecutters Bridge over Rambler Channel / harbour (left water!)
+    place(createStonecuttersBridge(THREE, textures), stageLen * 0.44, -142, 0, Math.PI * 0.42, true);
+    // Hero Kwai Chung Container Terminal clusters along right quay anchored at ground level
+    const r3Base = sampleLocal(0);
+    for (const [idx, frac] of [0.54, 0.66, 0.78].entries()) {
+      const nd = sampleLocal(stageLen * frac);
+      const gOff = (r3Base && nd) ? Math.min(-0.4, r3Base.y - nd.y - 0.3) : -0.4;
+      place(createContainerYardCluster(THREE, textures, idx), stageLen * frac, 48, gOff, 0);
+    }
+    place(createHkHighwayGantry(THREE, textures, '西區海底隧道 · 港島', 'WESTERN HARBOUR CROSSING', '3', true), stageLen * 0.84, 0, 0, 0);
+  } else if (biomeId === 'hk_whc') {
+    // HK WEST STG 4: Western Harbour Crossing — ICC + Toll Plaza + Circular Vent Buildings + Modern Immersed Tube!
+    place(createHkIccTower(THREE, textures), stageLen * 0.085, -54, -0.4, 0);
+    place(createWhcTollPlaza(THREE, textures, 32), stageLen * 0.095, 0, 0, 0);
+    place(createWhcPortal(THREE, textures, 'WEST KOWLOON', 30), stageLen * 0.16, 0, 0, 0);
+    place(createWhcPortal(THREE, textures, 'SAI YING PUN', 30), stageLen * 0.84, 0, 0, 0);
+    place(createHkHighwayGantry(THREE, textures, '上環 · 干諾道西', 'SHEUNG WAN · CONNAUGHT RD', '4', true), stageLen * 0.93, 0, 0, 0);
+  } else if (biomeId === 'hk_sheungwan') {
+    // HK WEST STG 5: Sheung Wan — Shun Tak Centre / Macau Ferry Terminal (Left), Western Market & Blake Garden (Right)!
+    place(createHkHighwayGantry(THREE, textures, '上環 · 干諾道中', 'SHEUNG WAN · CONNAUGHT RD', '4', false, '信德中心 · 西港城 · 卜公花園'), stageLen * 0.055, 0, 0, 0);
+    // Shun Tak Centre twin crimson/white towers + Macau Ferry Terminal + rooftop helipad on left harbourfront
+    place(createShunTakCentre(THREE, textures), stageLen * 0.145, -42, -0.4, 0);
+    // Western Market (1906 red-brick & white granite Edwardian landmark) on right
+    place(createWesternMarket(THREE, textures), stageLen * 0.30, 32, -0.4, 0);
+    // Blake Garden (terraced stone-wall banyan garden 石牆樹 + red-brick emerald-roof pavilion) on right
+    place(createBlakeGarden(THREE, textures), stageLen * 0.51, 28, -0.4, 0);
+    // Panoramic Kowloon / West Kowloon skyline gleaming across left Victoria Harbour water
+    place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.38, -162, 0, Math.PI, true);
+    place(createHkHighwayGantry(THREE, textures, '中環灣仔繞道 · 往東區', 'CENTRAL-WAN CHAI BYPASS', '4', true), stageLen * 0.80, 0, 0, 0);
+  } else if (biomeId === 'hk_cwb_tunnel') {
+    // HK WEST STG 6: Central–Wan Chai Bypass Tunnel — Rumsey St Entrance + North Point "Urban Floating Oasis" Exit Portal!
+    place(createHkHighwayGantry(THREE, textures, '中環灣仔繞道 · 林士街', 'CENTRAL-WAN CHAI BYPASS', '4', true, '往 北角 · 太古城'), stageLen * 0.055, 0, 0, 0);
+    place(createCwbTunnelPortal(THREE, textures, 'entrance', 30), stageLen * 0.11, 0, 0, 0);
+    place(createCwbTunnelPortal(THREE, textures, 'exit', 30), stageLen * 0.85, 0, 0, 0);
+    place(createHkHighwayGantry(THREE, textures, '太古城 · 東區走廊', 'TAIKOO SHING · ISLAND EAST', '4', true), stageLen * 0.93, 0, 0, 0);
   }
 }
 
