@@ -62,6 +62,8 @@ import {
   createHkColiseum,
   createChtTollPlaza,
   createHkChtPortal,
+  createHkPolyUBuilding,
+  createHkChtExitInterchange,
   createChtExitBay,
   createSogoCausewayBay,
   createYeeWoCircularBridge,
@@ -70,7 +72,7 @@ import {
   createOneIslandEast,
   createCityplazaMall,
   createFireboatGrantham,
-} from './models.js?v=20261225e';
+} from './models.js?v=20261225f';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -817,6 +819,34 @@ function createStageProfile(biomeId, stageIndex, isFinal, hasFork) {
     const start = segs.length ? segs[segs.length - 1].end : 0;
     segs.push({ start, end: start + len, curv, slope });
   };
+
+  // Bespoke Cross-Harbour Tunnel (hk_cht) elevation & curve profile:
+  // Steep downhill plunge into the submerged tunnel (-0.084), sweeping underwater seabed bore,
+  // steep uphill climb bursting out onto HK Island (+0.084), and curved exit ramp toward Causeway Bay!
+  if (biomeId === 'hk_cht') {
+    push(300, 0, -0.012);          // 0..300m (0..8.3%): Hung Hom Coliseum & Toll Plaza approach
+    push(780, 0.0008, -0.084);     // 300..1080m (8.3..30%): Dramatic steep downhill dive through portal into harbour!
+    push(480, 0.0022, -0.010);     // 1080..1560m: Deep underwater right sweep
+    push(520, -0.0024, 0.006);     // 1560..2080m: Deep underwater left sweep
+    push(420, 0.0018, 0.012);      // 2080..2500m: Deep underwater right sweep
+    push(680, -0.0010, 0.084);     // 2500..3180m (69.4..88.3%): Steep uphill climb out of HK Island exit portal!
+    push(280, -0.0036, 0.010);     // 3180..3460m (88.3..96.1%): Sweeping Gloucester Rd / Canal Rd Flyover ramp to Causeway Bay!
+    push(STAGE_LEN - 3460, 0, 0);  // 3460..3600m: Clean alignment into Stage 4 Causeway Bay
+    return (localS) => {
+      for (const seg of segs) {
+        if (localS >= seg.start && localS <= seg.end) {
+          const span = Math.max(1, seg.end - seg.start);
+          const t = (localS - seg.start) / span;
+          const env = 0.5 * (1 - Math.cos(t * Math.PI * 2));
+          return {
+            curvature: clamp(seg.curv * env, -0.0082, 0.0082),
+            slope: clamp(seg.slope * env, -0.088, 0.088),
+          };
+        }
+      }
+      return { curvature: 0, slope: 0 };
+    };
+  }
 
   // Smooth straight entry (240m on stage 2+ so pre-mounted stages align strictly past forks & checkpoints)
   const startStraight = stageIndex > 0 ? 240 : 160;
@@ -3551,7 +3581,7 @@ export function buildStageGroup(THREE, stageData, textures) {
         });
       }
     } else if (biome.id === 'hk_cht') {
-      // STG 3: Hung Hom Cross-Harbour Tunnel — Toll Plaza approach (0..14.5%), Curved Cream Bore (14.5..86%), HK Island Exit (86..100%)
+      // STG 3: Hung Hom Cross-Harbour Tunnel — Toll Plaza + PolyU approach (0..14.5%), Curved Cream Bore (14.5..86%), HK Island Exit -> Causeway Bay (86..100%)
       const boreStart = STAGE_LEN * 0.145;
       const boreEnd = STAGE_LEN * 0.86;
       if (ls >= boreStart && ls <= boreEnd) {
@@ -3559,26 +3589,37 @@ export function buildStageGroup(THREE, stageData, textures) {
           pushProp('hkChtRing', nd, 0);
         }
       } else {
-        // Open Hung Hom approach & HK Island exit streetlamps (clear of Toll Plaza & Portal)
+        // Open Hung Hom approach & HK Island exit streetlamps (clear of Toll Plaza, Portal & Exit Flyover)
         const nearPlazaOrPortal =
           Math.abs(ls - STAGE_LEN * 0.082) < 38 ||
           Math.abs(ls - STAGE_LEN * 0.145) < 42 ||
-          Math.abs(ls - STAGE_LEN * 0.86) < 32;
+          Math.abs(ls - STAGE_LEN * 0.86) < 32 ||
+          Math.abs(ls - STAGE_LEN * 0.905) < 36;
         if (i % 9 === 0 && !nearPlazaOrPortal) {
           pushProp('streetLampLeftLit', nd, -(hw + 6.0));
           pushProp('streetLampRightLit', nd, hw + 6.0);
           pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
           pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
         }
-        // Set-back Hung Hom / Causeway Bay background skyline towers (never crowding the toll plaza or portal!)
-        if (i % 12 === 4) {
-          if (ls > STAGE_LEN * 0.88) {
-            pushProp('hkHighRise', nd, -(hw + 44 + rng() * 14), { y: -0.8, sx: 1.0, sy: 0.85 + rng() * 0.55, sz: 1.0, color: 0xd4dce6 });
-            pushProp('hkHighRise', nd, hw + 44 + rng() * 14, { y: -0.8, sx: 1.0, sy: 0.85 + rng() * 0.55, sz: 1.0, color: 0xe2dcd2 });
-          } else if (ls < STAGE_LEN * 0.11) {
-            // Set-back Hung Hom residential/PolyU towers far behind the right shoulder
-            pushProp('hkHighRise', nd, hw + 56 + rng() * 16, { y: -0.8, sx: 1.05, sy: 0.75 + rng() * 0.45, sz: 1.05, color: 0xd8dce4 });
+        // Hong Kong Island Exit -> Gloucester Road / Causeway Bay dense commercial avenue (92.5..99%)
+        if (ls > STAGE_LEN * 0.925 && ls < propEndS - 20 && i % 5 === 2) {
+          const exitBlocks = ['hkStreetBlockD', 'hkStreetBlockA', 'hkStreetBlockF', 'hkStreetBlockB'];
+          const slot = Math.floor(i / 5);
+          for (const side of [-1, 1]) {
+            const bKey = exitBlocks[(slot + (side > 0 ? 0 : 2)) % exitBlocks.length];
+            pushProp(bKey, nd, side * (hw + 20.5 + (slot % 2) * 1.4), {
+              y: -0.4,
+              yawAdd: side > 0 ? 0 : Math.PI,
+              sx: 0.96 + rng() * 0.18,
+              sy: 0.95 + rng() * 0.48,
+              sz: 1.0,
+            });
           }
+        }
+        // Set-back Hong Kong Island skyline towers behind the exit ramp (keep right Hung Hom approach clear for brown PolyU campus!)
+        if (i % 12 === 4 && ls > STAGE_LEN * 0.885) {
+          pushProp('hkHighRise', nd, -(hw + 48 + rng() * 14), { y: -0.8, sx: 1.05, sy: 0.95 + rng() * 0.55, sz: 1.05, color: 0xcfdbe8 });
+          pushProp('hkHighRise', nd, hw + 48 + rng() * 14, { y: -0.8, sx: 1.05, sy: 0.95 + rng() * 0.55, sz: 1.05, color: 0xe2dcd2 });
         }
       }
     } else if (biome.id === 'hk_cwb') {
@@ -3925,15 +3966,19 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createHkColiseum(THREE, textures), stageLen * 0.055, -44, -0.4, 0);
     // Hung Hom Cross-Harbour Tunnel Toll Plaza, Footbridge, Bus Interchange & Admin Building (photo-4!)
     place(createChtTollPlaza(THREE, textures, 30), stageLen * 0.082, 0, 0, 0);
-    // Authentic Cream Concrete "CROSS-HARBOUR TUNNEL" Entrance Portal (14.5%, HK_Cross_Harbour_Tunnel.jpg) & HK Island Exit Portal (86%)
+    // The Hong Kong Polytechnic University (PolyU / 香港理工大學 — brown brick campus on RIGHT side of tunnel entry, photo-1!)
+    place(createHkPolyUBuilding(THREE, textures), stageLen * 0.095, 34, -0.4, 0);
+    // Authentic Cream Concrete "CROSS-HARBOUR TUNNEL" Entrance Portal (14.5%) & HK Island Exit Portal (86%)
     place(createHkChtPortal(THREE, textures, 'entrance', 30), stageLen * 0.145, 0, 0, 0);
     place(createHkChtPortal(THREE, textures, 'exit', 30), stageLen * 0.86, 0, 0, 0);
     // Cross-passage steel doors, wall-mounted green arrow lane signals & ceiling jet fans inside the curved cream bore (photo-5!)
     for (const frac of [0.24, 0.36, 0.48, 0.60, 0.72, 0.80]) {
       place(createChtExitBay(THREE), stageLen * frac, 0, 0, 0);
     }
-    // Emerging onto Hong Kong Island -> Causeway Bay green expressway gantry
-    place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 告士打道', 'CAUSEWAY BAY · GLOUCESTER RD', '4', true), stageLen * 0.92, 0, 0, 0);
+    // Hong Kong Island Exit Interchange -> Causeway Bay (3-way split gantry, Canal Rd/Victoria Park Rd flyover & Gloucester Rd towers!)
+    place(createHkChtExitInterchange(THREE, textures, 32), stageLen * 0.905, 0, 0, 0);
+    // Final Gloucester Road -> Causeway Bay green expressway gantry leading right into Stage 4
+    place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 告士打道', 'CAUSEWAY BAY · GLOUCESTER RD', '4', true), stageLen * 0.96, 0, 0, 0);
   } else if (biomeId === 'hk_cwb') {
     // Causeway Bay Hennessy Road gantry
     place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY · HENNESSY ROAD', '4', false, '崇光百貨 SOGO · 時代廣場'), stageLen * 0.055, 0, 0, 0);

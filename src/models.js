@@ -12436,27 +12436,228 @@ export function createHkChtPortal(THREE, textures, type = 'entrance', spanWidth 
     flyPier.position.set(-(halfW + 18.0), 0.6, 14.0);
     g.add(flyDeck, flyPier);
 
-    // Right-side Hung Hom Grey Horizontal-Banded Commercial Tower with Red Ground-Floor Bay Doors!
-    const towerMat = markShared(new THREE.MeshStandardMaterial({ color: 0x8a95a2, roughness: 0.62 }));
-    const bandGlassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x263444, emissive: 0x1c2836, roughness: 0.25, metalness: 0.5 }));
-    const redDoorMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa81c24, roughness: 0.52 }));
-    const rTower = new THREE.Mesh(new THREE.BoxGeometry(22.0, 56.0, 26.0), towerMat);
-    rTower.position.set(halfW + 19.0, 26.0, -4.0);
-    g.add(rTower);
-    for (let ty = 12; ty <= 50; ty += 4.2) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(22.3, 1.5, 26.3), bandGlassMat);
-      strip.position.set(halfW + 19.0, ty, -4.0);
+    // Right-side Hong Kong Polytechnic University (PolyU) Brown-Brick Campus Wing right beside the Tunnel Entry!
+    const polyuBrickMat = markShared(new THREE.MeshStandardMaterial({ color: 0x96513c, emissive: 0x26100a, roughness: 0.72 }));
+    const polyuDarkBrickMat = markShared(new THREE.MeshStandardMaterial({ color: 0x763e2d, emissive: 0x1a0b06, roughness: 0.78 }));
+    const bandGlassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x243240, emissive: 0x2a2418, roughness: 0.25, metalness: 0.45 }));
+    const foliageMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2c5c34, roughness: 0.82 }));
+    const rWing = new THREE.Mesh(new THREE.BoxGeometry(24.0, 34.0, 32.0), polyuBrickMat);
+    rWing.position.set(halfW + 20.0, 15.0, -2.0);
+    g.add(rWing);
+    for (let ty = 6.5; ty <= 28.5; ty += 4.2) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(24.4, 1.45, 32.4), bandGlassMat);
+      strip.position.set(halfW + 20.0, ty, -2.0);
       g.add(strip);
     }
-    for (const dx of [-5.0, 0, 5.0]) {
-      const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.5, 0.5), redDoorMat);
-      door.position.set(halfW + 16.0 + dx, 3.6, 9.1);
-      g.add(door);
+    // Signature cylindrical brown-brick PolyU stairwell core on the corner + lush campus trees along the wall
+    const stairCore = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 36.0, 14), polyuDarkBrickMat);
+    stairCore.position.set(halfW + 9.5, 16.0, 11.5);
+    g.add(stairCore);
+    for (const tz of [4, 14, 24]) {
+      const tree = new THREE.Mesh(new THREE.SphereGeometry(3.2, 8, 6), foliageMat);
+      tree.position.set(halfW + 7.2, 5.2, tz);
+      g.add(tree);
     }
   } else {
     // Exit portal faces the exiting player (+Z points back into tunnel, so rotate 180 deg)
     g.rotation.y = Math.PI;
   }
+
+  void textures;
+  return g;
+}
+
+/**
+ * 9C. The Hong Kong Polytechnic University (香港理工大學 PolyU — photo-1.jpg):
+ * Iconic red-brown brick campus blocks (Li Chi Woo & Chan Tai Ho Buildings) on the right side
+ * of the Hung Hom Cross-Harbour Tunnel Toll Plaza, with cylindrical brick cores, horizontal ribbon
+ * windows, teal upper glass band, green rooftop garden, flagpoles, covered walkway & backdrop towers!
+ */
+export function createHkPolyUBuilding(THREE, textures) {
+  const g = new THREE.Group();
+  // Procedural red-brown PolyU brick facade texture
+  const brickCv = document.createElement('canvas');
+  brickCv.width = 256; brickCv.height = 256;
+  const bc = brickCv.getContext('2d');
+  bc.fillStyle = '#9a543e';
+  bc.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 8) {
+    bc.fillStyle = y % 16 === 0 ? 'rgba(65,28,18,0.22)' : 'rgba(195,120,90,0.12)';
+    bc.fillRect(0, y, 256, 2);
+    for (let x = (y % 16 === 0 ? 0 : 12); x < 256; x += 24) {
+      bc.fillStyle = 'rgba(52,22,14,0.18)';
+      bc.fillRect(x, y, 2, 8);
+    }
+  }
+  const brickTex = new THREE.CanvasTexture(brickCv);
+  brickTex.wrapS = THREE.RepeatWrapping;
+  brickTex.wrapT = THREE.RepeatWrapping;
+  brickTex.repeat.set(4, 3);
+  if (THREE.SRGBColorSpace) brickTex.colorSpace = THREE.SRGBColorSpace;
+  brickTex.needsUpdate = true;
+  markShared(brickTex);
+
+  const brickMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: brickTex,
+    emissive: 0x2c140c,
+    emissiveIntensity: 0.65,
+    roughness: 0.74,
+  }));
+  const darkBrickMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7a3e2c, emissive: 0x1d0b06, roughness: 0.78 }));
+  const ribbonWinMat = markShared(new THREE.MeshStandardMaterial({ color: 0x222c38, emissive: 0x5c4a2e, emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.45 }));
+  const tealGlassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c5c64, emissive: 0x0c343a, roughness: 0.22, metalness: 0.62 }));
+  const greenRoofMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b7a38, roughness: 0.85 }));
+  const treeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2a5c32, roughness: 0.84 }));
+  const walkwayMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.50 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a202c, roughness: 0.7 }));
+
+  // 1. Main Red-Brown Brick Block (李志雄樓 Li Chi Woo Building — wide horizontal brown brick block)
+  const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(28.0, 26.0, 42.0), brickMat);
+  mainBlock.position.set(8.0, 12.0, -8.0);
+  g.add(mainBlock);
+  for (let wy = 5.5; wy <= 21.5; wy += 3.8) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(28.5, 1.35, 42.4), ribbonWinMat);
+    band.position.set(8.0, wy, -8.0);
+    g.add(band);
+  }
+  // Cylindrical brown-brick corner stairwell towers (iconic PolyU silhouette!)
+  for (const cz of [-28.0, 12.0]) {
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 28.5, 16), darkBrickMat);
+    cyl.position.set(-4.5, 13.2, cz);
+    g.add(cyl);
+  }
+  // Crisp gold parapet sign: "香港理工大學 PolyU · 李志雄樓"
+  const polyuSignTex = makeHkNeonSignTex(THREE, ['香港理工大學 PolyU', '李志雄樓 · 陳大河樓'], '#7a3c2a', '#e8c488', '#fff2d2', null, 512, 128);
+  const polyuSignMat = new THREE.MeshBasicMaterial({ map: polyuSignTex });
+  const signMesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 18.0), [
+    polyuSignMat, polyuSignMat, darkMat, darkMat, darkMat, darkMat,
+  ]);
+  signMesh.position.set(-6.2, 22.8, -8.0);
+  g.add(signMesh);
+
+  // 2. Front Angled Brown-Brick Wing (陳大河樓 Chan Tai Ho Building) with teal glass crown & green rooftop garden!
+  const frontWing = new THREE.Mesh(new THREE.BoxGeometry(24.0, 22.0, 34.0), brickMat);
+  frontWing.position.set(6.0, 10.0, 30.0);
+  const tealCrown = new THREE.Mesh(new THREE.BoxGeometry(24.6, 3.4, 34.6), tealGlassMat);
+  tealCrown.position.set(6.0, 19.6, 30.0);
+  const roofGarden = new THREE.Mesh(new THREE.BoxGeometry(21.0, 0.5, 31.0), greenRoofMat);
+  roofGarden.position.set(6.0, 21.4, 30.0);
+  g.add(frontWing, tealCrown, roofGarden);
+
+  // 3. Tall Curved Blue-Green Glass Tower rising behind PolyU (exact match to photo-1.jpg!)
+  const greenTower = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.5, 58.0, 16), tealGlassMat);
+  greenTower.position.set(24.0, 28.0, -34.0);
+  g.add(greenTower);
+
+  // 4. White Covered Hung Hom Bus-Stop Walkway & Lush Green Campus Trees along road edge
+  const walkwayRoof = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 76.0), walkwayMat);
+  walkwayRoof.position.set(-10.5, 4.2, 10.0);
+  g.add(walkwayRoof);
+  for (let tz = -26; tz <= 44; tz += 10) {
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(3.4 + (Math.abs(tz) % 3) * 0.4, 8, 6), treeMat);
+    bush.position.set(-6.5, 4.6, tz);
+    g.add(bush);
+  }
+  void textures;
+  return g;
+}
+
+/**
+ * 9D. Hong Kong Island Cross-Harbour Tunnel Exit Interchange -> Causeway Bay
+ * (Ref: 紅隧出口上大坑 / 告士打道 / 堅拿道天橋 / 維園道):
+ * Famous 3-way overhead green HK expressway split gantry, sweeping concrete Canal Rd / Victoria Park Rd
+ * overhead flyover on chunky T-piers, and Gloucester Rd / Causeway Bay waterfront landmark towers!
+ */
+export function createHkChtExitInterchange(THREE, textures, spanWidth = 32) {
+  const g = new THREE.Group();
+  const halfW = spanWidth * 0.5;
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc5ccd6, roughness: 0.68 }));
+  const darkConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4a525e, roughness: 0.76 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c6674, metalness: 0.60, roughness: 0.38 }));
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x181e28, roughness: 0.72 }));
+  const glassTowerMat = markShared(new THREE.MeshStandardMaterial({ color: 0x263c54, emissive: 0x1a2c44, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.55 }));
+
+  // 1. Famous Multi-Lane HK Island Exit Split Gantry (z = +16m, right as you climb out of the tunnel!)
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(1.1, 20.0, 1.4), steelMat);
+    leg.position.set(sx * (halfW + 0.6), 0, 16.0);
+    g.add(leg);
+  }
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 2.4, 1.35, 1.2), steelMat);
+  truss.position.set(0, 9.6, 16.0);
+  g.add(truss);
+
+  // Three side-by-side directional signboards (the famous CHT exit split to Causeway Bay / Aberdeen / Central!)
+  const leftSignTex = makeHkHighwaySignTex(THREE, '↖ 銅鑼灣 · 大坑 · 北角', 'CAUSEWAY BAY · TAI HANG · NORTH POINT', '4', true);
+  const midSignTex = makeHkHighwaySignTex(THREE, '↑ 灣仔 · 香港仔', 'WAN CHAI · ABERDEEN TUNNEL', '1', true);
+  const rightSignTex = makeHkHighwaySignTex(THREE, '↗ 中環 · 告士打道', 'CENTRAL · GLOUCESTER RD', '4', false);
+  const boards = [
+    { x: -10.2, w: 10.2, tex: leftSignTex },
+    { x: 0.2, w: 9.2, tex: midSignTex },
+    { x: 10.4, w: 9.6, tex: rightSignTex },
+  ];
+  for (const b of boards) {
+    const mat = new THREE.MeshBasicMaterial({ map: b.tex });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, 3.6, 0.34), [
+      darkMat, darkMat, darkMat, darkMat, mat, mat,
+    ]);
+    mesh.position.set(b.x, 10.4, 16.75);
+    g.add(mesh);
+  }
+
+  // 2. Iconic Sweeping Concrete Overhead Flyover (堅拿道天橋 / 維園道天橋 Canal Road / Victoria Park Rd Flyover!)
+  // Crosses diagonally ABOVE the exit road at z = -18m, y = 8.4m on chunky HK concrete T-piers
+  const flyGroup = new THREE.Group();
+  flyGroup.position.set(0, 0, -18.0);
+  flyGroup.rotation.y = 0.26;
+  const flyDeck = new THREE.Mesh(new THREE.BoxGeometry(92.0, 1.85, 11.5), concMat);
+  flyDeck.position.set(0, 8.8, 0);
+  const flyWallF = new THREE.Mesh(new THREE.BoxGeometry(92.0, 1.35, 0.55), concMat);
+  flyWallF.position.set(0, 10.3, 5.5);
+  const flyWallB = new THREE.Mesh(new THREE.BoxGeometry(92.0, 1.35, 0.55), concMat);
+  flyWallB.position.set(0, 10.3, -5.5);
+  const flyUnderside = new THREE.Mesh(new THREE.BoxGeometry(92.0, 0.4, 9.6), darkConcMat);
+  flyUnderside.position.set(0, 7.8, 0);
+  flyGroup.add(flyDeck, flyWallF, flyWallB, flyUnderside);
+  for (const px of [-24.0, 24.0, -42.0, 42.0]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(2.8, 22.0, 3.4), concMat);
+    col.position.set(px, -2.4, 0);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.6, 8.5), concMat);
+    cap.position.set(px, 7.4, 0);
+    flyGroup.add(col, cap);
+  }
+  // Green Causeway Bay directional sign mounted on the flyover face
+  const flySignTex = makeHkHighwaySignTex(THREE, '銅鑼灣 · 維園道 · 告士打道', 'CAUSEWAY BAY · VICTORIA PARK RD', '4', true);
+  const flySignMat = new THREE.MeshBasicMaterial({ map: flySignTex });
+  const flySign = new THREE.Mesh(new THREE.BoxGeometry(15.0, 2.8, 0.35), [
+    darkMat, darkMat, darkMat, darkMat, flySignMat, flySignMat,
+  ]);
+  flySign.position.set(0, 9.6, 5.95);
+  flyGroup.add(flySign);
+  g.add(flyGroup);
+
+  // 3. Gloucester Road / Causeway Bay Harbourfront Landmark Towers & Rooftop Neon (World Trade Centre / Sino Plaza!)
+  const wtcTower = new THREE.Mesh(new THREE.BoxGeometry(24.0, 62.0, 26.0), glassTowerMat);
+  wtcTower.position.set(-(halfW + 24.0), 29.0, -14.0);
+  const panasonicTex = makeHkNeonSignTex(THREE, ['Panasonic', '信和廣場 SINO PLAZA'], '#0c2454', '#58c4ff', '#ffffff', null, 512, 160);
+  const panasonicMat = new THREE.MeshBasicMaterial({ map: panasonicTex });
+  const roofSign = new THREE.Mesh(new THREE.BoxGeometry(22.0, 5.6, 0.6), [
+    darkMat, darkMat, darkMat, darkMat, panasonicMat, panasonicMat,
+  ]);
+  roofSign.position.set(-(halfW + 24.0), 62.8, -1.0);
+  g.add(wtcTower, roofSign);
+
+  // Right-side Elizabeth House / Gloucester Road Commercial Tower & Concrete Sound Barrier
+  const elizTower = new THREE.Mesh(new THREE.BoxGeometry(22.0, 54.0, 28.0), glassTowerMat);
+  elizTower.position.set(halfW + 24.0, 25.0, -6.0);
+  const cwbBannerTex = makeHkNeonSignTex(THREE, ['世貿中心 WTC · 銅鑼灣', 'GLOUCESTER ROAD'], '#8a1024', '#ffd84d', '#ffffff', null, 512, 144);
+  const cwbBannerMat = new THREE.MeshBasicMaterial({ map: cwbBannerTex });
+  const elizSign = new THREE.Mesh(new THREE.BoxGeometry(20.0, 4.6, 0.6), [
+    darkMat, darkMat, darkMat, darkMat, cwbBannerMat, cwbBannerMat,
+  ]);
+  elizSign.position.set(halfW + 24.0, 54.4, 8.2);
+  g.add(elizTower, elizSign);
 
   void textures;
   return g;
