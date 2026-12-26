@@ -1696,7 +1696,8 @@ function mountKasumigasekiTunnelDetails(THREE, group, textures, sampleLocal, sta
   mountBore(trenchEnd + 55, stageLen - 85, bore2Configs);
 }
 
-export function buildStageGroup(THREE, stageData, textures) {
+export function buildStageGroup(THREE, stageData, textures, options = {}) {
+  const isWanganNight = Boolean(options?.wanganNight);
   const group = new THREE.Group();
   const biome = stageData.biome;
   const prevBiome = stageData.prevBiome || biome;
@@ -3091,92 +3092,118 @@ export function buildStageGroup(THREE, stageData, textures) {
         }
       }
     } else if (biome.id === 'tokyo_c1') {
-      // Tokyo Wangan / C1 Yokohane Express (Wangan Midnight Maximum Tune style!):
-      // Alternating Shutoko white double-beam guardrails & lush green highway hedge+mesh fences,
-      // glowing cyan 3D curve chevrons, Heiwajima ETC Toll Plaza, Teal-Steel Flyovers, cylindrical NAMCO tower,
-      // taupe/glass Tokyo office towers, logistics warehouses with exterior stairs, and massive industrial exhaust-pipe plants!
-      const inHedgeZone = (i >= 50 && i <= 190) || (i >= 360 && i <= 470) || (i >= 620 && i <= 730);
-      if (i % 2 === 0) {
-        if (inHedgeZone) {
-          pushProp('wanganHedgeFence', nd, -(hw + 4.35), { yawAdd: Math.PI });
-          pushProp('wanganHedgeFence', nd, hw + 4.35);
-        } else {
+      if (isWanganNight) {
+        // WANGAN NIGHT — Classic Midnight Tokyo C1 Loop: jersey sound walls, sodium lamps, glowing midnight skyscrapers & C1 gantries
+        if (i % 2 === 0) {
           pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
           pushProp('tokyoJerseyWall', nd, hw + 4.35);
         }
-      }
-      // Iconic glowing cyan 3D chevron curve guide gates along sweeping bends & flyover junctions (Screenshot 5!)
-      const inFlyoverZone = Math.abs(i - 295) < 28 || Math.abs(i - 645) < 24;
-      if (i % 4 === 0 && (Math.abs(nd.curvature) >= 0.0026 || inFlyoverZone) && ls < propEndS) {
-        const outerSide = Math.abs(nd.curvature) >= 0.0026 ? (nd.curvature > 0 ? -1 : 1) : -1;
-        pushProp('wanganCyanChevron', nd, outerSide * (hw + 4.05), {
-          y: 0.1,
-          yawAdd: outerSide < 0 ? 0 : Math.PI,
-        });
-      }
-      if (i % 10 === 0 && Math.abs(i - 130) > 10) {
-        pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
-        pushProp('tokyoSodiumLampRight', nd, hw + 4.8);
-      }
-      // Rich non-repeating Japanese Bayside Skyline: taupe office towers, silver-glass billboard towers,
-      // dark logistics warehouses w/ steel stairs, and massive Yokohane industrial exhaust-pipe plants!
-      const nearToll = Math.abs(i - 130) < 22;
-      const nearFly1 = Math.abs(i - 295) < 18;
-      const nearNamco = Math.abs(i - 485) < 24;
-      const nearFly2 = Math.abs(i - 645) < 18;
-      if (i % 7 === 2 && !nearFly1 && !nearFly2) {
-        const slot = Math.floor(i / 7);
-        const wanganArch = [
-          'wanganOfficeA',
-          'wanganOfficeB',
-          'wanganWarehouse',
-          'wanganIndustrialPipes',
-          'wanganOfficeA',
-          'wanganOfficeB',
-        ];
-        for (const side of [-1, 1]) {
-          if (side < 0 && nearNamco) continue;
-          if (nearToll && i > 118 && i < 142) continue;
-          const pick = wanganArch[(slot * 5 + (side > 0 ? 1 : 0)) % wanganArch.length];
-          const isInd = pick === 'wanganIndustrialPipes' || pick === 'wanganWarehouse';
-          pushProp(pick, nd, side * (hw + (isInd ? 21.0 : 23.0) + rng() * 14.0), {
-            y: -2.0,
-            yawAdd: side > 0 ? 0 : Math.PI,
-            sx: 0.92 + rng() * 0.34,
-            sy: isInd ? (0.85 + rng() * 0.35) : (0.80 + rng() * 0.65),
-            sz: 0.92 + rng() * 0.28,
+        if (i % 10 === 0) {
+          pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
+          pushProp('tokyoSodiumLampRight', nd, hw + 4.8);
+          pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
+          pushProp('lightPool', nd, hw - 1.4, { y: 0.068 });
+        }
+        if (i % 8 === 2) {
+          for (const side of [-1, 1]) {
+            const sx = 0.85 + rng() * 0.9;
+            const sy = 0.72 + rng() * 1.15;
+            const sz = 0.85 + rng() * 0.8;
+            pushProp('tokyoSkyscraper', nd, side * (hw + 22 + rng() * 28), {
+              y: -4.0,
+              sx,
+              sy,
+              sz,
+              color: towerTints[Math.floor(rng() * towerTints.length)],
+            });
+          }
+        }
+        if (i === 140) {
+          placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '銀座  霞が関  芝浦', 'GINZA · KASUMIGASEKI · SHIBAURA', 28));
+        } else if (i === 430) {
+          placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝公園  渋谷  都心環状', 'SHIBA PARK · SHIBUYA · C1 LOOP', 28));
+        } else if (i === 720) {
+          placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '渋谷  東京タワー  分岐', 'SHIBUYA / TOKYO TOWER AHEAD', 28));
+        }
+        if (i === 280) {
+          placeOn(nd, -(hw + 115), createTokyoTower(THREE, textures), -10);
+        }
+      } else {
+        // WANGAN DAY — Tokyo Wangan / C1 Yokohane Express (Wangan Midnight Maximum Tune daylight style!):
+        const inHedgeZone = (i >= 50 && i <= 190) || (i >= 360 && i <= 470) || (i >= 620 && i <= 730);
+        if (i % 2 === 0) {
+          if (inHedgeZone) {
+            pushProp('wanganHedgeFence', nd, -(hw + 4.35), { yawAdd: Math.PI });
+            pushProp('wanganHedgeFence', nd, hw + 4.35);
+          } else {
+            pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
+            pushProp('tokyoJerseyWall', nd, hw + 4.35);
+          }
+        }
+        const inFlyoverZone = Math.abs(i - 295) < 28 || Math.abs(i - 645) < 24;
+        if (i % 4 === 0 && (Math.abs(nd.curvature) >= 0.0026 || inFlyoverZone) && ls < propEndS) {
+          const outerSide = Math.abs(nd.curvature) >= 0.0026 ? (nd.curvature > 0 ? -1 : 1) : -1;
+          pushProp('wanganCyanChevron', nd, outerSide * (hw + 4.05), {
+            y: 0.1,
+            yawAdd: outerSide < 0 ? 0 : Math.PI,
           });
         }
-      }
-      // Distant industrial red-and-white striped smokestacks & backdrop towers framing the bayside horizon (Screenshots 1 & 3!)
-      if (i % 24 === 12) {
-        pushProp('factorySmokestack', nd, hw + 58 + rng() * 24, { y: -4.0, scale: 0.88 + rng() * 0.28 });
-        pushProp('wanganOfficeA', nd, -(hw + 52 + rng() * 18), { y: -4.0, sx: 1.1, sy: 0.95 + rng() * 0.55, sz: 1.1 });
-      }
-      // Hero Wangan Midnight Maximum Tune Landmarks:
-      // 1. Heiwajima / Shutoko Express Toll Plaza + Pedestrian Overpass + Green Japanese Signs (Screenshot 2!)
-      if (i === 130) {
-        placeOn(nd, 0, createWanganTollPlaza(THREE, textures, 28));
-      }
-      // 2. Iconic Shutoko Teal-Steel Overhead Expressway Flyover (Screenshot 5!)
-      if (i === 295) {
-        placeOn(nd, 0, createWanganTealFlyover(THREE, textures, 0.26));
-      }
-      // 3. Classic Cylindrical "namco" Corner Tower looming ahead on the sweeping bend (Screenshot 6!)
-      if (i === 485) {
-        placeOn(nd, -(hw + 26.0), createWanganNamcoTower(THREE, textures), -1.0, 0.22);
-      }
-      // 4. Second Shutoko Teal-Steel Flyover & Japanese Route Gantries + Distant Tokyo Tower
-      if (i === 645) {
-        placeOn(nd, 0, createWanganTealFlyover(THREE, textures, -0.24));
-      }
-      if (i === 410) {
-        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝公園  羽田  都心環状', 'SHIBA PARK · HANEDA · C1 LOOP', 28));
-      } else if (i === 740) {
-        placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '渋谷  東京タワー  分岐', 'SHIBUYA / TOKYO TOWER AHEAD', 28));
-      }
-      if (i === 240) {
-        placeOn(nd, -(hw + 110), createTokyoTower(THREE, textures), -10);
+        if (i % 10 === 0 && Math.abs(i - 130) > 10) {
+          pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
+          pushProp('tokyoSodiumLampRight', nd, hw + 4.8);
+        }
+        const nearToll = Math.abs(i - 130) < 22;
+        const nearFly1 = Math.abs(i - 295) < 18;
+        const nearNamco = Math.abs(i - 485) < 24;
+        const nearFly2 = Math.abs(i - 645) < 18;
+        if (i % 7 === 2 && !nearFly1 && !nearFly2) {
+          const slot = Math.floor(i / 7);
+          const wanganArch = [
+            'wanganOfficeA',
+            'wanganOfficeB',
+            'wanganWarehouse',
+            'wanganIndustrialPipes',
+            'wanganOfficeA',
+            'wanganOfficeB',
+          ];
+          for (const side of [-1, 1]) {
+            if (side < 0 && nearNamco) continue;
+            if (nearToll && i > 118 && i < 142) continue;
+            const pick = wanganArch[(slot * 5 + (side > 0 ? 1 : 0)) % wanganArch.length];
+            const isInd = pick === 'wanganIndustrialPipes' || pick === 'wanganWarehouse';
+            pushProp(pick, nd, side * (hw + (isInd ? 21.0 : 23.0) + rng() * 14.0), {
+              y: -2.0,
+              yawAdd: side > 0 ? 0 : Math.PI,
+              sx: 0.92 + rng() * 0.34,
+              sy: isInd ? (0.85 + rng() * 0.35) : (0.80 + rng() * 0.65),
+              sz: 0.92 + rng() * 0.28,
+            });
+          }
+        }
+        if (i % 24 === 12) {
+          pushProp('factorySmokestack', nd, hw + 58 + rng() * 24, { y: -4.0, scale: 0.88 + rng() * 0.28 });
+          pushProp('wanganOfficeA', nd, -(hw + 52 + rng() * 18), { y: -4.0, sx: 1.1, sy: 0.95 + rng() * 0.55, sz: 1.1 });
+        }
+        if (i === 130) {
+          placeOn(nd, 0, createWanganTollPlaza(THREE, textures, 28));
+        }
+        if (i === 295) {
+          placeOn(nd, 0, createWanganTealFlyover(THREE, textures, 0.26));
+        }
+        if (i === 485) {
+          placeOn(nd, -(hw + 26.0), createWanganNamcoTower(THREE, textures), -1.0, 0.22);
+        }
+        if (i === 645) {
+          placeOn(nd, 0, createWanganTealFlyover(THREE, textures, -0.24));
+        }
+        if (i === 410) {
+          placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '芝公園  羽田  都心環状', 'SHIBA PARK · HANEDA · C1 LOOP', 28));
+        } else if (i === 740) {
+          placeOn(nd, 0, createJapaneseSignGantry(THREE, textures, 'C1', '渋谷  東京タワー  分岐', 'SHIBUYA / TOKYO TOWER AHEAD', 28));
+        }
+        if (i === 240) {
+          placeOn(nd, -(hw + 110), createTokyoTower(THREE, textures), -10);
+        }
       }
     } else if (biome.id === 'shibuya') {
       // Shibuya Crossing (Stage 2 Left — Blue-Hour / Neon Night):
@@ -3268,12 +3295,20 @@ export function buildStageGroup(THREE, stageData, textures) {
           pushProp('shibaParkTree', nd, -(hw + 10.0 + rng() * 5.0), { y: -1.6, scale: 0.85 + rng() * 0.35, color: 0x305232 });
         }
       }
-      // Left skyline: crisp daylight Wangan office towers (taupe/glass/billboards) + Toranomon Hills towers
+      // Left skyline: glowing midnight glass skyscrapers (WANGAN NIGHT) or daylight Wangan office towers (WANGAN DAY)
       if (i % 8 === 3) {
         if (i % 32 === 11) {
           pushProp('toranomonGlassTower', nd, -(hw + 32 + rng() * 14), {
             y: -4.0,
             scale: 0.92 + rng() * 0.25,
+          });
+        } else if (isWanganNight) {
+          pushProp('shibaGlassSkyscraper', nd, -(hw + 22 + rng() * 26), {
+            y: -4.0,
+            sx: 0.9 + rng() * 0.78,
+            sy: 0.88 + rng() * 1.15,
+            sz: 0.9 + rng() * 0.72,
+            color: 0xa8c8ff,
           });
         } else {
           const tKey = i % 16 === 3 ? 'wanganOfficeA' : 'wanganOfficeB';
@@ -3286,7 +3321,7 @@ export function buildStageGroup(THREE, stageData, textures) {
           });
         }
       }
-      if (i === 250) {
+      if (!isWanganNight && i === 250) {
         placeOn(nd, 0, createWanganTealFlyover(THREE, textures, 0.25));
       }
       // Zojoji Temple (Sangedatsumon vermilion gate + Dai-den Main Hall) framing the Tokyo Tower sightline on the RIGHT
@@ -3301,15 +3336,14 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, 0, createShibaSignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'airport') {
-      // C1 Airport Route (Stage 3 Left — Haneda Expressway):
-      // Left (inland tarmac): terminals, apron masts, ATC control tower.
-      // Right (outer bay): perimeter fence, blue/amber runway approach lights, open bay beyond.
+      // C1 Airport Route (Stage 3 Left — Haneda Expressway)
       if (i % 2 === 0 && ls < propEndS) {
         pushProp('airportPerimeterFence', nd, hw + 5.0);
-        pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
+        if (!isWanganNight) pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
       }
       if (i % 10 === 0) {
         pushProp('tokyoSodiumLampLeft', nd, -(hw + 4.8));
+        if (isWanganNight) pushProp('lightPool', nd, -(hw - 1.4), { y: 0.068 });
       }
       // Left/inland illuminated terminal concourses & tall apron masts
       if (i % 22 === 6 && ls < propEndS) {
@@ -3341,20 +3375,21 @@ export function buildStageGroup(THREE, stageData, textures) {
         placeOn(nd, 0, createAirportSignGantry(THREE, textures, 28));
       }
     } else if (biome.id === 'factory') {
-      // Yokohama Factory (Stage 3 Right — Yokohane / Keihin Industrial Bayside Daylight):
-      // White Shutoko double-beam guardrails, massive Yokohane exhaust-pipe plants, multi-tower cracking complexes,
-      // gas spheres, red/white striped smokestacks, teal overhead flyover & pipe-bridge gantries!
-      if (i % 2 === 0 && ls < propEndS) {
+      // Yokohama Factory (Stage 3 Right — Keihin Refinery Nightscape in WANGAN NIGHT, Industrial Bayside Daylight in WANGAN DAY)
+      if (!isWanganNight && i % 2 === 0 && ls < propEndS) {
         pushProp('tokyoJerseyWall', nd, -(hw + 4.35));
         pushProp('tokyoJerseyWall', nd, hw + 4.35);
       }
       if (i % 8 === 0) {
         pushProp('factoryFloodlightMast', nd, -(hw + 6.5), { y: -0.1 });
         pushProp('tokyoSodiumLampRight', nd, hw + 5.2, { y: -0.1 });
+        if (isWanganNight) {
+          pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
+          pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+        }
       }
-      // Alternating Yokohane giant silver exhaust-pipe plants (Screenshot 3!) & petrochemical cracking complexes along LEFT apron
       if (i % 7 === 2 && ls < propEndS) {
-        if (i % 14 === 2) {
+        if (!isWanganNight && i % 14 === 2) {
           pushProp('wanganIndustrialPipes', nd, -(hw + 19.5 + rng() * 6.0), {
             y: -0.4,
             yawAdd: Math.PI,
@@ -3385,11 +3420,11 @@ export function buildStageGroup(THREE, stageData, textures) {
           scale: 0.95 + rng() * 0.28,
         });
       }
-      // Overhead industrial steel pipe-bridge gantries + iconic Shutoko teal-steel flyover spanning the refinery expressway
-      if (i === 210 || i === 610) {
+      // Overhead industrial steel pipe-bridge gantries + teal flyover in WANGAN DAY
+      if (i === 210 || i === 610 || (isWanganNight && i === 390)) {
         placeOn(nd, 0, createFactoryPipeGantry(THREE, textures, 28));
       }
-      if (i === 380) {
+      if (!isWanganNight && i === 380) {
         placeOn(nd, 0, createWanganTealFlyover(THREE, textures, -0.22));
       }
       // Waterfront tank & marine loading-arm pier clusters seated squarely on RIGHT concrete quay edge

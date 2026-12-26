@@ -12,7 +12,7 @@ import {
   RoadCourse,
   buildStageGroup,
   disposeObjectTree,
-} from './track3d.js?v=20261226b';
+} from './track3d.js?v=20261226c';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -99,14 +99,25 @@ const COURSES = {
   },
   wangan: {
     id: 'wangan',
-    name: 'TOKYO WANGAN',
-    kicker: 'TOKYO WANGAN EXPRESS · 1986',
+    name: 'WANGAN DAY',
+    kicker: 'TOKYO WANGAN DAY · 1986',
+    stageCount: 5,
+    initialBiome: 'tokyo_c1',
+    tagline: 'Five Branching Daylight Tokyo Bayside & Yokohane Highways',
+    clearTitle: 'WANGAN DAY CLEAR!',
+    bestScoreKey: 'sunset_drive_86_wangan_best_5stg',
+    bestTimeKey: 'sunset_drive_86_wangan_best_time_5stg',
+  },
+  wangan_night: {
+    id: 'wangan_night',
+    name: 'WANGAN NIGHT',
+    kicker: 'TOKYO WANGAN MIDNIGHT · 1986',
     stageCount: 5,
     initialBiome: 'tokyo_c1',
     tagline: 'Five Branching Midnight-to-Dawn Tokyo Highways',
-    clearTitle: 'WANGAN CLEAR!',
-    bestScoreKey: 'sunset_drive_86_wangan_best_5stg',
-    bestTimeKey: 'sunset_drive_86_wangan_best_time_5stg',
+    clearTitle: 'WANGAN NIGHT CLEAR!',
+    bestScoreKey: 'sunset_drive_86_wangan_night_best_5stg',
+    bestTimeKey: 'sunset_drive_86_wangan_night_best_time_5stg',
   },
   hongkong: {
     id: 'hongkong',
@@ -120,6 +131,7 @@ const COURSES = {
     bestTimeKey: 'sunset_drive_86_hk_best_time_6stg',
   },
 };
+DEV_STAGE_LISTS.wangan_night = DEV_STAGE_LISTS.wangan;
 
 const BASE_TRAFFIC_COUNT = 20;
 const TRAFFIC_PRESETS = {
@@ -888,11 +900,84 @@ function lerpHex(hexA, hexB, t) {
   return _tmpColA.setHex(hexA).lerp(_tmpColB.setHex(hexB), t).getHex();
 }
 
-function getStageVisual(biomeOrId, stageProgress = 0) {
+// Classic Midnight-to-Dawn Tokyo Wangan lighting presets (for the "WANGAN NIGHT" route)
+const WANGAN_NIGHT_VISUALS = {
+  tokyo_c1: {
+    top: 0x040718, upperMid: 0x121536, lowerMid: 0x2b204c, horizon: 0x5c345a,
+    sunColor: 0xffa048, sunBottom: 0xd93848, sunAzim: 0.10, sunElev: -0.09,
+    sunLightColor: 0xffb278, sunIntensity: 1.05, hemiSky: 0x6264a8, hemiGround: 0x1a1c30, hemiIntensity: 0.85,
+    ambient: 0.34, fogColor: 0x1b1a34, fogDensity: 0.00245, exposure: 1.08,
+    silNear: 0x0b0d22, silFar: 0x1b183a, cityMix: 1.0, stars: 0.95,
+    waterDeep: 0x080c24, waterShallow: 0x181c3a, shoreFoam: 0.0,
+  },
+  shibuya: {
+    top: 0x051842, upperMid: 0x0b3278, lowerMid: 0x1652a8, horizon: 0x2c72c8,
+    sunColor: 0x9cd0ff, sunBottom: 0x3b7ad8, sunAzim: 0.14, sunElev: -0.08,
+    sunLightColor: 0xc2dbff, sunIntensity: 1.26, hemiSky: 0x6ea6f5, hemiGround: 0x242a3c, hemiIntensity: 0.96,
+    ambient: 0.42, fogColor: 0x132b56, fogDensity: 0.00162, exposure: 1.12,
+    silNear: 0x0a1c40, silFar: 0x1a3870, cityMix: 1.0, stars: 0.24,
+    waterDeep: 0x081634, waterShallow: 0x183464, shoreFoam: 0.0,
+  },
+  tokyo_tower: {
+    top: 0x05081a, upperMid: 0x15183a, lowerMid: 0x362248, horizon: 0x6c3852,
+    sunColor: 0xff9244, sunBottom: 0xe64428, sunAzim: 0.12, sunElev: -0.09,
+    sunLightColor: 0xffb87e, sunIntensity: 1.08, hemiSky: 0x706ca8, hemiGround: 0x221d30, hemiIntensity: 0.86,
+    ambient: 0.35, fogColor: 0x201a34, fogDensity: 0.00238, exposure: 1.08,
+    silNear: 0x0c0e24, silFar: 0x201a3c, cityMix: 1.0, stars: 0.92,
+    waterDeep: 0x080c24, waterShallow: 0x181c3a, shoreFoam: 0.0,
+  },
+  airport: {
+    top: 0x04091b, upperMid: 0x101c3f, lowerMid: 0x1e2c54, horizon: 0x354878,
+    sunColor: 0x8cd2ff, sunBottom: 0x3c76c4, sunAzim: 0.18, sunElev: -0.10,
+    sunLightColor: 0x9ac6ff, sunIntensity: 0.98, hemiSky: 0x5c7ec2, hemiGround: 0x1a2030, hemiIntensity: 0.82,
+    ambient: 0.34, fogColor: 0x151f3c, fogDensity: 0.00225, exposure: 1.08,
+    silNear: 0x091228, silFar: 0x172448, cityMix: 0.55, stars: 0.95,
+    waterDeep: 0x061026, waterShallow: 0x12264a, shoreFoam: 0.25,
+  },
+  factory: {
+    top: 0x04081c, upperMid: 0x0e1842, lowerMid: 0x1b2a52, horizon: 0x2a4066,
+    sunColor: 0x78e6d0, sunBottom: 0x249688, sunAzim: 0.16, sunElev: -0.11,
+    sunLightColor: 0x8ad8f0, sunIntensity: 0.96, hemiSky: 0x5278b8, hemiGround: 0x18222e, hemiIntensity: 0.84,
+    ambient: 0.34, fogColor: 0x141e3a, fogDensity: 0.00232, exposure: 1.09,
+    silNear: 0x081024, silFar: 0x162442, cityMix: 0.85, stars: 0.90,
+    waterDeep: 0x061428, waterShallow: 0x1a5664, shoreFoam: 0.30,
+  },
+  daikoku: {
+    top: 0x1c2452, upperMid: 0x7c3e68, lowerMid: 0xe86e42, horizon: 0xffb35c,
+    sunColor: 0xfff0a6, sunBottom: 0xff6e32, sunAzim: 0.08, sunElev: 0.08,
+    sunLightColor: 0xffc67c, sunIntensity: 2.15, hemiSky: 0xffb878, hemiGround: 0x2c3040, hemiIntensity: 0.94,
+    ambient: 0.34, fogColor: 0xd97d54, fogDensity: 0.00200, exposure: 1.11,
+    silNear: 0x2b2442, silFar: 0x5c3c5c, cityMix: 0.65, stars: 0.14,
+    waterDeep: 0x183462, waterShallow: 0x5c6882, shoreFoam: 0.45,
+  },
+  tokyo_port: {
+    top: 0x081234, upperMid: 0x24245a, lowerMid: 0x7a3a6c, horizon: 0xd6687c,
+    sunColor: 0xffcf82, sunBottom: 0xe84862, sunAzim: 0.24, sunElev: -0.04,
+    sunLightColor: 0xffa886, sunIntensity: 1.35, hemiSky: 0x7682c4, hemiGround: 0x1c2638, hemiIntensity: 0.86,
+    ambient: 0.32, fogColor: 0x3b2f58, fogDensity: 0.00225, exposure: 1.08,
+    silNear: 0x121832, silFar: 0x282b52, cityMix: 0.72, stars: 0.72,
+    waterDeep: 0x091a38, waterShallow: 0x1c3f66, shoreFoam: 0.55,
+  },
+  tokyo_port_dawn: {
+    top: 0x1e4c9c, upperMid: 0x7c5ca8, lowerMid: 0xf48472, horizon: 0xffd296,
+    sunColor: 0xfff2ba, sunBottom: 0xff7852, sunAzim: 0.24, sunElev: 0.16,
+    sunLightColor: 0xffcf94, sunIntensity: 2.35, hemiSky: 0xffcaa6, hemiGround: 0x3e5266, hemiIntensity: 0.96,
+    ambient: 0.30, fogColor: 0xf2b094, fogDensity: 0.00195, exposure: 1.10,
+    silNear: 0x3a2c54, silFar: 0x6e4a74, cityMix: 0.55, stars: 0.0,
+    waterDeep: 0x164e82, waterShallow: 0x3ba8c4, shoreFoam: 0.85,
+  },
+};
+
+function getStageVisual(biomeOrId, stageProgress = 0, courseId = null) {
   const id = typeof biomeOrId === 'string' ? biomeOrId : biomeOrId?.id;
+  const isNightWangan = courseId === 'wangan_night';
   if ((id === 'tokyo_port' || id === 'hk_taikoo') && stageProgress > 0.001) {
-    const a = id === 'hk_taikoo' ? STAGE_VISUALS.hk_taikoo : STAGE_VISUALS.tokyo_port;
-    const b = id === 'hk_taikoo' ? STAGE_VISUALS.hk_taikoo_dawn : STAGE_VISUALS.tokyo_port_dawn;
+    const a = id === 'hk_taikoo'
+      ? STAGE_VISUALS.hk_taikoo
+      : isNightWangan ? WANGAN_NIGHT_VISUALS.tokyo_port : STAGE_VISUALS.tokyo_port;
+    const b = id === 'hk_taikoo'
+      ? STAGE_VISUALS.hk_taikoo_dawn
+      : isNightWangan ? WANGAN_NIGHT_VISUALS.tokyo_port_dawn : STAGE_VISUALS.tokyo_port_dawn;
     const t = clamp(stageProgress, 0, 1);
     return {
       top: lerpHex(a.top, b.top, t),
@@ -921,6 +1006,7 @@ function getStageVisual(biomeOrId, stageProgress = 0) {
       shoreFoam: lerp(a.shoreFoam, b.shoreFoam, t),
     };
   }
+  if (isNightWangan && WANGAN_NIGHT_VISUALS[id]) return WANGAN_NIGHT_VISUALS[id];
   return STAGE_VISUALS[id] || STAGE_VISUALS.beach;
 }
 
@@ -1273,7 +1359,7 @@ class Outrun3DGame {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = getStageVisual(this.initialBiome).exposure;
+    this.renderer.toneMappingExposure = getStageVisual(this.initialBiome, 0, this.courseId).exposure;
     this.renderer.shadowMap.enabled = this.qualityPreset.shadows;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (THREE.SRGBColorSpace) {
@@ -1284,7 +1370,7 @@ class Outrun3DGame {
     this.textures = createTextureLibrary(THREE, maxAniso);
     this.audio = new SoundEngine();
 
-    const initVis = getStageVisual(this.initialBiome);
+    const initVis = getStageVisual(this.initialBiome, 0, this.courseId);
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(initVis.fogColor, initVis.fogDensity * this.qualityPreset.fogMul);
     this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.3, this.qualityPreset.camFar);
@@ -1562,7 +1648,7 @@ class Outrun3DGame {
         const spec = allSpecs.find((s) => s.biomeId === wBiome);
         if (spec) {
           this.courseId = DEV_STAGE_LISTS.wangan.includes(spec)
-            ? 'wangan'
+            ? (this.courseId === 'wangan_night' ? 'wangan_night' : 'wangan')
             : DEV_STAGE_LISTS.hongkong.includes(spec)
               ? 'hongkong'
               : 'coastal';
@@ -1650,10 +1736,11 @@ class Outrun3DGame {
 
   applyEnvMap(biome) {
     if (!biome) return;
-    let cached = this.envMaps?.[biome.id];
+    const envKey = this.courseId === 'wangan_night' ? `${biome.id}_night` : biome.id;
+    let cached = this.envMaps?.[envKey];
     if (!cached && this._envPmrem && this._envScene && this._envUniforms) {
       try {
-        const vis = getStageVisual(biome.id);
+        const vis = getStageVisual(biome.id, 0, this.courseId);
         this._envUniforms.uTop.value.setHex(vis.top);
         this._envUniforms.uUpperMid.value.setHex(vis.upperMid);
         this._envUniforms.uLowerMid.value.setHex(vis.lowerMid);
@@ -1662,7 +1749,7 @@ class Outrun3DGame {
         this._envUniforms.uSunColor.value.setHex(vis.sunColor);
         this._envUniforms.uSunDir.value.set(vis.sunAzim, vis.sunElev, -0.92).normalize();
         cached = this._envPmrem.fromScene(this._envScene, 0.025).texture;
-        this.envMaps[biome.id] = cached;
+        this.envMaps[envKey] = cached;
       } catch {
         cached = null;
       }
@@ -2266,7 +2353,9 @@ class Outrun3DGame {
     );
     if (existing) return existing;
 
-    const { group, animated, stubs } = buildStageGroup(THREE, stageData, this.textures);
+    const { group, animated, stubs } = buildStageGroup(THREE, stageData, this.textures, {
+      wanganNight: this.courseId === 'wangan_night',
+    });
     // Upgrade stage meshes with Phase 1 PBR roughnessMap/bumpMap/emissiveMap sets without touching track3d.js!
     this.enhanceStageMaterials(group, stageData);
     // Keep pre-built candidate stages hidden until fork commit so unchosen biome hills/props NEVER bleed across!
@@ -2418,7 +2507,7 @@ class Outrun3DGame {
   }
 
   applyBiomeImmediate(biome) {
-    const vis = getStageVisual(biome);
+    const vis = getStageVisual(biome, 0, this.courseId);
     this.activeBiome = biome;
     this.targetBiome = biome;
     this.biomeBlend = 1.0;
@@ -2510,7 +2599,7 @@ class Outrun3DGame {
 
     const needsDawnTick = activeId === 'tokyo_port' || activeId === 'hk_taikoo';
     if (!needsDawnTick && this.biomeBlend >= 1 && this.tunnelGlareTimer <= 0) return;
-    const vis = getStageVisual(nextBiome, needsDawnTick ? stageProgress : 0);
+    const vis = getStageVisual(nextBiome, needsDawnTick ? stageProgress : 0, this.courseId);
     this.biomeBlend = Math.min(1, this.biomeBlend + dt * 0.42);
     const kFast = 1 - Math.exp(-2.2 * dt);
     const kMed = 1 - Math.exp(-1.8 * dt);
@@ -2666,7 +2755,7 @@ class Outrun3DGame {
 
   syncCourseUi() {
     const cfg = this.getCourseConfig();
-    const isWangan = cfg.id === 'wangan';
+    const isWangan = cfg.id === 'wangan' || cfg.id === 'wangan_night';
     const isHk = cfg.id === 'hongkong';
     if (this.ui?.courseBtns) {
       for (const btn of this.ui.courseBtns) {
@@ -2852,7 +2941,7 @@ class Outrun3DGame {
       this.initialBiome = COURSES[key].initialBiome;
     }
     this.loadCourseRecords();
-    const targetStationId = key === 'wangan' || key === 'hongkong' ? 'wangan_max' : 'outrun';
+    const targetStationId = key === 'wangan' || key === 'wangan_night' || key === 'hongkong' ? 'wangan_max' : 'outrun';
     const stIdx = RADIO_STATIONS.findIndex((s) => s.id === targetStationId);
     if (stIdx >= 0) {
       this.audio.setStation(stIdx);
@@ -2865,7 +2954,7 @@ class Outrun3DGame {
     }
     this.tunnelGlareTimer = 0;
     this.audio.setTunnelReverb(0.0);
-    this.setHeadlightsIntensity(this.initialBiome === 'tokyo_c1' || this.initialBiome === 'hk_mongkok' ? 1.0 : 0.0);
+    this.setHeadlightsIntensity(key === 'wangan_night' || this.initialBiome === 'hk_mongkok' ? 1.0 : 0.0);
     this.initCourse(this.initialBiome);
     this.applyBiomeImmediate(BIOMES[this.initialBiome]);
     this.syncCourseUi();
@@ -3075,7 +3164,7 @@ class Outrun3DGame {
       }
     }
     if (this.activeBiome && this.scene?.fog) {
-      const vis = getStageVisual(this.activeBiome);
+      const vis = getStageVisual(this.activeBiome, 0, this.courseId);
       this.scene.fog.density = vis.fogDensity * preset.fogMul;
       if (this.oceanMat?.uniforms?.uFogDensity) {
         this.oceanMat.uniforms.uFogDensity.value = this.scene.fog.density;
@@ -3738,7 +3827,7 @@ class Outrun3DGame {
       const finalStageIdx = cfg.stageCount - 1;
       if (!this.stageSplits.some((sp) => sp.stageIndex === finalStageIdx)) {
         const finalId = this.routeHistory[this.routeHistory.length - 1]
-          || (cfg.id === 'wangan' ? 'tokyo_port' : cfg.id === 'hongkong' ? 'hk_taikoo' : 'neon');
+          || (cfg.id === 'wangan' || cfg.id === 'wangan_night' ? 'tokyo_port' : cfg.id === 'hongkong' ? 'hk_taikoo' : 'neon');
         this.stageSplits.push({
           stageIndex: finalStageIdx,
           biomeId: finalId,
@@ -4883,7 +4972,7 @@ class Outrun3DGame {
       edgeEl.classList.toggle('visited', visited);
     }
     const pt = MAP_NODE_POS[currId] || { x: 14, y: 34 };
-    const activeDot = this.courseId === 'wangan'
+    const activeDot = this.courseId === 'wangan' || this.courseId === 'wangan_night'
       ? this.ui.mapPlayerWangan
       : this.courseId === 'hongkong'
         ? this.ui.mapPlayerHk
