@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261226j';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226j';
+import { createTextureLibrary } from './textures.js?v=20261226k';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226k';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226j';
+} from './track3d.js?v=20261226k';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,8 +22,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261226j';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226j';
+} from './physics.js?v=20261226k';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226k';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -86,14 +86,14 @@ const DEV_STAGE_LISTS = {
 };
 
 const PLAYER_CARS = {
-  f40:       { id: 'f40',       label: 'F40',       spec: 'V8 TWIN-TURBO · BALANCED',       stats: { spd: 86, acc: 84, grp: 83, drf: 84, stb: 80 } },
-  blackbird: { id: 'blackbird', label: 'BLACKBIRD', spec: 'FLAT-6 TURBO · TOP SPEED',       stats: { spd: 98, acc: 78, grp: 86, drf: 77, stb: 84 } },
-  devilz:    { id: 'devilz',    label: 'DEVIL Z',   spec: 'L28 TWIN-TURBO · DRIFT PUNCH',   stats: { spd: 93, acc: 86, grp: 74, drf: 94, stb: 72 } },
-  r34:       { id: 'r34',       label: 'GT-R R34',  spec: 'RB26 TWIN-TURBO · AWD GRIP',     stats: { spd: 88, acc: 92, grp: 96, drf: 76, stb: 96 } },
-  model3:    { id: 'model3',    label: 'MODEL 3',   spec: 'DUAL-MOTOR EV · INSTANT TORQUE', stats: { spd: 83, acc: 98, grp: 88, drf: 82, stb: 94 } },
-  modely:    { id: 'modely',    label: 'MODEL Y',   spec: 'AWD EV SUV · MAX STABILITY',     stats: { spd: 80, acc: 93, grp: 92, drf: 78, stb: 98 } },
-  tofu:      { id: 'tofu',      label: 'TOFU',      spec: '4A-GE 16V · TOUGE DRIFT',        stats: { spd: 79, acc: 88, grp: 88, drf: 99, stb: 68 } },
-  imp:       { id: 'imp',       label: 'THE IMP',   spec: 'EJ20 BOXER AWD · TOUGE KING',    stats: { spd: 90, acc: 95, grp: 98, drf: 90, stb: 89 } },
+  f40:       { id: 'f40',       label: 'F40',       spec: 'V8 TWIN-TURBO · SUPERCAR FLAGSHIP', stats: { spd: 95, acc: 94, grp: 88, drf: 92, stb: 83 } },
+  blackbird: { id: 'blackbird', label: 'BLACKBIRD', spec: 'FLAT-6 TURBO · WANGAN TOP SPEED',   stats: { spd: 99, acc: 83, grp: 91, drf: 79, stb: 92 } },
+  devilz:    { id: 'devilz',    label: 'DEVIL Z',   spec: 'L28 TWIN-TURBO · DRIFT MONSTER',    stats: { spd: 96, acc: 90, grp: 77, drf: 97, stb: 74 } },
+  r34:       { id: 'r34',       label: 'GT-R R34',  spec: 'RB26 TWIN-TURBO · AWD PRECISION',   stats: { spd: 90, acc: 94, grp: 97, drf: 78, stb: 96 } },
+  model3:    { id: 'model3',    label: 'MODEL 3',   spec: 'DUAL-MOTOR EV · INSTANT TORQUE',    stats: { spd: 84, acc: 99, grp: 90, drf: 83, stb: 95 } },
+  modely:    { id: 'modely',    label: 'MODEL Y',   spec: 'AWD EV SUV · MAX STABILITY',        stats: { spd: 81, acc: 94, grp: 93, drf: 79, stb: 99 } },
+  tofu:      { id: 'tofu',      label: 'TOFU',      spec: '4A-GE 16V · TOUGE DRIFT KING',      stats: { spd: 79, acc: 90, grp: 92, drf: 99, stb: 70 } },
+  imp:       { id: 'imp',       label: 'THE IMP',   spec: 'EJ20 BOXER AWD · RALLY WEAPON',     stats: { spd: 92, acc: 96, grp: 98, drf: 92, stb: 90 } },
 };
 
 const COURSES = {

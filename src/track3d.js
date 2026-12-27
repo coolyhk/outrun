@@ -91,7 +91,7 @@ import {
   createWesternMarket,
   createBlakeGarden,
   createCwbTunnelPortal,
-} from './models.js?v=20261226j';
+} from './models.js?v=20261226k';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -4710,44 +4710,44 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
       if (i % 16 === 4 && ls > 36 && ls < STAGE_LEN * 0.29) {
         pushProp('airportApronMast', nd, -(hw + 20.5), { y: -0.1 });
       }
-      // Low-rise Airport SuperTerminal / Cathay City / hotel blocks flanking HKIA on left (clear of Terminal 1 at 0.06..0.16)
-      if (i % 11 === 2 && ls > 20 && ls < STAGE_LEN * 0.30 && (ls < STAGE_LEN * 0.065 || ls > STAGE_LEN * 0.165)) {
-        pushProp(i % 22 === 2 ? 'wanganOfficeA' : 'wanganWarehouse', nd, -(hw + 34 + (i % 2) * 12), {
+      // Strictly low-rise Airport SuperTerminal / cargo sheds on left (clear of Terminal 1 at 0.06..0.16 & flight path!)
+      if (i % 14 === 2 && ls > 28 && ls < STAGE_LEN * 0.28 && (ls < STAGE_LEN * 0.065 || ls > STAGE_LEN * 0.165)) {
+        pushProp('wanganWarehouse', nd, -(hw + 44 + (i % 2) * 14), {
           y: -0.4,
           yawAdd: Math.PI,
-          sx: 1.0 + rng() * 0.25,
-          sy: 0.52 + rng() * 0.26,
+          sx: 1.05 + rng() * 0.25,
+          sy: 0.28 + rng() * 0.12,
           sz: 1.05 + rng() * 0.22,
         });
       }
-      // Modest, well-spaced Tung Chung New Town mid-rise cluster on RIGHT (0.19..0.34) — short podiums + mid-rise blocks, NOT tall skyscraper walls!
-      const inTungChungR = ls > STAGE_LEN * 0.19 && ls < STAGE_LEN * 0.34;
+      // Modest, low/mid-rise Tung Chung New Town cluster pushed well back from airport flight path (RIGHT 0.24..0.36)
+      const inTungChungR = ls > STAGE_LEN * 0.24 && ls < STAGE_LEN * 0.36;
       if (inTungChungR) {
-        if (i % 10 === 2) {
-          pushProp('hkHighRise', nd, hw + 44 + (i % 3) * 9.0, {
+        if (i % 12 === 2) {
+          pushProp('hkHighRise', nd, hw + 56 + (i % 3) * 10.0, {
             y: 1.5,
-            sx: 0.88 + rng() * 0.22,
-            sy: 0.50 + rng() * 0.32,
-            sz: 0.88 + rng() * 0.22,
+            sx: 0.86 + rng() * 0.18,
+            sy: 0.38 + rng() * 0.22,
+            sz: 0.86 + rng() * 0.18,
             color: hkPastels[Math.floor(rng() * hkPastels.length)],
           });
         }
-        if (i % 12 === 6) {
-          pushProp('wanganOfficeA', nd, hw + 26 + (i % 2) * 8, {
+        if (i % 14 === 6) {
+          pushProp('wanganOfficeA', nd, hw + 34 + (i % 2) * 8, {
             y: -0.4,
-            sx: 0.92 + rng() * 0.2,
-            sy: 0.42 + rng() * 0.18,
-            sz: 0.95,
+            sx: 0.90 + rng() * 0.18,
+            sy: 0.28 + rng() * 0.12,
+            sz: 0.92,
           });
         }
       }
       // Sparse low/mid-rise Sunny Bay / North Lantau foothill blocks well set back on RIGHT (0.64..0.88); left stays open sea!
-      if (ls > STAGE_LEN * 0.64 && ls < STAGE_LEN * 0.88 && i % 18 === 4) {
-        pushProp(i % 36 === 4 ? 'wanganOfficeA' : 'hkHighRise', nd, hw + 54 + rng() * 24, {
+      if (ls > STAGE_LEN * 0.64 && ls < STAGE_LEN * 0.88 && i % 20 === 4) {
+        pushProp(i % 40 === 4 ? 'wanganOfficeA' : 'hkHighRise', nd, hw + 58 + rng() * 24, {
           y: 2.5,
-          sx: 0.85 + rng() * 0.22,
-          sy: 0.38 + rng() * 0.26,
-          sz: 0.85 + rng() * 0.22,
+          sx: 0.84 + rng() * 0.18,
+          sy: 0.34 + rng() * 0.18,
+          sz: 0.84 + rng() * 0.18,
           color: hkPastels[Math.floor(rng() * hkPastels.length)],
         });
       }

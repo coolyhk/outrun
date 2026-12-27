@@ -2032,8 +2032,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.24;
     wheelBaseRearZ = 1.22;
-    trackFrontX = 0.825;
-    trackRearX = 0.90;
+    trackFrontX = 0.785;
+    trackRearX = 0.835;
     frontRadius = 0.325;
     rearRadius = 0.345;
     plateSpec = { code: '33-036', top: '横浜 33', y: 0.42, z: 2.142 };
@@ -2205,8 +2205,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.28;
     wheelBaseRearZ = 1.24;
-    trackFrontX = 0.805;
-    trackRearX = 0.825;
+    trackFrontX = 0.785;
+    trackRearX = 0.805;
     frontRadius = 0.325;
     rearRadius = 0.345;
     plateSpec = { code: '53-68', top: '横浜 33', y: 0.41, z: 2.138 };
@@ -2352,8 +2352,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.32;
     wheelBaseRearZ = 1.28;
-    trackFrontX = 0.845;
-    trackRearX = 0.87;
+    trackFrontX = 0.800;
+    trackRearX = 0.815;
     frontRadius = 0.33;
     rearRadius = 0.345;
     plateSpec = { code: 'BNR 34', top: '横浜 300', y: 0.42, z: 2.202 };
@@ -2513,8 +2513,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.36;
     wheelBaseRearZ = 1.32;
-    trackFrontX = 0.855;
-    trackRearX = 0.875;
+    trackFrontX = 0.785;
+    trackRearX = 0.805;
     frontRadius = 0.335;
     rearRadius = 0.34;
     plateSpec = { code: 'EV 2026', top: 'MODEL 3', y: 0.48, z: 2.138 };
@@ -2795,8 +2795,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.40;
     wheelBaseRearZ = 1.38;
-    trackFrontX = 0.895;
-    trackRearX = 0.915;
+    trackFrontX = 0.775;
+    trackRearX = 0.790;
     frontRadius = 0.365;
     rearRadius = 0.37;
     plateSpec = { code: 'EV Y26', top: 'MODEL Y', y: 0.50, z: 2.248 };
@@ -3055,8 +3055,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.24;
     wheelBaseRearZ = 1.22;
-    trackFrontX = 0.785;
-    trackRearX = 0.805;
+    trackFrontX = 0.765;
+    trackRearX = 0.785;
     frontRadius = 0.305;
     rearRadius = 0.315;
     plateSpec = { code: '13-954', top: '群馬 55', y: 0.41, z: 2.105 };
@@ -3207,8 +3207,8 @@ function buildWanganHeroCar(THREE, textures, carId) {
     // =========================================================================
     wheelBaseFrontZ = -1.28;
     wheelBaseRearZ = 1.24;
-    trackFrontX = 0.825;
-    trackRearX = 0.845;
+    trackFrontX = 0.785;
+    trackRearX = 0.800;
     frontRadius = 0.32;
     rearRadius = 0.33;
     plateSpec = { code: '13-600', top: '群馬 52', y: 0.42, z: 2.142 };
@@ -8074,41 +8074,119 @@ export function getBiomePropTemplates(THREE, textures) {
     })(),
 
     shibaParkTree: (() => {
-      // Sculpted multi-branched subtropical broad-leaf / zelkova tree (-14 buried trunk + 4 spreading boughs + 12 lush foliage clouds)
+      // Realistic Weeping-Fig (Ficus benjamina) broad-leaf street/hillside tree:
+      // Slender pale-grey/brown multi-stemmed trunk + branching limbs + lush alpha-cutout leafy canopy cards!
+      const makeLeafCardTex = (variant = 0) => {
+        const cv = document.createElement('canvas');
+        cv.width = 256;
+        cv.height = 256;
+        const ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, 256, 256);
+        const palettes = [
+          ['#1f4722', '#2c622c', '#3f7e34', '#589b3b', '#76b848'],
+          ['#244d24', '#336b2f', '#4b8a36', '#68a840', '#8ac44e'],
+        ];
+        const pal = palettes[variant % palettes.length];
+        // Seeded pseudo-random for consistent crisp foliage
+        let seed = 1337 + variant * 919;
+        const rnd = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        // Draw ~220 overlapping teardrop leaves forming a full organic leafy crown cluster
+        for (let i = 0; i < 220; i++) {
+          const ang = rnd() * Math.PI * 2;
+          const rad = Math.pow(rnd(), 0.58) * 96;
+          const lx = 128 + Math.cos(ang) * rad * 1.06;
+          const ly = 132 + Math.sin(ang) * rad * 0.96 - (rad < 50 ? 6 : 0);
+          const lr = 7 + rnd() * 11;
+          const lw = lr * (0.48 + rnd() * 0.28);
+          const rot = rnd() * Math.PI * 2;
+          const litBias = (1 - (ly / 256)) * 0.65 + rnd() * 0.55;
+          const pi = Math.min(pal.length - 1, Math.max(0, Math.floor(litBias * pal.length)));
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(rot);
+          ctx.fillStyle = pal[pi];
+          ctx.beginPath();
+          ctx.moveTo(0, -lr);
+          ctx.quadraticCurveTo(lw, -lr * 0.1, 0, lr * 0.72);
+          ctx.quadraticCurveTo(-lw, -lr * 0.1, 0, -lr);
+          ctx.fill();
+          ctx.restore();
+        }
+        const tex = new THREE.CanvasTexture(cv);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        return markShared(tex);
+      };
+
+      const leafTexDark = makeLeafCardTex(0);
+      const leafTexBright = makeLeafCardTex(1);
+
+      // Slender pale-grey/bark trunk extending deep underground (-14m) with natural upright fork branches
       const trunkParts = [
-        (() => { const t1 = new THREE.CylinderGeometry(0.32, 0.62, 19.6, 8); t1.translate(0, -4.4, 0); return t1; })(),
-        (() => { const b1 = new THREE.CylinderGeometry(0.14, 0.28, 4.0, 6); b1.rotateZ(0.48); b1.translate(1.3, 5.4, 0.35); return b1; })(),
-        (() => { const b2 = new THREE.CylinderGeometry(0.14, 0.27, 3.8, 6); b2.rotateZ(-0.46); b2.translate(-1.2, 5.2, -0.45); return b2; })(),
-        (() => { const b3 = new THREE.CylinderGeometry(0.12, 0.24, 3.4, 6); b3.rotateX(0.45); b3.translate(-0.25, 5.3, 1.15); return b3; })(),
-        (() => { const b4 = new THREE.CylinderGeometry(0.12, 0.22, 3.2, 6); b4.rotateX(-0.44); b4.translate(0.35, 5.1, -1.10); return b4; })(),
+        (() => { const t = new THREE.CylinderGeometry(0.24, 0.42, 18.6, 8); t.translate(0, -4.9, 0); return t; })(),
+        (() => { const b1 = new THREE.CylinderGeometry(0.11, 0.20, 4.2, 6); b1.rotateZ(0.36); b1.translate(0.75, 5.1, 0.18); return b1; })(),
+        (() => { const b2 = new THREE.CylinderGeometry(0.11, 0.19, 4.0, 6); b2.rotateZ(-0.34); b2.translate(-0.72, 5.0, -0.22); return b2; })(),
+        (() => { const b3 = new THREE.CylinderGeometry(0.09, 0.17, 3.6, 6); b3.rotateX(0.35); b3.translate(-0.18, 4.9, 0.68); return b3; })(),
+        (() => { const b4 = new THREE.CylinderGeometry(0.09, 0.16, 3.5, 6); b4.rotateX(-0.33); b4.translate(0.22, 4.8, -0.66); return b4; })(),
       ];
       const trunkGeo = mergeGeometries(THREE, trunkParts);
       trunkParts.forEach((g) => g.dispose());
 
-      // Shaded lower & mid spreading umbrella foliage clusters
-      const lowerCanopyParts = [
-        (() => { const c = new THREE.DodecahedronGeometry(2.65, 1); c.scale(1.28, 0.72, 1.22); c.translate(0.0, 6.4, 0.0); return c; })(),
-        (() => { const c = new THREE.DodecahedronGeometry(2.15, 1); c.scale(1.18, 0.68, 1.12); c.translate(2.35, 6.6, 0.95); return c; })(),
-        (() => { const c = new THREE.DodecahedronGeometry(2.10, 1); c.scale(1.18, 0.68, 1.14); c.translate(-2.25, 6.5, -0.85); return c; })(),
-        (() => { const c = new THREE.DodecahedronGeometry(1.95, 1); c.scale(1.14, 0.70, 1.18); c.translate(-0.75, 6.6, 2.05); return c; })(),
-        (() => { const c = new THREE.DodecahedronGeometry(1.90, 1); c.scale(1.16, 0.68, 1.14); c.translate(0.95, 6.4, -2.0); return c; })(),
-        (() => { const c = new THREE.DodecahedronGeometry(1.65, 1); c.scale(1.12, 0.66, 1.12); c.translate(-2.15, 6.7, 1.35); return c; })(),
+      // Crossed layered foliage cards forming a lush, airy, organic Weeping-Fig crown
+      const innerCards = [];
+      const outerCards = [];
+      const addCard = (arr, x, y, z, w, h, ry, rx = 0) => {
+        const p = new THREE.PlaneGeometry(w, h);
+        p.rotateX(rx);
+        p.rotateY(ry);
+        p.translate(x, y, z);
+        arr.push(p);
+      };
+      // Core shaded crossed canopy cards
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 4;
+        addCard(innerCards, 0, 7.6, 0, 7.8, 7.2, a, 0.08);
+      }
+      // Outer sunlit scalloped crown puffs around the perimeter and top
+      const puffSpots = [
+        [ 1.8, 7.2,  1.2, 5.2, 4.8, 0.3],
+        [-1.9, 7.1,  1.1, 5.0, 4.7, 1.1],
+        [ 1.6, 7.4, -1.4, 5.0, 4.8, 2.0],
+        [-1.7, 7.3, -1.2, 5.1, 4.8, 2.8],
+        [ 0.2, 9.6,  0.1, 5.8, 5.0, 0.7],
+        [-0.3, 9.5, -0.2, 5.6, 4.9, 2.3],
       ];
-      // Bright sunlit upper canopy tufts catching sky & warm streetlamp bounce
-      const upperCanopyParts = [
-        (() => { const u = new THREE.DodecahedronGeometry(2.25, 1); u.scale(1.18, 0.78, 1.15); u.translate(0.15, 8.35, 0.1); return u; })(),
-        (() => { const u = new THREE.DodecahedronGeometry(1.75, 1); u.scale(1.12, 0.74, 1.10); u.translate(1.85, 8.1, -0.75); return u; })(),
-        (() => { const u = new THREE.DodecahedronGeometry(1.72, 1); u.scale(1.12, 0.76, 1.08); u.translate(-1.55, 8.2, 0.65); return u; })(),
-        (() => { const u = new THREE.DodecahedronGeometry(1.55, 1); u.scale(1.08, 0.76, 1.08); u.translate(0.45, 9.65, -0.25); return u; })(),
-        (() => { const u = new THREE.DodecahedronGeometry(1.35, 1); u.scale(1.06, 0.80, 1.06); u.translate(-0.65, 9.85, 0.35); return u; })(),
-      ];
-      const lowerGeo = mergeGeometries(THREE, lowerCanopyParts);
-      const upperGeo = mergeGeometries(THREE, upperCanopyParts);
-      [...lowerCanopyParts, ...upperCanopyParts].forEach((g) => g.dispose());
+      for (const [px, py, pz, pw, ph, pry] of puffSpots) {
+        addCard(outerCards, px, py, pz, pw, ph, pry, -0.06);
+        addCard(outerCards, px, py, pz, pw, ph, pry + Math.PI * 0.5, 0.06);
+      }
+
+      const innerGeo = mergeGeometries(THREE, innerCards);
+      const outerGeo = mergeGeometries(THREE, outerCards);
+      [...innerCards, ...outerCards].forEach((g) => g.dispose());
+
+      const darkLeafMat = markShared(new THREE.MeshStandardMaterial({
+        map: leafTexDark,
+        alphaTest: 0.42,
+        side: THREE.DoubleSide,
+        roughness: 0.82,
+        color: 0xffffff,
+      }));
+      const brightLeafMat = markShared(new THREE.MeshStandardMaterial({
+        map: leafTexBright,
+        alphaTest: 0.42,
+        side: THREE.DoubleSide,
+        roughness: 0.76,
+        color: 0xffffff,
+      }));
+
       return [
-        { geometry: trunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x453122, roughness: 0.92 })), castShadow: true },
-        { geometry: lowerGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x265232, emissive: 0x1e2c14, emissiveIntensity: 0.24, roughness: 0.84, flatShading: true })), castShadow: true, useInstanceColor: true },
-        { geometry: upperGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3f7c46, emissive: 0x1a3016, emissiveIntensity: 0.22, roughness: 0.76, flatShading: true })), castShadow: true, useInstanceColor: true },
+        { geometry: trunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x8f8578, roughness: 0.88 })), castShadow: true },
+        { geometry: innerGeo, material: darkLeafMat, castShadow: true },
+        { geometry: outerGeo, material: brightLeafMat, castShadow: true },
       ];
     })(),
 
@@ -14759,56 +14837,188 @@ export function createOneIslandEast(THREE, textures) {
 }
 
 /**
- * 16. Cityplaza (太古城中心) Glowing Atrium Mall & Quarry Bay Fireboat Alexander Grantham Monument (葛量洪號).
+ * 16. Cityplaza (太古城中心) Architectural Glass Atrium Mall & Quarry Bay Fireboat Alexander Grantham Monument (葛量洪號).
  */
 export function createCityplazaMall(THREE, textures) {
   const g = new THREE.Group();
-  const facadeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6e8ee, roughness: 0.42, metalness: 0.18 }));
-  const glassAtriumMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff0c4 }));
-  const redMat = markShared(new THREE.MeshBasicMaterial({ color: 0xd91f2a }));
 
-  // Wide glowing Cityplaza retail podium (-14..+24)
+  // Procedural glazed mall facade texture (limestone piers + warm lit retail window bands)
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 512;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#dfe4ec';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let row = 0; row < 8; row++) {
+    const y = 18 + row * 60;
+    const isGround = row >= 6;
+    for (let col = 0; col < 10; col++) {
+      const x = 10 + col * 50;
+      const lit = ((col * 17 + row * 31) % 7) < 5;
+      ctx.fillStyle = isGround ? '#fff1cb' : (lit ? '#8fb8dc' : '#3d5874');
+      ctx.fillRect(x, y, 42, isGround ? 44 : 36);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(x, y, 12, isGround ? 44 : 36);
+    }
+    // Horizontal anodized aluminum spandrel band
+    ctx.fillStyle = '#9aa6b5';
+    ctx.fillRect(0, y - 6, 512, 4);
+  }
+  const facadeTex = new THREE.CanvasTexture(cv);
+  facadeTex.wrapS = THREE.RepeatWrapping;
+  facadeTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) facadeTex.colorSpace = THREE.SRGBColorSpace;
+  facadeTex.needsUpdate = true;
+  markShared(facadeTex);
+
+  const facadeMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: facadeTex, emissive: 0x3b4858, emissiveIntensity: 0.24, roughness: 0.36, metalness: 0.22,
+  }));
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd0d6e0, roughness: 0.56, metalness: 0.08 }));
+  const darkMullionMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2d3846, roughness: 0.44, metalness: 0.48 }));
+  const glassAtriumMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xfff2cc, emissive: 0xffd07a, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.32,
+  }));
+  const redMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc91e28, emissive: 0x6e0a10, emissiveIntensity: 0.38, roughness: 0.38 }));
+
+  // Stepped retail podium (-14..+24) with architectural cornice & vertical stone fins
   const main = new THREE.Mesh(new THREE.BoxGeometry(26.0, 38.0, 48.0), facadeMat);
   main.position.set(0, 5.0, 0);
-  const atrium = new THREE.Mesh(new THREE.CylinderGeometry(11.0, 11.0, 22.0, 14, 1, false, 0, Math.PI), glassAtriumMat);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(27.2, 6.0, 49.4), stoneMat);
+  plinth.position.set(0, -11.0, 0);
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(27.4, 1.4, 49.6), stoneMat);
+  cornice.position.set(0, 24.4, 0);
+  const redRibbon = new THREE.Mesh(new THREE.BoxGeometry(26.8, 1.4, 48.8), redMat);
+  redRibbon.position.set(0, 23.0, 0);
+  g.add(main, plinth, cornice, redRibbon);
+
+  // Vertical architectural fins along highway-facing side (-X) & approaching end (+Z)
+  for (let fz = -20; fz <= 20; fz += 8) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.9, 36.0, 0.8), stoneMat);
+    fin.position.set(-13.2, 5.5, fz);
+    g.add(fin);
+  }
+  for (let fx = -10; fx <= 10; fx += 6.5) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.8, 36.0, 0.9), stoneMat);
+    fin.position.set(fx, 5.5, 24.2);
+    g.add(fin);
+  }
+
+  // Curved glowing glass atrium cylinder with dark steel structural rings
+  const atrium = new THREE.Mesh(new THREE.CylinderGeometry(11.0, 11.0, 22.0, 16, 1, false, 0, Math.PI), glassAtriumMat);
   atrium.rotation.y = -Math.PI / 2;
   atrium.position.set(-12.2, 11.5, 0);
-  const redRibbon = new THREE.Mesh(new THREE.BoxGeometry(26.6, 1.8, 48.6), redMat);
-  redRibbon.position.set(0, 23.8, 0);
-  g.add(main, atrium, redRibbon);
+  g.add(atrium);
+  for (const ry of [4, 9.5, 15, 20.5]) {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(11.35, 11.35, 0.55, 16, 1, true, 0, Math.PI), darkMullionMat);
+    ring.rotation.y = -Math.PI / 2;
+    ring.position.set(-12.2, ry, 0);
+    g.add(ring);
+  }
+
+  // Ground-floor illuminated canopy along approaching & highway facades
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.7, 51.0), darkMullionMat);
+  canopy.position.set(0, -1.5, 0);
+  g.add(canopy);
 
   // Iconic "Cityplaza 太古城中心" illuminated rooftop & facade billboard
   const signTex = makeHkNeonSignTex(THREE, ['Cityplaza · LIVE HAPPY', '太古城中心'], '#c81822', '#ffffff', '#ffffff', '#ffe47a', 640, 224);
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.2, 22.0), new THREE.MeshBasicMaterial({ map: signTex }));
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.8, 6.2, 22.0), signMat);
   sign.position.set(-13.4, 27.6, 0);
-  g.add(sign);
+  const endSign = new THREE.Mesh(new THREE.BoxGeometry(16.0, 4.8, 0.8), signMat);
+  endSign.position.set(-2.0, 27.0, 24.4);
+  g.add(sign, endSign);
   void textures;
   return g;
 }
 
 export function createFireboatGrantham(THREE) {
   const g = new THREE.Group();
-  const redHull = markShared(new THREE.MeshStandardMaterial({ color: 0xc82226, roughness: 0.45 }));
-  const whiteDeck = markShared(new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.42 }));
-  const brassMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4a438, metalness: 0.72, roughness: 0.30 }));
+  const redHull = markShared(new THREE.MeshStandardMaterial({ color: 0xb81e22, roughness: 0.44, metalness: 0.18 }));
+  const darkHull = markShared(new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.58, metalness: 0.28 }));
+  const whiteDeck = markShared(new THREE.MeshStandardMaterial({ color: 0xf2f4f8, roughness: 0.42, metalness: 0.08 }));
+  const brassMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd9a83c, metalness: 0.74, roughness: 0.28 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x627080, metalness: 0.58, roughness: 0.36 }));
   const winGlow = markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+  const rubRail = markShared(new THREE.MeshStandardMaterial({ color: 0x262626, roughness: 0.82 }));
+  const lifeboatOrange = markShared(new THREE.MeshStandardMaterial({ color: 0xe6681c, roughness: 0.45 }));
 
-  // Iconic red-and-white historic Hong Kong fireboat resting on Quarry Bay Park waterfront plaza
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.2, 24.0), redHull);
-  hull.position.set(0, 1.8, 0);
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(4.2, 6.5, 4), redHull);
+  // Quarry Bay Park stone display plinth under the ship (-1.5..+0.4)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.9, 32.0), markShared(new THREE.MeshStandardMaterial({ color: 0x8a909a, roughness: 0.82 })));
+  plinth.position.set(0, -0.55, -1.0);
+  g.add(plinth);
+
+  // Two-tone Fireboat Alexander Grantham hull (black waterline + crimson upper hull + white sheer stripe!)
+  const keel = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.2, 24.4), darkHull);
+  keel.position.set(0, 0.9, 0);
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.2, 24.8), redHull);
+  hull.position.set(0, 2.55, 0);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(7.45, 0.32, 25.0), whiteDeck);
+  stripe.position.set(0, 3.45, 0);
+  const fender = new THREE.Mesh(new THREE.BoxGeometry(7.55, 0.22, 24.2), rubRail);
+  fender.position.set(0, 2.0, 0);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(4.1, 7.0, 4), redHull);
   bow.rotation.x = -Math.PI / 2;
   bow.rotation.z = Math.PI / 4;
-  bow.position.set(0, 2.0, -14.5);
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.2, 11.0), whiteDeck);
-  bridge.position.set(0, 5.2, -1.5);
-  const win = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.2, 8.8), winGlow);
-  win.position.set(0, 5.8, -1.8);
-  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 4.2, 10), redHull);
-  funnel.position.set(0, 8.6, 1.8);
-  const monitor = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 3.6, 8), brassMat);
-  monitor.position.set(0, 8.8, -4.5);
-  g.add(hull, bow, bridge, win, funnel, monitor);
+  bow.scale.set(0.88, 1.0, 0.68);
+  bow.position.set(0, 2.45, -15.4);
+  const bowDeck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.25, 5.2), whiteDeck);
+  bowDeck.position.set(0, 3.72, -12.6);
+  g.add(keel, hull, stripe, fender, bow, bowDeck);
+
+  // Hull portholes along both flanks
+  for (let pz = -8.5; pz <= 9.5; pz += 3.6) {
+    for (const sx of [-1, 1]) {
+      const port = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 8), winGlow);
+      port.rotation.z = Math.PI / 2;
+      port.position.set(sx * 3.62, 2.65, pz);
+      g.add(port);
+    }
+  }
+
+  // Multi-deck white superstructure + forward wheelhouse + wraparound bridge windows
+  const deckHouse = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.8, 13.5), whiteDeck);
+  deckHouse.position.set(0, 5.05, 0.5);
+  const wheelHouse = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 6.2), whiteDeck);
+  wheelHouse.position.set(0, 7.4, -2.6);
+  const winBand = new THREE.Mesh(new THREE.BoxGeometry(5.45, 0.95, 5.4), winGlow);
+  winBand.position.set(0, 7.7, -2.75);
+  const lowerWin = new THREE.Mesh(new THREE.BoxGeometry(5.95, 0.72, 10.6), winGlow);
+  lowerWin.position.set(0, 5.25, 0.5);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.18, 6.6), darkHull);
+  visor.position.set(0, 8.55, -2.6);
+  g.add(deckHouse, wheelHouse, winBand, lowerWin, visor);
+
+  // Iconic crimson-and-black funnel stack + tripod radar mast + brass fire water cannons (monitors)
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.12, 4.4, 12), redHull);
+  funnel.rotation.x = 0.08;
+  funnel.position.set(0, 8.4, 3.2);
+  const funnelCap = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.90, 0.75, 12), darkHull);
+  funnelCap.rotation.x = 0.08;
+  funnelCap.position.set(0, 10.55, 3.38);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.22, 6.2, 6), whiteDeck);
+  mast.position.set(0, 11.4, -1.2);
+  const crossArm = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 0.16), steelMat);
+  crossArm.position.set(0, 13.0, -1.2);
+  g.add(funnel, funnelCap, mast, crossArm);
+
+  // Twin brass water monitor cannons on deck & wheelhouse roof
+  for (const [mx, my, mz] of [[0, 9.2, -4.6], [-2.1, 4.3, -10.8], [2.1, 4.3, -10.8]]) {
+    const mon = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.35, 8), brassMat);
+    mon.position.set(mx, my, mz);
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.0, 6), brassMat);
+    nozzle.rotation.x = -Math.PI * 0.35;
+    nozzle.position.set(mx, my + 0.65, mz - 0.35);
+    g.add(mon, nozzle);
+  }
+
+  // Side orange rescue lifeboats
+  for (const sx of [-1, 1]) {
+    const boat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.62, 3.6), lifeboatOrange);
+    boat.position.set(sx * 3.15, 6.45, 2.8);
+    g.add(boat);
+  }
   return g;
 }
 
