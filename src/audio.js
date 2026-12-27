@@ -77,6 +77,14 @@ export const CAR_AUDIO_PROFILES = {
     evSpanHz: 810,
     evVolScale: 0.75,
   },
+  modely: {
+    // 2026 Tesla Model Y Juniper Dual-Motor AWD EV SUV — slightly deeper insulated inverter hum + crisp Overdrive surge at 75% vol
+    isEV: true,
+    hasTurbo: false,
+    evBaseHz: 152,
+    evSpanHz: 755,
+    evVolScale: 0.75,
+  },
   tofu: {
     // AE86 4A-GE 16V NA I4 with open ITBs — screaming 10k shriek, warm trumpet induction roar, zero turbo whistle/flutter
     osc1Type: 'sawtooth', osc2Type: 'sawtooth', osc2Mult: 2.0, osc2Detune: 4, osc2Mix: 0.40,

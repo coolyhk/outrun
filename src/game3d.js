@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261226h';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226h';
+import { createTextureLibrary } from './textures.js?v=20261226j';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226j';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226h';
+} from './track3d.js?v=20261226j';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,8 +22,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261226h';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226h';
+} from './physics.js?v=20261226j';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226j';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -91,6 +91,7 @@ const PLAYER_CARS = {
   devilz:    { id: 'devilz',    label: 'DEVIL Z',   spec: 'L28 TWIN-TURBO · DRIFT PUNCH',   stats: { spd: 93, acc: 86, grp: 74, drf: 94, stb: 72 } },
   r34:       { id: 'r34',       label: 'GT-R R34',  spec: 'RB26 TWIN-TURBO · AWD GRIP',     stats: { spd: 88, acc: 92, grp: 96, drf: 76, stb: 96 } },
   model3:    { id: 'model3',    label: 'MODEL 3',   spec: 'DUAL-MOTOR EV · INSTANT TORQUE', stats: { spd: 83, acc: 98, grp: 88, drf: 82, stb: 94 } },
+  modely:    { id: 'modely',    label: 'MODEL Y',   spec: 'AWD EV SUV · MAX STABILITY',     stats: { spd: 80, acc: 93, grp: 92, drf: 78, stb: 98 } },
   tofu:      { id: 'tofu',      label: 'TOFU',      spec: '4A-GE 16V · TOUGE DRIFT',        stats: { spd: 79, acc: 88, grp: 88, drf: 99, stb: 68 } },
   imp:       { id: 'imp',       label: 'THE IMP',   spec: 'EJ20 BOXER AWD · TOUGE KING',    stats: { spd: 90, acc: 95, grp: 98, drf: 90, stb: 89 } },
 };
@@ -3327,7 +3328,11 @@ class Outrun3DGame {
     } else if (activeId === 'tokyo_port' || activeId === 'hk_taikoo') {
       targetHeadlights = clamp(0.85 * (1 - stageProgress / 0.78), 0, 0.85);
     } else if (activeId === 'neon') {
-      targetHeadlights = 0.55;
+      targetHeadlights = 0.72;
+    } else if (activeId === 'hk_route3' || activeId === 'sunset' || activeId === 'canyon' || activeId === 'desert') {
+      targetHeadlights = 0.42;
+    } else {
+      targetHeadlights = 0.18;
     }
     this.setHeadlightsIntensity(lerp(this.headlightIntensity, targetHeadlights, Math.min(1, dt * 4.5)));
     if (this._wasInTunnelBore && !inBore) {
@@ -3554,7 +3559,7 @@ class Outrun3DGame {
   }
 
   isEvActive() {
-    return Boolean(this.player?.isEV || this.carId === 'model3');
+    return Boolean(this.player?.isEV || this.carId === 'model3' || this.carId === 'modely');
   }
 
   syncEvHudMode() {
@@ -3736,19 +3741,29 @@ class Outrun3DGame {
     const stats = car.stats;
     if (stats && typeof document !== 'undefined') {
       if (!this._statEls) {
-        this._statEls = {
-          spd: document.getElementById('stat-spd'),
-          acc: document.getElementById('stat-acc'),
-          grp: document.getElementById('stat-grp'),
-          drf: document.getElementById('stat-drf'),
-          stb: document.getElementById('stat-stb'),
-        };
+        const keys = ['spd', 'acc', 'grp', 'drf', 'stb'];
+        this._statEls = {};
+        for (const k of keys) {
+          const bar = document.getElementById(`stat-${k}`);
+          const val = document.getElementById(`stat-val-${k}`);
+          const wrap = bar ? bar.closest('.car-stat') : null;
+          this._statEls[k] = { bar, val, wrap };
+        }
       }
-      if (this._statEls.spd) this._statEls.spd.style.width = `${stats.spd}%`;
-      if (this._statEls.acc) this._statEls.acc.style.width = `${stats.acc}%`;
-      if (this._statEls.grp) this._statEls.grp.style.width = `${stats.grp}%`;
-      if (this._statEls.drf) this._statEls.drf.style.width = `${stats.drf}%`;
-      if (this._statEls.stb) this._statEls.stb.style.width = `${stats.stb}%`;
+      for (const k of ['spd', 'acc', 'grp', 'drf', 'stb']) {
+        const v = Number(stats[k]) || 80;
+        const el = this._statEls[k];
+        if (!el) continue;
+        // High-contrast relative scale (62..100 -> 12%..100%) so differences between cars pop at a glance!
+        const pct = Math.round(clamp(((v - 62) / 38) * 88 + 12, 12, 100));
+        if (el.bar) el.bar.style.width = `${pct}%`;
+        if (el.val) el.val.textContent = String(v);
+        if (el.wrap) {
+          el.wrap.classList.toggle('tier-s', v >= 93);
+          el.wrap.classList.toggle('tier-a', v >= 85 && v < 93);
+          el.wrap.classList.toggle('tier-b', v < 85);
+        }
+      }
     }
   }
 
@@ -5385,13 +5400,14 @@ class Outrun3DGame {
       body.position.y -= this.chassisSquat * 0.028 + this.chassisDive * 0.022;
     }
 
-    // Punch up quad circular brakeLightFlares under hard braking
+    // Punch up rear brakeLightFlares & emissive intensity under hard braking
     if (brakingNow && this.player.brakeLightFlares) {
-      if (this.player.brakeLightMat) this.player.brakeLightMat.emissiveIntensity = 4.6;
+      if (this.player.brakeLightMat) this.player.brakeLightMat.emissiveIntensity = 5.8;
+      const sx = this.carId === 'modely' ? 1.42 : 1.0;
       for (let i = 0; i < this.player.brakeLightFlares.length; i++) {
         const fl = this.player.brakeLightFlares[i];
         fl.material.opacity = 1.0;
-        fl.scale.set(1.04, 1.04, 1);
+        fl.scale.set(1.26 * sx, 1.26, 1);
       }
     }
 

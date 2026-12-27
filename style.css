@@ -1822,6 +1822,7 @@ body.touch-mode.steer-buttons .touch-steer-slider {
 .car-devilz .car-swatch { background: #10327a; color: #4d88ff; }
 .car-r34 .car-swatch { background: #cfd7e0; border: 1px solid #eef4fa; color: #dbe4ee; }
 .car-model3 .car-swatch { background: #3b4048; border: 1px solid #8a94a2; color: #7a8696; }
+.car-modely .car-swatch { background: linear-gradient(135deg, #f6f9fc 62%, #e62b2b 100%); border: 1px solid #ffffff; color: #eef4fc; }
 .car-tofu .car-swatch { background: linear-gradient(180deg, #f7f7f4 52%, #181a1f 52%); border: 1px solid #e6e6e0; color: #f7f7f4; }
 .car-imp .car-swatch { background: #1648c4; border: 1px solid #e6b83e; color: #5c98ff; }
 
@@ -1854,6 +1855,11 @@ body.touch-mode.steer-buttons .touch-steer-slider {
   border-color: #a6b4c6;
   box-shadow: 0 0 12px rgba(140, 160, 186, 0.42);
 }
+.car-modely.selected {
+  background: linear-gradient(135deg, rgba(235, 242, 250, 0.34), rgba(44, 52, 68, 0.90));
+  border-color: #ff6b6b;
+  box-shadow: 0 0 12px rgba(255, 110, 110, 0.44);
+}
 .car-tofu.selected {
   background: linear-gradient(135deg, rgba(244, 244, 238, 0.34), rgba(28, 30, 36, 0.92));
   border-color: #f7f7f2;
@@ -1869,51 +1875,87 @@ body.touch-mode.steer-buttons .touch-steer-slider {
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: rgba(255, 232, 178, 0.84);
+  color: rgba(255, 232, 178, 0.86);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
 }
 
 .car-stats-strip {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(56px, 1fr));
   gap: 8px;
-  margin-top: 2px;
+  width: 100%;
+  max-width: 440px;
+  margin-top: 4px;
 }
 
 .car-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   font-size: 8.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(255, 244, 220, 0.74);
+  letter-spacing: 0.06em;
+  color: rgba(230, 238, 250, 0.72);
   white-space: nowrap;
+}
+
+.car-stat .stat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  line-height: 1;
 }
 
 .car-stat i {
   font-style: normal;
+  opacity: 0.78;
+}
+
+.car-stat u {
+  text-decoration: none;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #dce6f5;
+  transition: color 0.18s ease;
 }
 
 .car-stat b {
-  display: inline-block;
-  width: 34px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  display: block;
+  width: 100%;
+  height: 5.5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
 .car-stat em {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #21c6be, #ffd454 68%, #ff7a3c);
-  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #527396, #7a9ec2);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.car-stat.tier-s u { color: #ffd15c; text-shadow: 0 0 8px rgba(255, 180, 48, 0.65); }
+.car-stat.tier-s em {
+  background: linear-gradient(90deg, #ff9a26, #ffd754);
+  box-shadow: 0 0 8px rgba(255, 178, 42, 0.75);
+}
+
+.car-stat.tier-a u { color: #56f0c6; }
+.car-stat.tier-a em {
+  background: linear-gradient(90deg, #16b8c4, #3ce8a8);
+  box-shadow: 0 0 6px rgba(46, 224, 178, 0.45);
+}
+
+.car-stat.tier-b u { color: rgba(182, 198, 220, 0.78); }
+.car-stat.tier-b em {
+  background: linear-gradient(90deg, #4b627d, #708ba8);
 }
 
 .dock-row-radio {
@@ -2848,16 +2890,20 @@ body.touch-mode.steer-buttons .touch-steer-slider {
     font-size: 8.5px;
   }
   .car-stats-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 5px;
-    margin-top: 1px;
+    margin-top: 3px;
   }
   .car-stat {
     font-size: 7.5px;
-    gap: 3px;
+    gap: 2.5px;
+  }
+  .car-stat u {
+    font-size: 8.5px;
   }
   .car-stat b {
-    width: 22px;
-    height: 3.5px;
+    width: 100%;
+    height: 4.5px;
   }
   .dock-row-radio {
     padding-top: 4px;

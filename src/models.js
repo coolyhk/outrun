@@ -1128,15 +1128,16 @@ export function createPlayerCar(THREE, textures) {
     bodyGroup.rotation.x += (pitchTarget - bodyGroup.rotation.x) * Math.min(1, dt * 9);
     bodyGroup.position.y = Math.sin(time * (14 + speedRatio * 18)) * (speed > 6 ? 0.007 : 0.0);
 
-    // Quad circular taillight glow & additive brakeLightFlares
-    const glowInt = braking ? 3.8 : boosting ? 2.4 : 1.35;
+    // Enhanced quad circular taillight glow, additive brakeLightFlares & rear asphalt crimson reflection
+    const glowInt = braking ? 5.2 : boosting ? 3.1 : 2.1;
     brakeLightMat.emissiveIntensity = glowInt;
-    const hOpacity = braking ? 0.94 : boosting ? 0.68 : 0.36;
-    const hScale = braking ? 0.88 : boosting ? 0.64 : 0.44;
+    const hOpacity = braking ? 1.0 : boosting ? 0.82 : 0.56;
+    const hScale = braking ? 1.18 : boosting ? 0.84 : 0.60;
     for (const flare of brakeLightFlares) {
       flare.material.opacity = hOpacity;
       flare.scale.set(hScale, hScale, 1);
     }
+    rearGlowMat.opacity = braking ? 0.62 : boosting ? 0.42 : 0.24;
 
     // Triple center exhaust boost flames
     for (let i = 0; i < flames.length; i++) {
@@ -1149,17 +1150,28 @@ export function createPlayerCar(THREE, textures) {
       }
     }
 
-    // Subtle damage pulse without breaking gloss Rosso Corsa clearcoat
-    if (damageFlash > 0.02) {
-      paintMat.emissive.setHex(0xff5233);
-      paintMat.emissiveIntensity = damageFlash * 0.85;
-    } else {
-      paintMat.emissive.setHex(0x1c0100);
-      paintMat.emissiveIntensity = 0.14;
-    }
+    // Keep clean Rosso Corsa clearcoat without red collision highlight
+    void damageFlash;
+    paintMat.emissive.setHex(0x1c0100);
+    paintMat.emissiveIntensity = 0.14;
   };
 
-  // 6. Zero-Shadow Additive Headlight Cones & Forward Asphalt Light-Pool Planes (Midnight C1 / Tunnel / Port)
+  // Rear asphalt crimson taillight reflection pool (glows softly on road, surges under braking!)
+  const rearGlowMat = new THREE.MeshBasicMaterial({
+    map: textures.glow,
+    color: 0xff1e14,
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const rearGlowGeo = new THREE.PlaneGeometry(3.4, 3.8);
+  rearGlowGeo.rotateX(-Math.PI / 2);
+  const rearGlowPool = new THREE.Mesh(rearGlowGeo, rearGlowMat);
+  rearGlowPool.position.set(0, 0.045, 3.35);
+  bodyGroup.add(rearGlowPool);
+
+  // 6. Enhanced Dual-Layer Additive Headlight Cones, Crisp Lens Flares & Forward Asphalt Light-Pool
   const headlightGroup = new THREE.Group();
   headlightGroup.name = 'headlightGroup';
   const beamConeMat = new THREE.MeshBasicMaterial({
@@ -1170,9 +1182,17 @@ export function createPlayerCar(THREE, textures) {
     depthWrite: false,
     side: THREE.DoubleSide,
   });
+  const coreConeMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
   const poolMat = new THREE.MeshBasicMaterial({
     map: textures.glow,
-    color: 0xffe9b8,
+    color: 0xffecc0,
     transparent: true,
     opacity: 0.0,
     blending: THREE.AdditiveBlending,
@@ -1180,44 +1200,59 @@ export function createPlayerCar(THREE, textures) {
   });
   const lensFlareMat = new THREE.SpriteMaterial({
     map: textures.glow,
-    color: 0xfff6dc,
+    color: 0xfff8e2,
     transparent: true,
-    opacity: 0.0,
+    opacity: 0.30,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
 
-  const coneGeo = new THREE.ConeGeometry(1.75, 18.0, 12, 1, true);
-  coneGeo.rotateX(Math.PI / 2); // apex at origin, opens toward -Z? Wait: +Y apex -> rotateX(+PI/2) puts apex at +Z, base at -Z!
-  coneGeo.translate(0, 0, -9.0);
+  const coneGeo = new THREE.ConeGeometry(2.2, 24.0, 12, 1, true);
+  coneGeo.rotateX(Math.PI / 2);
+  coneGeo.translate(0, 0, -12.0);
+  const coreGeo = new THREE.ConeGeometry(0.88, 20.0, 10, 1, true);
+  coreGeo.rotateX(Math.PI / 2);
+  coreGeo.translate(0, 0, -10.0);
+  const beamMeshes = [];
   for (const side of [-1, 1]) {
     const beam = new THREE.Mesh(coneGeo, beamConeMat);
     beam.position.set(side * 0.64, 0.44, -2.20);
-    beam.rotation.x = -0.045;
+    beam.rotation.x = -0.042;
     beam.rotation.y = side * -0.025;
     headlightGroup.add(beam);
+    beamMeshes.push(beam);
+
+    const core = new THREE.Mesh(coreGeo, coreConeMat);
+    core.position.set(side * 0.64, 0.44, -2.20);
+    core.rotation.x = -0.038;
+    core.rotation.y = side * -0.020;
+    headlightGroup.add(core);
+    beamMeshes.push(core);
 
     const flare = new THREE.Sprite(lensFlareMat);
-    flare.position.set(side * 0.64, 0.44, -2.26);
-    flare.scale.set(0.95, 0.65, 1);
+    flare.position.set(side * 0.64, 0.44, -2.27);
+    flare.scale.set(1.35, 0.85, 1);
     headlightGroup.add(flare);
   }
-  const poolGeo = new THREE.PlaneGeometry(7.2, 24.0);
+  const poolGeo = new THREE.PlaneGeometry(9.2, 32.0);
   poolGeo.rotateX(-Math.PI / 2);
   const asphaltPool = new THREE.Mesh(poolGeo, poolMat);
-  asphaltPool.position.set(0, 0.045, -13.2);
+  asphaltPool.position.set(0, 0.045, -16.8);
   headlightGroup.add(asphaltPool);
-  headlightGroup.visible = false;
+  headlightGroup.visible = true;
   bodyGroup.add(headlightGroup);
 
   let _headlightIntensity = 0;
   const setHeadlightsIntensity = (amount = 0) => {
     const v = Math.max(0, Math.min(1, Number(amount) || 0));
     _headlightIntensity = v;
-    headlightGroup.visible = v > 0.01;
-    beamConeMat.opacity = v * 0.14;
-    poolMat.opacity = v * 0.34;
-    lensFlareMat.opacity = v * 0.85;
+    const showBeams = v > 0.01;
+    for (let i = 0; i < beamMeshes.length; i++) beamMeshes[i].visible = showBeams;
+    asphaltPool.visible = showBeams;
+    beamConeMat.opacity = v * 0.24;
+    coreConeMat.opacity = v * 0.22;
+    poolMat.opacity = v * 0.54;
+    lensFlareMat.opacity = 0.28 + v * 0.72;
   };
 
   return {
@@ -1758,11 +1793,12 @@ function buildWanganHeroCar(THREE, textures, carId) {
   const isDevilZ = carId === 'devilz';
   const isR34 = carId === 'r34';
   const isModel3 = carId === 'model3';
+  const isModelY = carId === 'modely';
   const isTofu = carId === 'tofu';
   const isImp = carId === 'imp';
 
   // Ground contact shadow plane
-  group.add(createContactShadow(THREE, textures, 2.62, 5.14, 0.78));
+  group.add(createContactShadow(THREE, textures, isModelY ? 2.80 : 2.62, isModelY ? 5.36 : 5.14, 0.78));
 
   // --- 1. Daylight-Safe Calibrated PBR Materials (userData.lockEnvMap prevents reflection washout!) ---
   const lock = { lockEnvMap: true };
@@ -1794,32 +1830,41 @@ function buildWanganHeroCar(THREE, textures, carId) {
             clearcoatRoughness: 0.36,
             envMapIntensity: 0.68,
           })
-        : isTofu
+        : isModelY
           ? new THREE.MeshPhysicalMaterial({
-              color: 0xf1f4f8, // Initial D High-Tech Two-Tone Panda White
-              metalness: 0.12,
-              roughness: 0.18,
+              color: 0xedf2f8, // 2026 Tesla Model Y Juniper Pearl White Multi-Coat
+              metalness: 0.22,
+              roughness: 0.16,
               clearcoat: 1.0,
-              clearcoatRoughness: 0.06,
-              envMapIntensity: 0.82,
+              clearcoatRoughness: 0.04,
+              envMapIntensity: 0.92,
             })
-          : isImp
+          : isTofu
             ? new THREE.MeshPhysicalMaterial({
-                color: 0x174dc8, // Bunta's Subaru Impreza WRX STI Sonic Blue Mica
-                metalness: 0.38,
-                roughness: 0.17,
-                clearcoat: 1.0,
-                clearcoatRoughness: 0.05,
-                envMapIntensity: 0.92,
-              })
-            : new THREE.MeshPhysicalMaterial({
-                color: 0xd4dce6, // Skyline GT-R V·spec II Sonic Metallic Silver
-                metalness: 0.52,
-                roughness: 0.20,
+                color: 0xf1f4f8, // Initial D High-Tech Two-Tone Panda White
+                metalness: 0.12,
+                roughness: 0.18,
                 clearcoat: 1.0,
                 clearcoatRoughness: 0.06,
-                envMapIntensity: 0.90,
-              });
+                envMapIntensity: 0.82,
+              })
+            : isImp
+              ? new THREE.MeshPhysicalMaterial({
+                  color: 0x174dc8, // Bunta's Subaru Impreza WRX STI Sonic Blue Mica
+                  metalness: 0.38,
+                  roughness: 0.17,
+                  clearcoat: 1.0,
+                  clearcoatRoughness: 0.05,
+                  envMapIntensity: 0.92,
+                })
+              : new THREE.MeshPhysicalMaterial({
+                  color: 0xd4dce6, // Skyline GT-R V·spec II Sonic Metallic Silver
+                  metalness: 0.52,
+                  roughness: 0.20,
+                  clearcoat: 1.0,
+                  clearcoatRoughness: 0.06,
+                  envMapIntensity: 0.90,
+                });
   paintMat.userData = { ...lock };
 
   const carbonMat = new THREE.MeshPhysicalMaterial({
@@ -1898,7 +1943,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
 
   const interiorMat = new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.92, metalness: 0.04 });
   const seatMat = new THREE.MeshStandardMaterial({
-    color: isBlackbird ? 0x1b1e26 : isDevilZ ? 0x182032 : 0x202632,
+    color: isBlackbird ? 0x1b1e26 : isDevilZ ? 0x182032 : isModelY ? 0xe6eaf0 : 0x202632,
     roughness: 0.78,
   });
   const cageMat = new THREE.MeshStandardMaterial({
@@ -1910,32 +1955,32 @@ function buildWanganHeroCar(THREE, textures, carId) {
   cageMat.userData = { ...lock };
 
   const brakeLightMat = new THREE.MeshStandardMaterial({
-    color: 0xd91414,
-    emissive: 0xff1612,
-    emissiveIntensity: 1.75,
-    roughness: 0.24,
+    color: 0xee1616,
+    emissive: 0xff1812,
+    emissiveIntensity: 2.25,
+    roughness: 0.20,
   });
   brakeLightMat.userData = { ...lock };
 
   const amberLightMat = new THREE.MeshStandardMaterial({
     color: 0xff9a18,
     emissive: 0xff7800,
-    emissiveIntensity: 1.35,
-    roughness: 0.24,
+    emissiveIntensity: 1.65,
+    roughness: 0.22,
   });
   amberLightMat.userData = { ...lock };
 
   const reverseLightMat = new THREE.MeshStandardMaterial({
     color: 0xf4f8ff,
     emissive: 0xdcecff,
-    emissiveIntensity: 1.15,
-    roughness: 0.22,
+    emissiveIntensity: 1.45,
+    roughness: 0.20,
   });
   const headLensMat = new THREE.MeshStandardMaterial({
-    color: 0xf6fbff,
-    emissive: isR34 ? 0xbce6ff : 0xfff0cc,
-    emissiveIntensity: 1.55,
-    roughness: 0.14,
+    color: 0xf8fcff,
+    emissive: (isR34 || isModel3 || isModelY) ? 0xd2f0ff : 0xfff2d2,
+    emissiveIntensity: 2.45,
+    roughness: 0.12,
   });
 
   const addMesh = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, parent = bodyGroup) => {
@@ -2744,6 +2789,266 @@ function buildWanganHeroCar(THREE, textures, carId) {
 
     // Hidden flush EV socket placeholders (flames stay hidden for EV in game3d.js)
     exhaustTipSpecs.push({ x: -0.36, y: 0.24, z: 2.14, evVent: true }, { x: 0.36, y: 0.24, z: 2.14, evVent: true });
+  } else if (isModelY) {
+    // =========================================================================
+    // 4B. MODEL Y — 2026 Tesla Model Y Juniper (Pearl White Multi-Coat · Fastback EV SUV + Coast-to-Coast Light Bars)
+    // =========================================================================
+    wheelBaseFrontZ = -1.40;
+    wheelBaseRearZ = 1.38;
+    trackFrontX = 0.895;
+    trackRearX = 0.915;
+    frontRadius = 0.365;
+    rearRadius = 0.37;
+    plateSpec = { code: 'EV Y26', top: 'MODEL Y', y: 0.50, z: 2.248 };
+
+    const buildLoftedShellY = (stations) => {
+      const ringPts = stations[0].pts.length;
+      const positions = [];
+      const indices = [];
+      for (let k = 0; k < stations.length; k++) {
+        const st = stations[k];
+        for (let j = 0; j < ringPts; j++) positions.push(st.pts[j][0], st.pts[j][1], st.z);
+      }
+      for (let k = 0; k < stations.length - 1; k++) {
+        const baseA = k * ringPts;
+        const baseB = (k + 1) * ringPts;
+        for (let j = 0; j < ringPts; j++) {
+          const jn = (j + 1) % ringPts;
+          indices.push(baseA + j, baseA + jn, baseB + jn, baseA + j, baseB + jn, baseB + j);
+        }
+      }
+      const cFrontIdx = positions.length / 3;
+      const s0 = stations[0];
+      let cy0 = 0;
+      for (let j = 0; j < ringPts; j++) cy0 += s0.pts[j][1];
+      positions.push(0, cy0 / ringPts, s0.z - 0.015);
+      for (let j = 0; j < ringPts; j++) indices.push(cFrontIdx, (j + 1) % ringPts, j);
+      const cRearIdx = positions.length / 3;
+      const sLast = stations[stations.length - 1];
+      const baseLast = (stations.length - 1) * ringPts;
+      let cyL = 0;
+      for (let j = 0; j < ringPts; j++) cyL += sLast.pts[j][1];
+      positions.push(0, cyL / ringPts, sLast.z + 0.015);
+      for (let j = 0; j < ringPts; j++) indices.push(cRearIdx, baseLast + j, baseLast + ((j + 1) % ringPts));
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    const makeSuvRing = (yBot, yMid, yBelt, yTop, wBot, wMid, wShoulder, wTop) => [
+      [0, yBot],
+      [wBot, yBot + 0.035],
+      [wMid, yMid],
+      [wShoulder, yBelt - 0.04],
+      [wTop, yBelt + 0.02],
+      [wTop * 0.56, yTop - 0.008],
+      [0, yTop],
+      [-wTop * 0.56, yTop - 0.008],
+      [-wTop, yBelt + 0.02],
+      [-wShoulder, yBelt - 0.04],
+      [-wMid, yMid],
+      [-wBot, yBot + 0.035],
+    ];
+
+    // 1. Taller, Fuller Sculpted 2026 Model Y Juniper Fastback SUV Body
+    const myBodyStations = [
+      { z: -2.28, pts: makeSuvRing(0.28, 0.44, 0.62, 0.65, 0.66, 0.78, 0.74, 0.62) },
+      { z: -2.06, pts: makeSuvRing(0.25, 0.50, 0.74, 0.78, 0.80, 0.92, 0.89, 0.78) },
+      { z: -1.44, pts: makeSuvRing(0.24, 0.56, 0.91, 0.94, 0.88, 0.99, 0.95, 0.84) },
+      { z: -0.82, pts: makeSuvRing(0.24, 0.58, 0.97, 0.99, 0.87, 0.97, 0.94, 0.84) },
+      { z:  0.00, pts: makeSuvRing(0.24, 0.60, 1.00, 1.02, 0.87, 0.98, 0.95, 0.85) },
+      { z:  0.84, pts: makeSuvRing(0.25, 0.62, 1.03, 1.05, 0.89, 1.01, 0.98, 0.87) },
+      { z:  1.42, pts: makeSuvRing(0.26, 0.65, 1.05, 1.07, 0.89, 1.015, 0.98, 0.86) },
+      { z:  1.86, pts: makeSuvRing(0.28, 0.67, 1.05, 1.08, 0.84, 0.96, 0.92, 0.80) },
+      { z:  2.12, pts: makeSuvRing(0.31, 0.67, 1.03, 1.085, 0.78, 0.90, 0.86, 0.74) },
+      { z:  2.21, pts: makeSuvRing(0.34, 0.62, 0.98, 1.02, 0.72, 0.84, 0.79, 0.66) },
+    ];
+    const myBodyMesh = new THREE.Mesh(buildLoftedShellY(myBodyStations), paintMat);
+    myBodyMesh.castShadow = true;
+    myBodyMesh.receiveShadow = true;
+    bodyGroup.add(myBodyMesh);
+
+    // 2. Taller Panoramic All-Glass Fastback SUV Dome Canopy
+    const makeGlassRingY = (yBase, yMid, yPeak, wBase, wMid, wTop) => [
+      [0, yBase - 0.02],
+      [wBase, yBase],
+      [wMid, yMid],
+      [wTop, yPeak - 0.03],
+      [wTop * 0.52, yPeak - 0.006],
+      [0, yPeak],
+      [-wTop * 0.52, yPeak - 0.006],
+      [-wTop, yPeak - 0.03],
+      [-wMid, yMid],
+      [-wBase, yBase],
+    ];
+    const myGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0a1018,
+      metalness: 0.16,
+      roughness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.4,
+      transparent: true,
+      opacity: 0.90,
+    });
+    myGlassMat.userData = { ...lock };
+
+    const myCanopyStations = [
+      { z: -0.82, pts: makeGlassRingY(0.95, 0.98, 1.00, 0.81, 0.78, 0.72) },
+      { z: -0.46, pts: makeGlassRingY(0.97, 1.18, 1.28, 0.82, 0.75, 0.65) },
+      { z: -0.02, pts: makeGlassRingY(0.99, 1.32, 1.51, 0.83, 0.73, 0.61) },
+      { z:  0.40, pts: makeGlassRingY(1.01, 1.36, 1.54, 0.83, 0.73, 0.60) },
+      { z:  0.84, pts: makeGlassRingY(1.03, 1.33, 1.49, 0.83, 0.74, 0.60) },
+      { z:  1.30, pts: makeGlassRingY(1.04, 1.24, 1.34, 0.81, 0.73, 0.61) },
+      { z:  1.72, pts: makeGlassRingY(1.05, 1.14, 1.18, 0.77, 0.70, 0.62) },
+      { z:  1.96, pts: makeGlassRingY(1.05, 1.07, 1.08, 0.72, 0.67, 0.61) },
+    ];
+    bodyGroup.add(new THREE.Mesh(buildLoftedShellY(myCanopyStations), myGlassMat));
+
+    // Minimalist bright white-seat Tesla SUV cabin + floating center screen
+    addMesh(new THREE.BoxGeometry(1.30, 0.22, 1.75), interiorMat, 0, 0.95, 0.18);
+    for (const sx of [-0.30, 0.30]) {
+      addMesh(new THREE.BoxGeometry(0.26, 0.26, 0.08), seatMat, sx, 1.18, 0.22, 0.16, 0, 0);
+      addMesh(new THREE.BoxGeometry(0.19, 0.11, 0.07), seatMat, sx, 1.32, 0.25);
+    }
+    addMesh(new THREE.BoxGeometry(0.30, 0.17, 0.02), new THREE.MeshBasicMaterial({ color: 0x74d4ff }), 0, 1.12, -0.44, -0.14, 0, 0);
+
+    // Sculpted Pearl-White Roof Cant Rails, Matte-Black SUV Fender Cladding & Flush Hardware
+    for (const s of [-1, 1]) {
+      const railCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.77, 0.98, -0.78),
+        new THREE.Vector3(s * 0.65, 1.30, -0.26),
+        new THREE.Vector3(s * 0.59, 1.50, 0.34),
+        new THREE.Vector3(s * 0.59, 1.46, 0.84),
+        new THREE.Vector3(s * 0.68, 1.24, 1.44),
+        new THREE.Vector3(s * 0.73, 1.07, 1.92),
+      ]);
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 22, 0.026, 8, false), paintMat));
+
+      // Matte-black window surround + B-pillar
+      const trimCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.81, 0.98, -0.66),
+        new THREE.Vector3(s * 0.82, 1.01, 0.20),
+        new THREE.Vector3(s * 0.81, 1.04, 1.15),
+        new THREE.Vector3(s * 0.74, 1.12, 1.56),
+      ]);
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(trimCurve, 14, 0.015, 6, false), satinBlackMat));
+      addExactStrut(THREE, bodyGroup, [s * 0.81, 1.00, 0.28], [s * 0.61, 1.47, 0.28], 0.046, 0.022, satinBlackMat);
+
+      // Matte-black SUV wheel-arch protective cladding & chunky lower rocker trim
+      const fArch = new THREE.TorusGeometry(frontRadius + 0.032, 0.058, 8, 18, Math.PI);
+      fArch.rotateY(Math.PI * 0.5);
+      addMesh(fArch, satinBlackMat, s * 0.945, frontRadius, wheelBaseFrontZ);
+      const rArch = new THREE.TorusGeometry(rearRadius + 0.032, 0.060, 8, 18, Math.PI);
+      rArch.rotateY(Math.PI * 0.5);
+      addMesh(rArch, satinBlackMat, s * 0.965, rearRadius, wheelBaseRearZ);
+      addMesh(new THREE.BoxGeometry(0.10, 0.075, 2.04), satinBlackMat, s * 0.92, 0.245, -0.02);
+
+      // Wing mirrors & flush matte-black handles
+      addMesh(new THREE.BoxGeometry(0.15, 0.030, 0.048), satinBlackMat, s * 0.90, 1.03, -0.54);
+      const mirCap = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), paintMat);
+      mirCap.scale.set(1.28, 0.65, 0.88);
+      mirCap.position.set(s * 1.02, 1.05, -0.52);
+      bodyGroup.add(mirCap);
+      addMesh(new THREE.BoxGeometry(0.022, 0.026, 0.145), satinBlackMat, s * 0.985, 0.87, 0.06);
+      addMesh(new THREE.BoxGeometry(0.022, 0.026, 0.145), satinBlackMat, s * 0.995, 0.90, 0.88);
+
+      // Lower recessed bumper matrix LED headlights + aero air curtain
+      addMesh(new THREE.BoxGeometry(0.28, 0.068, 0.10), satinBlackMat, s * 0.64, 0.56, -2.18, 0.06, s * -0.18, 0);
+      addMesh(new THREE.BoxGeometry(0.24, 0.040, 0.045), headLensMat, s * 0.64, 0.56, -2.215, 0.06, s * -0.18, 0);
+    }
+
+    // 3. Signature 2026 Model Y Juniper Full-Width Front Horizon White LED DRL Light Bar!
+    const frontBarCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.78, 0.72, -2.14),
+      new THREE.Vector3(-0.42, 0.735, -2.22),
+      new THREE.Vector3( 0.00, 0.74, -2.245),
+      new THREE.Vector3( 0.42, 0.735, -2.22),
+      new THREE.Vector3( 0.78, 0.72, -2.14),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(frontBarCurve, 24, 0.022, 7, false), headLensMat));
+    headlightCoords = [[-0.64, 0.58, -2.24], [0.64, 0.58, -2.24]];
+
+    // Clean front lower aero grille & matte-black SUV skid lip
+    addMesh(new THREE.BoxGeometry(1.14, 0.10, 0.05), satinBlackMat, 0, 0.34, -2.27);
+    addMesh(new THREE.BoxGeometry(1.58, 0.045, 0.18), satinBlackMat, 0, 0.25, -2.18);
+
+    // 4. Carbon-Black Tailgate Ducktail Spoiler Lip + High-Mount 3rd Brake Light (CHMSL)
+    const spoilerCurveY = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.72, 1.045, 2.095),
+      new THREE.Vector3(-0.36, 1.078, 2.135),
+      new THREE.Vector3( 0.00, 1.090, 2.148),
+      new THREE.Vector3( 0.36, 1.078, 2.135),
+      new THREE.Vector3( 0.72, 1.045, 2.095),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(spoilerCurveY, 20, 0.025, 6, false), satinBlackMat));
+    addMesh(new THREE.BoxGeometry(0.46, 0.018, 0.024), brakeLightMat, 0, 1.465, 0.96, 0.34, 0, 0);
+
+    // 5. Signature 2026 Model Y Juniper Coast-to-Coast Indirect Crimson Rear LED Light Bar!
+    const juniperHousingMat = new THREE.MeshPhysicalMaterial({
+      color: 0x160a0e,
+      roughness: 0.12,
+      metalness: 0.22,
+      clearcoat: 1.0,
+      envMapIntensity: 0.90,
+    });
+    juniperHousingMat.userData = { ...lock };
+
+    const rearChannelCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.84, 0.905, 2.145),
+      new THREE.Vector3(-0.62, 0.922, 2.198),
+      new THREE.Vector3( 0.00, 0.928, 2.212),
+      new THREE.Vector3( 0.62, 0.922, 2.198),
+      new THREE.Vector3( 0.84, 0.905, 2.145),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rearChannelCurve, 26, 0.056, 8, false), juniperHousingMat));
+
+    // Continuous blazing crimson Juniper rear light blade spanning full width of tailgate!
+    const rearBladeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.83, 0.908, 2.172),
+      new THREE.Vector3(-0.60, 0.925, 2.226),
+      new THREE.Vector3( 0.00, 0.930, 2.240),
+      new THREE.Vector3( 0.60, 0.925, 2.226),
+      new THREE.Vector3( 0.83, 0.908, 2.172),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rearBladeCurve, 28, 0.024, 8, false), brakeLightMat));
+    // Secondary crisp upper indirect glow ribbon inside the Juniper channel
+    const rearUpperBlade = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.78, 0.946, 2.182),
+      new THREE.Vector3( 0.00, 0.960, 2.238),
+      new THREE.Vector3( 0.78, 0.946, 2.182),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rearUpperBlade, 22, 0.011, 6, false), brakeLightMat));
+
+    // Side C-hooks & lower reflectors + reverse LED slits
+    for (const s of [-1, 1]) {
+      addMesh(new THREE.BoxGeometry(0.16, 0.020, 0.024), reverseLightMat, s * 0.62, 0.865, 2.215, 0, s * 0.16, 0);
+      addMesh(new THREE.BoxGeometry(0.26, 0.026, 0.026), brakeLightMat, s * 0.58, 0.42, 2.185, 0, s * 0.20, 0);
+    }
+    brakeFlarePositions.push([-0.68, 0.92, 2.29], [0, 0.93, 2.30], [0.68, 0.92, 2.29]);
+
+    // 6. Crisp Spaced Dark-Silver "T E S L A" Rear Wordmark + Recessed License Plate + SUV Rear Diffuser
+    const wordMatY = new THREE.MeshBasicMaterial({
+      map: getTeslaWordmarkTexture(THREE),
+      color: 0xdbe4f0,
+      transparent: true,
+      depthWrite: false,
+    });
+    const wordPlaneY = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.072), wordMatY);
+    wordPlaneY.position.set(0, 0.932, 2.264);
+    bodyGroup.add(wordPlaneY);
+
+    addMesh(new THREE.BoxGeometry(0.58, 0.24, 0.03), satinBlackMat, 0, 0.50, 2.226);
+    addMesh(new THREE.BoxGeometry(0.38, 0.015, 0.018), reverseLightMat, 0, 0.615, 2.244);
+
+    // Sculpted Matte-Black SUV Rear Diffuser Valance with 4 Aero Fins (ZERO exhaust pipes — pure EV!)
+    addMesh(new THREE.BoxGeometry(1.52, 0.18, 0.26), satinBlackMat, 0, 0.30, 2.09);
+    for (const dx of [-0.52, -0.18, 0.18, 0.52]) {
+      addMesh(new THREE.BoxGeometry(0.036, 0.16, 0.28), satinBlackMat, dx, 0.295, 2.11);
+    }
+    exhaustTipSpecs.push({ x: -0.38, y: 0.28, z: 2.20, evVent: true }, { x: 0.38, y: 0.28, z: 2.20, evVent: true });
   } else if (isTofu) {
     // =========================================================================
     // 5. TOFU — Initial D AE86 Sprinter Trueno GT-APEX (High-Tech Two-Tone Panda · Organic Lofted Sculpt)
@@ -3255,11 +3560,20 @@ function buildWanganHeroCar(THREE, textures, carId) {
   diffuserEdge.position.set(0, 0.15, isR34 ? 2.18 : 2.12);
   bodyGroup.add(diffuserEdge);
 
-  // --- 7. Zero-Shadow Additive Headlight Cones & Asphalt Light Pool ---
+  // --- 7. Enhanced Dual-Layer Additive Headlight Cones, Crisp DRL Flares & Asphalt Light Pool ---
   const headlightGroup = new THREE.Group();
   headlightGroup.name = 'headlightGroup';
+  const isCoolLed = isR34 || isModel3 || isModelY;
   const beamConeMat = new THREE.MeshBasicMaterial({
-    color: isR34 ? 0xdaf2ff : 0xfff0cc,
+    color: isCoolLed ? 0xdaf2ff : 0xfff0cc,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const coreConeMat = new THREE.MeshBasicMaterial({
+    color: isCoolLed ? 0xf2fbff : 0xffffff,
     transparent: true,
     opacity: 0.0,
     blending: THREE.AdditiveBlending,
@@ -3268,7 +3582,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
   });
   const poolMat = new THREE.MeshBasicMaterial({
     map: textures?.glow || null,
-    color: isR34 ? 0xc8ebff : 0xffe9b8,
+    color: isCoolLed ? 0xcceeff : 0xffecc0,
     transparent: true,
     opacity: 0.0,
     blending: THREE.AdditiveBlending,
@@ -3276,48 +3590,78 @@ function buildWanganHeroCar(THREE, textures, carId) {
   });
   const lensFlareMat = new THREE.SpriteMaterial({
     map: textures?.glow || null,
-    color: isR34 ? 0xe6f8ff : 0xfff6dc,
+    color: isCoolLed ? 0xecfaff : 0xfff8e2,
     transparent: true,
-    opacity: 0.0,
+    opacity: 0.30,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const coneGeo = new THREE.ConeGeometry(1.75, 18.0, 12, 1, true);
+  const coneGeo = new THREE.ConeGeometry(2.2, 24.0, 12, 1, true);
   coneGeo.rotateX(Math.PI * 0.5);
-  coneGeo.translate(0, 0, -9.0);
+  coneGeo.translate(0, 0, -12.0);
+  const coreGeo = new THREE.ConeGeometry(0.88, 20.0, 10, 1, true);
+  coreGeo.rotateX(Math.PI * 0.5);
+  coreGeo.translate(0, 0, -10.0);
+  const beamMeshes = [];
   for (let i = 0; i < headlightCoords.length; i++) {
     const [hx, hy, hz] = headlightCoords[i];
     const side = i === 0 ? -1 : 1;
     const beam = new THREE.Mesh(coneGeo, beamConeMat);
     beam.position.set(hx, hy, hz);
-    beam.rotation.x = -0.045;
+    beam.rotation.x = -0.042;
     beam.rotation.y = side * -0.025;
     headlightGroup.add(beam);
+    beamMeshes.push(beam);
+
+    const core = new THREE.Mesh(coreGeo, coreConeMat);
+    core.position.set(hx, hy, hz);
+    core.rotation.x = -0.038;
+    core.rotation.y = side * -0.020;
+    headlightGroup.add(core);
+    beamMeshes.push(core);
 
     const flare = new THREE.Sprite(lensFlareMat);
-    flare.position.set(hx, hy, hz - 0.05);
-    flare.scale.set(0.95, 0.65, 1);
+    flare.position.set(hx, hy, hz - 0.06);
+    flare.scale.set(1.35, 0.85, 1);
     headlightGroup.add(flare);
   }
-  const poolGeo = new THREE.PlaneGeometry(7.2, 24.0);
+  const poolGeo = new THREE.PlaneGeometry(9.2, 32.0);
   poolGeo.rotateX(-Math.PI * 0.5);
   const asphaltPool = new THREE.Mesh(poolGeo, poolMat);
-  asphaltPool.position.set(0, 0.045, -13.2);
+  asphaltPool.position.set(0, 0.045, -16.8);
   headlightGroup.add(asphaltPool);
-  headlightGroup.visible = false;
+  headlightGroup.visible = true;
   bodyGroup.add(headlightGroup);
+
+  // Rear asphalt crimson taillight reflection pool (glows softly on road, surges under braking!)
+  const rearGlowMat = new THREE.MeshBasicMaterial({
+    map: textures?.glow || null,
+    color: 0xff1e14,
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const rearGlowGeo = new THREE.PlaneGeometry(isModelY ? 3.8 : 3.4, 3.8);
+  rearGlowGeo.rotateX(-Math.PI * 0.5);
+  const rearGlowPool = new THREE.Mesh(rearGlowGeo, rearGlowMat);
+  rearGlowPool.position.set(0, 0.045, isModelY ? 3.45 : 3.35);
+  bodyGroup.add(rearGlowPool);
 
   let _headlightIntensity = 0;
   const setHeadlightsIntensity = (amount = 0) => {
     const v = Math.max(0, Math.min(1, Number(amount) || 0));
     _headlightIntensity = v;
-    headlightGroup.visible = v > 0.01;
-    beamConeMat.opacity = v * 0.14;
-    poolMat.opacity = v * 0.34;
-    lensFlareMat.opacity = v * 0.85;
+    const showBeams = v > 0.01;
+    for (let i = 0; i < beamMeshes.length; i++) beamMeshes[i].visible = showBeams;
+    asphaltPool.visible = showBeams;
+    beamConeMat.opacity = v * 0.24;
+    coreConeMat.opacity = v * 0.22;
+    poolMat.opacity = v * 0.54;
+    lensFlareMat.opacity = 0.28 + v * 0.72;
   };
 
-  // --- 8. Wheel Spin, Counter-Steer, Chassis Pitch/Roll & Brake Flare Update (Matches F40 state keys!) ---
+  // --- 8. Wheel Spin, Counter-Steer, Chassis Pitch/Roll & Enhanced Brake Flare Update ---
   const update = (dt, state = {}) => {
     const {
       speed = 0,
@@ -3352,26 +3696,25 @@ function buildWanganHeroCar(THREE, textures, carId) {
     bodyGroup.rotation.x += (pitchTarget - bodyGroup.rotation.x) * Math.min(1, dt * 9);
     bodyGroup.position.y = Math.sin(time * (14 + speedRatio * 18)) * (speed > 6 ? 0.007 : 0.0);
 
-    brakeLightMat.emissiveIntensity = braking ? 3.8 : boosting ? 2.4 : 1.55;
-    const hOpacity = braking ? 0.94 : boosting ? 0.68 : 0.36;
-    const hScale = braking ? 0.88 : boosting ? 0.64 : 0.46;
+    brakeLightMat.emissiveIntensity = braking ? 5.2 : boosting ? 3.2 : 2.25;
+    const hOpacity = braking ? 1.0 : boosting ? 0.84 : 0.58;
+    const hScale = braking ? 1.20 : boosting ? 0.86 : 0.62;
+    const hStretchX = isModelY ? 1.38 : 1.0;
     for (let i = 0; i < brakeLightFlares.length; i++) {
       brakeLightFlares[i].material.opacity = hOpacity;
-      brakeLightFlares[i].scale.set(hScale, hScale, 1);
+      brakeLightFlares[i].scale.set(hScale * hStretchX, hScale, 1);
     }
+    rearGlowMat.opacity = braking ? 0.64 : boosting ? 0.44 : 0.24;
 
-    if (damageFlash > 0.02) {
-      paintMat.emissive.setHex(0xff5233);
-      paintMat.emissiveIntensity = damageFlash * 0.75;
-    } else {
-      paintMat.emissive.setHex(0x000000);
-      paintMat.emissiveIntensity = 0;
-    }
+    // Keep clean car paint finish without red collision highlight
+    void damageFlash;
+    paintMat.emissive.setHex(0x000000);
+    paintMat.emissiveIntensity = 0;
   };
 
   return {
     carId,
-    isEV: isModel3,
+    isEV: isModel3 || isModelY,
     group,
     bodyGroup,
     chassisGroup: bodyGroup,
@@ -3409,6 +3752,7 @@ export function createHeroCar(THREE, textures, carId = 'f40') {
     key === 'devilz' ||
     key === 'r34' ||
     key === 'model3' ||
+    key === 'modely' ||
     key === 'tofu' ||
     key === 'imp'
   ) {
@@ -6138,48 +6482,72 @@ export function getBiomePropTemplates(THREE, textures) {
   if (cache.props) return cache.props;
   const ht = getHelperTextures(THREE);
 
-  // --- 1. Curved Multi-Segment Palm Tree (normal + neon) ---
+  // --- 1. Curved Multi-Segment Bark-Ringed Palm Tree (normal + neon) ---
   const buildPalmGeoSet = () => {
     const trunkParts = [];
     const frondParts = [];
     const cocoParts = [];
-    const segs = 8;
-    const lean = 1.55;
-    let py = 0;
+    const segs = 10;
+    const lean = 1.68;
+    let py = -1.0; // rooted underground so hillside palms never float
     let px = 0;
+    // Rooted flared base collar
+    const rootFlare = new THREE.CylinderGeometry(0.36, 0.56, 1.4, 8);
+    rootFlare.translate(0, -0.3, 0);
+    trunkParts.push(rootFlare);
+
     for (let i = 0; i < segs; i++) {
-      const rBot = 0.34 - i * 0.026;
-      const rTop = 0.30 - i * 0.026;
-      const segH = 1.38;
-      const cyl = new THREE.CylinderGeometry(rTop, rBot, segH, 7);
-      const nx = Math.pow(i / segs, 1.55) * lean;
-      cyl.rotateZ(-((nx - px) / segH) * 0.85);
+      const t = i / segs;
+      const rBot = 0.36 - t * 0.19;
+      const rTop = 0.31 - t * 0.18;
+      const segH = 1.24;
+      const cyl = new THREE.CylinderGeometry(rTop, rBot, segH, 8);
+      const nx = Math.pow(t, 1.55) * lean;
+      const tilt = -((nx - px) / segH) * 0.88;
+      cyl.rotateZ(tilt);
       cyl.translate(nx, py + segH * 0.5, 0);
       trunkParts.push(cyl);
-      py += segH * 0.93;
+      // Subtle bark-ring collar on every other segment for organic palm texture
+      if (i > 0 && i % 2 === 0) {
+        const ring = new THREE.CylinderGeometry(rTop + 0.035, rBot + 0.025, 0.16, 8);
+        ring.rotateZ(tilt);
+        ring.translate(nx, py + segH * 0.85, 0);
+        trunkParts.push(ring);
+      }
+      py += segH * 0.92;
       px = nx;
     }
 
-    // 10 arched double-tier layered palm fronds
+    // 15 lush arched palm fronds arranged in 3 natural crown tiers (lower drooping, mid sweeping, upper shoots)
     const fShape = new THREE.Shape();
     fShape.moveTo(0, 0);
-    fShape.quadraticCurveTo(1.75, 0.78, 4.35, -0.92);
-    fShape.quadraticCurveTo(2.05, 0.14, 0, -0.16);
+    fShape.quadraticCurveTo(1.55, 0.92, 4.55, -0.88);
+    fShape.quadraticCurveTo(2.75, 0.02, 1.65, 0.18);
+    fShape.quadraticCurveTo(0.85, -0.02, 0, -0.18);
     fShape.closePath();
-    for (let f = 0; f < 10; f++) {
-      const fGeo = new THREE.ExtrudeGeometry(fShape, { depth: 0.08, bevelEnabled: false });
-      fGeo.scale(0.95, 0.95, 1.45);
-      fGeo.rotateZ(f < 5 ? 0.18 : -0.14);
-      fGeo.rotateX(f % 2 === 0 ? 0.12 : -0.10);
-      fGeo.rotateY((f * Math.PI * 2) / 10 + (f >= 5 ? 0.31 : 0));
-      fGeo.translate(px, py, 0);
-      frondParts.push(fGeo);
+
+    const tiers = [
+      { count: 6, pitchZ: -0.22, scaleL: 1.05, scaleW: 1.55, yawOff: 0.0, yOff: -0.08 },
+      { count: 5, pitchZ:  0.14, scaleL: 0.96, scaleW: 1.45, yawOff: 0.32, yOff: 0.08 },
+      { count: 4, pitchZ:  0.48, scaleL: 0.72, scaleW: 1.15, yawOff: 0.65, yOff: 0.22 },
+    ];
+    for (const tier of tiers) {
+      for (let f = 0; f < tier.count; f++) {
+        const fGeo = new THREE.ExtrudeGeometry(fShape, { depth: 0.08, bevelEnabled: false });
+        fGeo.scale(tier.scaleL, 0.95, tier.scaleW);
+        fGeo.rotateZ(tier.pitchZ + (f % 2 === 0 ? 0.04 : -0.04));
+        fGeo.rotateX(f % 2 === 0 ? 0.16 : -0.16);
+        fGeo.rotateY((f * Math.PI * 2) / tier.count + tier.yawOff);
+        fGeo.translate(px, py + tier.yOff, 0);
+        frondParts.push(fGeo);
+      }
     }
 
-    for (let c = 0; c < 3; c++) {
-      const a = (c * Math.PI * 2) / 3;
-      const coco = new THREE.SphereGeometry(0.22, 6, 5);
-      coco.translate(px + Math.cos(a) * 0.34, py - 0.18, Math.sin(a) * 0.34);
+    for (let c = 0; c < 5; c++) {
+      const a = (c * Math.PI * 2) / 5;
+      const coco = new THREE.DodecahedronGeometry(0.21, 0);
+      coco.scale(0.92, 1.15, 0.92);
+      coco.translate(px + Math.cos(a) * 0.36, py - 0.22 - (c % 2) * 0.10, Math.sin(a) * 0.36);
       cocoParts.push(coco);
     }
 
@@ -6266,21 +6634,29 @@ export function getBiomePropTemplates(THREE, textures) {
   const sbSailGeo = mergeGeometries(THREE, [mainSail, jibSail]);
   [...sbHullParts, mainSail, jibSail].forEach((g) => g.dispose());
 
-  // --- 5. Towering Ribbed Redwood Tree ---
+  // --- 5. Towering Buttressed Redwood Tree (2-tone multi-layered evergreen crown) ---
   const rwTrunkParts = [
-    (() => { const b = new THREE.CylinderGeometry(0.62, 0.98, 4.5, 9); b.translate(0, 2.25, 0); return b; })(),
-    (() => { const u = new THREE.CylinderGeometry(0.32, 0.62, 11.5, 8); u.translate(0, 10.2, 0); return u; })(),
+    (() => { const r = new THREE.CylinderGeometry(0.68, 1.25, 5.2, 9); r.translate(0, 1.6, 0); return r; })(),
+    (() => { const u = new THREE.CylinderGeometry(0.28, 0.68, 12.2, 8); u.translate(0, 10.2, 0); return u; })(),
+    (() => { const b1 = new THREE.CylinderGeometry(0.14, 0.28, 3.2, 6); b1.rotateZ(0.65); b1.translate(1.3, 8.2, 0.4); return b1; })(),
+    (() => { const b2 = new THREE.CylinderGeometry(0.14, 0.26, 2.8, 6); b2.rotateZ(-0.62); b2.translate(-1.2, 10.5, -0.5); return b2; })(),
   ];
-  const rwCanopyParts = [
-    (() => { const c = new THREE.ConeGeometry(3.4, 4.8, 8); c.translate(0, 7.6, 0); return c; })(),
-    (() => { const c = new THREE.ConeGeometry(2.9, 4.4, 8); c.translate(0, 10.2, 0); return c; })(),
-    (() => { const c = new THREE.ConeGeometry(2.3, 4.0, 8); c.translate(0, 12.6, 0); return c; })(),
-    (() => { const c = new THREE.ConeGeometry(1.6, 3.6, 7); c.translate(0, 14.9, 0); return c; })(),
-    (() => { const c = new THREE.ConeGeometry(1.0, 2.8, 7); c.translate(0, 16.8, 0); return c; })(),
+  const rwLowerParts = [
+    (() => { const c = new THREE.DodecahedronGeometry(2.6, 1); c.scale(1.35, 0.68, 1.25); c.translate(0.4, 7.2, 0.2); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(2.2, 1); c.scale(1.25, 0.65, 1.20); c.translate(-1.4, 8.0, -0.8); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(2.1, 1); c.scale(1.28, 0.66, 1.18); c.translate(1.3, 9.6, -0.6); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(2.2, 1); c.scale(1.22, 0.68, 1.24); c.translate(-0.8, 10.8, 1.0); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.9, 1); c.scale(1.18, 0.72, 1.15); c.translate(0.7, 12.6, 0.5); return c; })(),
+  ];
+  const rwUpperParts = [
+    (() => { const c = new THREE.DodecahedronGeometry(2.0, 1); c.scale(1.18, 0.75, 1.12); c.translate(-0.3, 13.8, -0.3); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.65, 1); c.scale(1.05, 0.85, 1.05); c.translate(0.2, 15.6, 0.1); return c; })(),
+    (() => { const c = new THREE.ConeGeometry(1.35, 3.2, 9); c.translate(0, 17.5, 0); return c; })(),
   ];
   const rwTrunkGeo = mergeGeometries(THREE, rwTrunkParts);
-  const rwCanopyGeo = mergeGeometries(THREE, rwCanopyParts);
-  [...rwTrunkParts, ...rwCanopyParts].forEach((g) => g.dispose());
+  const rwCanopyGeo = mergeGeometries(THREE, rwLowerParts);
+  const rwUpperCanopyGeo = mergeGeometries(THREE, rwUpperParts);
+  [...rwTrunkParts, ...rwLowerParts, ...rwUpperParts].forEach((g) => g.dispose());
 
   // --- 6. Stratified Terracotta Canyon Mesa Rock ---
   const mesaParts = [
@@ -6304,16 +6680,31 @@ export function getBiomePropTemplates(THREE, textures) {
     flatShading: true,
   }));
 
-  // --- 7. Evergreen Pine Tree ---
-  const pineTrunkGeo = markShared(new THREE.CylinderGeometry(0.28, 0.38, 2.2, 7));
-  pineTrunkGeo.translate(0, 1.1, 0);
-  const pineLeafParts = [
-    (() => { const c = new THREE.ConeGeometry(2.6, 3.6, 7); c.translate(0, 3.0, 0); return c; })(),
-    (() => { const c = new THREE.ConeGeometry(2.1, 3.2, 7); c.translate(0, 5.2, 0); return c; })(),
-    (() => { const c = new THREE.ConeGeometry(1.45, 2.9, 7); c.translate(0, 7.2, 0); return c; })(),
+  // --- 7. Lush Multi-Tiered Mountain Pine & Subtropical Canopy Tree (rooted trunk + 2-tone sculpted foliage!) ---
+  const pineTrunkParts = [
+    (() => { const t = new THREE.CylinderGeometry(0.24, 0.46, 5.6, 8); t.translate(0, 1.0, 0); return t; })(),
+    (() => { const b1 = new THREE.CylinderGeometry(0.10, 0.20, 2.2, 6); b1.rotateZ(0.55); b1.translate(0.85, 3.3, 0.25); return b1; })(),
+    (() => { const b2 = new THREE.CylinderGeometry(0.10, 0.19, 2.0, 6); b2.rotateZ(-0.52); b2.translate(-0.78, 3.6, -0.35); return b2; })(),
   ];
-  const pineLeafGeo = mergeGeometries(THREE, pineLeafParts);
-  pineLeafParts.forEach((g) => g.dispose());
+  const pineTrunkGeo = mergeGeometries(THREE, pineTrunkParts);
+  pineTrunkParts.forEach((g) => g.dispose());
+
+  const pineLowerParts = [
+    (() => { const c = new THREE.DodecahedronGeometry(2.15, 1); c.scale(1.32, 0.62, 1.24); c.translate(0.15, 3.6, 0.1); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.65, 1); c.scale(1.22, 0.58, 1.15); c.translate(1.55, 4.1, 0.65); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.58, 1); c.scale(1.18, 0.58, 1.18); c.translate(-1.45, 4.3, -0.55); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.52, 1); c.scale(1.15, 0.60, 1.20); c.translate(-0.45, 4.4, 1.35); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.48, 1); c.scale(1.18, 0.60, 1.12); c.translate(0.65, 4.5, -1.25); return c; })(),
+  ];
+  const pineUpperParts = [
+    (() => { const c = new THREE.DodecahedronGeometry(1.72, 1); c.scale(1.16, 0.68, 1.12); c.translate(0.1, 5.7, 0.15); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.32, 1); c.scale(1.10, 0.66, 1.08); c.translate(-0.85, 6.2, -0.35); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.24, 1); c.scale(1.06, 0.68, 1.06); c.translate(0.75, 6.4, 0.45); return c; })(),
+    (() => { const c = new THREE.DodecahedronGeometry(1.02, 1); c.scale(1.02, 0.88, 1.02); c.translate(0.0, 7.6, 0.0); return c; })(),
+  ];
+  const pineLeafGeo = mergeGeometries(THREE, pineLowerParts);
+  const pineUpperGeo = mergeGeometries(THREE, pineUpperParts);
+  [...pineLowerParts, ...pineUpperParts].forEach((g) => g.dispose());
 
   // --- 8. Multi-Arm Saguaro Cactus ---
   const cacParts = [
@@ -6457,7 +6848,8 @@ export function getBiomePropTemplates(THREE, textures) {
     ],
     redwood: [
       { geometry: rwTrunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x6c3522, roughness: 0.94 })), castShadow: true },
-      { geometry: rwCanopyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1e5c38, roughness: 0.82 })), castShadow: true },
+      { geometry: rwCanopyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1a5032, roughness: 0.84, flatShading: true })), castShadow: true },
+      { geometry: rwUpperCanopyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2c7848, roughness: 0.78, flatShading: true })), castShadow: true },
     ],
     canyonMesa: [
       { geometry: mesaGeo, material: canyonRockMat, castShadow: true, receiveShadow: true, useInstanceColor: true },
@@ -6466,8 +6858,9 @@ export function getBiomePropTemplates(THREE, textures) {
       { geometry: mesaGeo, material: alpineRockMat, castShadow: true, receiveShadow: true, useInstanceColor: true },
     ],
     pine: [
-      { geometry: pineTrunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x54341e, roughness: 0.90 })), castShadow: true },
-      { geometry: pineLeafGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1f6444, roughness: 0.80 })), castShadow: true },
+      { geometry: pineTrunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x4f3522, roughness: 0.92 })), castShadow: true },
+      { geometry: pineLeafGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x23593a, roughness: 0.84, flatShading: true })), castShadow: true },
+      { geometry: pineUpperGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b844c, roughness: 0.76, flatShading: true })), castShadow: true },
     ],
     cactus: [
       { geometry: cactusGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b8f4c, roughness: 0.82 })), castShadow: true },
@@ -6527,20 +6920,28 @@ export function getBiomePropTemplates(THREE, textures) {
 
     coastalCypress: (() => {
       const tParts = [
-        (() => { const t = new THREE.CylinderGeometry(0.24, 0.42, 4.8, 7); t.rotateZ(-0.18); t.translate(0.38, 2.4, 0); return t; })(),
-        (() => { const b = new THREE.CylinderGeometry(0.14, 0.22, 2.8, 6); b.rotateZ(-0.62); b.translate(1.4, 4.2, 0); return b; })(),
+        (() => { const t = new THREE.CylinderGeometry(0.24, 0.48, 5.8, 8); t.rotateZ(-0.18); t.translate(0.32, 1.9, 0); return t; })(),
+        (() => { const b1 = new THREE.CylinderGeometry(0.14, 0.24, 3.0, 6); b1.rotateZ(-0.66); b1.translate(1.45, 4.1, 0.15); return b1; })(),
+        (() => { const b2 = new THREE.CylinderGeometry(0.12, 0.21, 2.4, 6); b2.rotateZ(0.42); b2.translate(-0.55, 4.3, -0.2); return b2; })(),
       ];
-      const fParts = [
-        (() => { const c = new THREE.SphereGeometry(2.2, 7, 5); c.scale(1.35, 0.46, 0.95); c.translate(0.9, 5.2, 0); return c; })(),
-        (() => { const c = new THREE.SphereGeometry(1.7, 7, 5); c.scale(1.3, 0.42, 0.9); c.translate(2.3, 4.9, 0.3); return c; })(),
-        (() => { const c = new THREE.SphereGeometry(1.5, 6, 5); c.scale(1.2, 0.44, 0.9); c.translate(-0.4, 5.6, -0.3); return c; })(),
+      const fLowParts = [
+        (() => { const c = new THREE.DodecahedronGeometry(2.2, 1); c.scale(1.42, 0.44, 1.02); c.translate(0.95, 4.9, 0); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(1.75, 1); c.scale(1.38, 0.40, 0.95); c.translate(2.45, 4.65, 0.35); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(1.55, 1); c.scale(1.25, 0.42, 0.92); c.translate(-0.65, 5.15, -0.35); return c; })(),
+      ];
+      const fHighParts = [
+        (() => { const c = new THREE.DodecahedronGeometry(1.65, 1); c.scale(1.32, 0.42, 0.92); c.translate(1.25, 5.65, 0.12); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(1.25, 1); c.scale(1.26, 0.38, 0.88); c.translate(2.65, 5.25, -0.25); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(1.15, 1); c.scale(1.18, 0.40, 0.85); c.translate(-0.25, 5.85, 0.25); return c; })(),
       ];
       const tGeo = mergeGeometries(THREE, tParts);
-      const fGeo = mergeGeometries(THREE, fParts);
-      [...tParts, ...fParts].forEach((g) => g.dispose());
+      const fLowGeo = mergeGeometries(THREE, fLowParts);
+      const fHighGeo = mergeGeometries(THREE, fHighParts);
+      [...tParts, ...fLowParts, ...fHighParts].forEach((g) => g.dispose());
       return [
         { geometry: tGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.92 })), castShadow: true },
-        { geometry: fGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x264c38, roughness: 0.80 })), castShadow: true },
+        { geometry: fLowGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x204432, roughness: 0.84, flatShading: true })), castShadow: true },
+        { geometry: fHighGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x356b46, roughness: 0.78, flatShading: true })), castShadow: true },
       ];
     })(),
 
@@ -7673,34 +8074,41 @@ export function getBiomePropTemplates(THREE, textures) {
     })(),
 
     shibaParkTree: (() => {
-      // Sculpted multi-tiered Shiba Park zelkova/ginkgo tree cluster catching warm golden-amber sodium uplight (-14 buried trunk)
+      // Sculpted multi-branched subtropical broad-leaf / zelkova tree (-14 buried trunk + 4 spreading boughs + 12 lush foliage clouds)
       const trunkParts = [
-        (() => { const t1 = new THREE.CylinderGeometry(0.32, 0.56, 19.4, 7); t1.translate(0, -4.3, 0); return t1; })(),
-        (() => { const b1 = new THREE.CylinderGeometry(0.16, 0.28, 3.8, 6); b1.rotateZ(0.45); b1.translate(1.2, 5.2, 0.3); return b1; })(),
-        (() => { const b2 = new THREE.CylinderGeometry(0.16, 0.28, 3.6, 6); b2.rotateZ(-0.42); b2.translate(-1.1, 5.0, -0.4); return b2; })(),
+        (() => { const t1 = new THREE.CylinderGeometry(0.32, 0.62, 19.6, 8); t1.translate(0, -4.4, 0); return t1; })(),
+        (() => { const b1 = new THREE.CylinderGeometry(0.14, 0.28, 4.0, 6); b1.rotateZ(0.48); b1.translate(1.3, 5.4, 0.35); return b1; })(),
+        (() => { const b2 = new THREE.CylinderGeometry(0.14, 0.27, 3.8, 6); b2.rotateZ(-0.46); b2.translate(-1.2, 5.2, -0.45); return b2; })(),
+        (() => { const b3 = new THREE.CylinderGeometry(0.12, 0.24, 3.4, 6); b3.rotateX(0.45); b3.translate(-0.25, 5.3, 1.15); return b3; })(),
+        (() => { const b4 = new THREE.CylinderGeometry(0.12, 0.22, 3.2, 6); b4.rotateX(-0.44); b4.translate(0.35, 5.1, -1.10); return b4; })(),
       ];
       const trunkGeo = mergeGeometries(THREE, trunkParts);
       trunkParts.forEach((g) => g.dispose());
 
-      // Sculpted layered foliage tiers (broad spreading zelkova umbrella canopy)
+      // Shaded lower & mid spreading umbrella foliage clusters
       const lowerCanopyParts = [
-        (() => { const c1 = new THREE.ConeGeometry(4.2, 2.8, 9); c1.scale(1.15, 0.85, 1.05); c1.translate(0, 6.2, 0); return c1; })(),
-        (() => { const c2 = new THREE.ConeGeometry(3.2, 2.4, 9); c2.translate(2.1, 6.6, 0.9); return c2; })(),
-        (() => { const c3 = new THREE.ConeGeometry(3.0, 2.4, 9); c3.translate(-1.9, 6.4, -0.8); return c3; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(2.65, 1); c.scale(1.28, 0.72, 1.22); c.translate(0.0, 6.4, 0.0); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(2.15, 1); c.scale(1.18, 0.68, 1.12); c.translate(2.35, 6.6, 0.95); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(2.10, 1); c.scale(1.18, 0.68, 1.14); c.translate(-2.25, 6.5, -0.85); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(1.95, 1); c.scale(1.14, 0.70, 1.18); c.translate(-0.75, 6.6, 2.05); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(1.90, 1); c.scale(1.16, 0.68, 1.14); c.translate(0.95, 6.4, -2.0); return c; })(),
+        (() => { const c = new THREE.DodecahedronGeometry(1.65, 1); c.scale(1.12, 0.66, 1.12); c.translate(-2.15, 6.7, 1.35); return c; })(),
       ];
+      // Bright sunlit upper canopy tufts catching sky & warm streetlamp bounce
       const upperCanopyParts = [
-        (() => { const u1 = new THREE.ConeGeometry(3.3, 2.9, 9); u1.translate(0.1, 8.6, 0.1); return u1; })(),
-        (() => { const u2 = new THREE.ConeGeometry(2.2, 2.4, 8); u2.translate(-0.8, 10.2, -0.3); return u2; })(),
+        (() => { const u = new THREE.DodecahedronGeometry(2.25, 1); u.scale(1.18, 0.78, 1.15); u.translate(0.15, 8.35, 0.1); return u; })(),
+        (() => { const u = new THREE.DodecahedronGeometry(1.75, 1); u.scale(1.12, 0.74, 1.10); u.translate(1.85, 8.1, -0.75); return u; })(),
+        (() => { const u = new THREE.DodecahedronGeometry(1.72, 1); u.scale(1.12, 0.76, 1.08); u.translate(-1.55, 8.2, 0.65); return u; })(),
+        (() => { const u = new THREE.DodecahedronGeometry(1.55, 1); u.scale(1.08, 0.76, 1.08); u.translate(0.45, 9.65, -0.25); return u; })(),
+        (() => { const u = new THREE.DodecahedronGeometry(1.35, 1); u.scale(1.06, 0.80, 1.06); u.translate(-0.65, 9.85, 0.35); return u; })(),
       ];
       const lowerGeo = mergeGeometries(THREE, lowerCanopyParts);
       const upperGeo = mergeGeometries(THREE, upperCanopyParts);
       [...lowerCanopyParts, ...upperCanopyParts].forEach((g) => g.dispose());
       return [
-        { geometry: trunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.92 })) },
-        // Lower canopy catches warm golden-amber sodium uplight from highway lamps
-        { geometry: lowerGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3a5e34, emissive: 0x4a2e10, emissiveIntensity: 0.48, roughness: 0.82 })), useInstanceColor: true },
-        // Upper crown stays deeper moonlit forest green
-        { geometry: upperGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x25482c, emissive: 0x162414, emissiveIntensity: 0.30, roughness: 0.84 })), useInstanceColor: true },
+        { geometry: trunkGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x453122, roughness: 0.92 })), castShadow: true },
+        { geometry: lowerGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x265232, emissive: 0x1e2c14, emissiveIntensity: 0.24, roughness: 0.84, flatShading: true })), castShadow: true, useInstanceColor: true },
+        { geometry: upperGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3f7c46, emissive: 0x1a3016, emissiveIntensity: 0.22, roughness: 0.76, flatShading: true })), castShadow: true, useInstanceColor: true },
       ];
     })(),
 
@@ -13029,102 +13437,203 @@ export function createHkCulturalCentreAndSpaceMuseum(THREE, textures) {
 
 /**
  * 7. Panoramic Victoria Harbour Hong Kong Island Skyline (Bank of China X-Truss, Two IFC, Central Plaza, HKCEC).
- * Placed far across Victoria Harbour water so the player gets a postcard-perfect panoramic night skyline!
+ * High-resolution procedural glazed curtain-wall towers placed cleanly across Victoria Harbour water.
  */
+let _vicHarbourTexCache = null;
+function getVictoriaHarbourTextures(THREE) {
+  if (_vicHarbourTexCache) return _vicHarbourTexCache;
+  const makeCurtainTex = (baseHex, mullionHex, paneDark, paneLitA, paneLitB, cols, rows, refugeEvery = 10) => {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 512;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 512);
+    const cw = 256 / cols;
+    const rh = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rh;
+      const isRefuge = refugeEvery > 0 && (r % refugeEvery === refugeEvery - 1);
+      if (isRefuge) {
+        ctx.fillStyle = 'rgba(12, 20, 32, 0.72)';
+        ctx.fillRect(0, y, 256, rh);
+        ctx.fillStyle = mullionHex;
+        ctx.fillRect(0, y, 256, 2);
+        continue;
+      }
+      for (let c = 0; c < cols; c++) {
+        const x = c * cw;
+        const hash = ((c * 37 + r * 73 + cols * 19) % 23);
+        ctx.fillStyle = hash < 5 ? paneLitA : (hash < 8 ? paneLitB : paneDark);
+        ctx.fillRect(x + 2, y + 2, Math.max(2, cw - 4), Math.max(2, rh - 5));
+      }
+      // Floor slab spandrel band
+      ctx.fillStyle = mullionHex;
+      ctx.fillRect(0, y + rh - 3, 256, 3);
+    }
+    // Vertical aluminum mullions
+    ctx.fillStyle = mullionHex;
+    for (let c = 0; c <= cols; c++) {
+      ctx.fillRect(c * cw - 1, 0, 2, 512);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  };
+
+  _vicHarbourTexCache = {
+    ifcSilver: makeCurtainTex('#63819e', '#b9cce0', '#405f7d', '#dcecff', '#fff1cf', 8, 28, 9),
+    bocGlass: makeCurtainTex('#223850', '#7e9cb8', '#1a2d44', '#b4d8f2', '#ffecc4', 8, 28, 12),
+    champagne: makeCurtainTex('#8a8272', '#c8beaa', '#5c5850', '#fff0ce', '#dce8f2', 8, 26, 10),
+    navyOffice: makeCurtainTex('#2a3b52', '#6f859e', '#202e42', '#ffdca0', '#bcdbf5', 8, 24, 11),
+  };
+  return _vicHarbourTexCache;
+}
+
 export function createVictoriaHarbourSkyline(THREE, textures) {
   const g = new THREE.Group();
-  const darkGlass = markShared(new THREE.MeshStandardMaterial({ color: 0x162844, metalness: 0.75, roughness: 0.22 }));
-  const silverGlass = markShared(new THREE.MeshStandardMaterial({ color: 0x5c82ad, metalness: 0.72, roughness: 0.25 }));
-  const neonWhite = markShared(new THREE.MeshBasicMaterial({ color: 0xf0faff }));
-  const neonCyan = markShared(new THREE.MeshBasicMaterial({ color: 0x56f0ff }));
-  const neonGold = markShared(new THREE.MeshBasicMaterial({ color: 0xffd25a }));
-  const neonMagenta = markShared(new THREE.MeshBasicMaterial({ color: 0xff5ac8 }));
+  const vt = getVictoriaHarbourTextures(THREE);
 
-  // A. Bank of China Tower (中銀大廈 — stepped triangular crystal prisms + glowing white X-brace light lines + twin spires!)
+  const ifcGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: vt.ifcSilver, emissive: 0x263c54, emissiveIntensity: 0.28, metalness: 0.42, roughness: 0.26,
+  }));
+  const bocGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: vt.bocGlass, emissive: 0x1b2f46, emissiveIntensity: 0.34, metalness: 0.52, roughness: 0.22,
+  }));
+  const champGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: vt.champagne, emissive: 0x3b3528, emissiveIntensity: 0.26, metalness: 0.36, roughness: 0.30,
+  }));
+  const officeGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: vt.navyOffice, emissive: 0x243448, emissiveIntensity: 0.30, metalness: 0.44, roughness: 0.28,
+  }));
+  const silverFrameMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd6e2ee, metalness: 0.55, roughness: 0.32 }));
+  const warmCrownMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xe6d6ad, emissive: 0xc8aa68, emissiveIntensity: 0.45, metalness: 0.38, roughness: 0.34,
+  }));
+  const cecRoofMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.32, roughness: 0.38 }));
+  const cecRibMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c8fa6, metalness: 0.45, roughness: 0.42 }));
+  const beaconMat = markShared(new THREE.MeshBasicMaterial({ color: 0xeef8ff }));
+
+  // A. Bank of China Tower (中銀大廈 — stepped glass prisms + refined silver steel diagonal cross-bracing + twin spires)
   const boc = new THREE.Group();
   boc.position.set(0, 0, -55);
-  const bocH = [135, 108, 82, 58];
-  const bocOff = [[-7, -7], [7, -7], [-7, 7], [7, 7]];
-  for (let i = 0; i < 4; i++) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(14.0, bocH[i], 14.0), darkGlass);
-    m.position.set(bocOff[i][0], bocH[i] * 0.5 - 6, bocOff[i][1]);
-    boc.add(m);
+  const bocSpecs = [
+    [-7.2, -7.2, 134],
+    [7.2, -7.2, 106],
+    [-7.2, 7.2, 82],
+    [7.2, 7.2, 56],
+  ];
+  for (const [bx, bz, bh] of bocSpecs) {
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(14.2, bh, 14.2), bocGlassMat);
+    shaft.position.set(bx, bh * 0.5 - 6, bz);
+    boc.add(shaft);
+    // Crisp architectural sloped prism roof cap
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(14.5, 1.4, 14.5), silverFrameMat);
+    cap.position.set(bx, bh - 5.5, bz);
+    boc.add(cap);
   }
-  // Signature glowing white diagonal X-truss bands across Bank of China's harbor-facing side!
+  // Refined metallic diagonal steel X-bracing framing the glass facade (slim structural lines, not chunky blocks)
   for (let lv = 0; lv < 4; lv++) {
-    const y = 20 + lv * 26;
-    for (const ang of [0.78, -0.78]) {
-      const diag = new THREE.Mesh(new THREE.BoxGeometry(1.0, 28.0, 1.4), neonWhite);
-      diag.position.set(-14.3, y, 0);
+    const y = 16 + lv * 24;
+    const hBand = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 28.8), silverFrameMat);
+    hBand.position.set(-14.45, y - 12, 0);
+    boc.add(hBand);
+    for (const ang of [0.76, -0.76]) {
+      const diag = new THREE.Mesh(new THREE.BoxGeometry(0.55, 27.5, 0.72), silverFrameMat);
+      diag.position.set(-14.45, y, 0);
       diag.rotation.x = ang;
       boc.add(diag);
     }
   }
-  for (const sz of [-6, 6]) {
-    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.65, 36.0, 6), neonWhite);
-    spire.position.set(-7, 146, sz);
+  // Slender twin rooftop antennae
+  for (const sz of [-5.2, 5.2]) {
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 30.0, 6), silverFrameMat);
+    spire.position.set(-7.2, 143, sz);
     boc.add(spire);
   }
   g.add(boc);
 
-  // B. Two IFC (國際金融中心二期 — soaring 165u tapered silver-blue skyscraper with glowing vertical ribs & crown fins!)
+  // B. Two IFC (國際金融中心二期 — tapered silver-blue curtain-wall tower with vertical fins & sculpted open crown)
   const ifc = new THREE.Group();
   ifc.position.set(8, 0, 55);
-  const ifcCore = new THREE.Mesh(new THREE.BoxGeometry(24.0, 158.0, 24.0), silverGlass);
-  ifcCore.position.set(0, 73.0, 0);
-  const ifcTop = new THREE.Mesh(new THREE.BoxGeometry(20.0, 16.0, 20.0), silverGlass);
-  ifcTop.position.set(0, 158.0, 0);
-  ifc.add(ifcCore, ifcTop);
-  for (const rz of [-10, -4, 4, 10]) {
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.8, 162.0, 0.9), neonCyan);
-    rib.position.set(-12.2, 78.0, rz);
+  const ifcBase = new THREE.Mesh(new THREE.BoxGeometry(25.0, 124.0, 25.0), ifcGlassMat);
+  ifcBase.position.set(0, 56.0, 0);
+  const ifcMid = new THREE.Mesh(new THREE.BoxGeometry(22.2, 28.0, 22.2), ifcGlassMat);
+  ifcMid.position.set(0, 132.0, 0);
+  const ifcUpper = new THREE.Mesh(new THREE.BoxGeometry(19.2, 14.0, 19.2), ifcGlassMat);
+  ifcUpper.position.set(0, 153.0, 0);
+  ifc.add(ifcBase, ifcMid, ifcUpper);
+  for (const rz of [-9.5, -3.5, 3.5, 9.5]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.65, 152.0, 0.75), silverFrameMat);
+    rib.position.set(-12.6, 70.0, rz);
     ifc.add(rib);
   }
-  for (const cz of [-8, 0, 8]) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(2.5, 11.0, 1.4), neonWhite);
-    fin.position.set(0, 170.0, cz);
+  // Signature scalloped open crown fins around Two IFC summit
+  for (const [cx, cz] of [[-7.5, -7.5], [7.5, -7.5], [-7.5, 7.5], [7.5, 7.5], [0, -8.5], [0, 8.5], [-8.5, 0], [8.5, 0]]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(2.0, 11.5, 1.3), silverFrameMat);
+    fin.position.set(cx, 165.0, cz);
     ifc.add(fin);
   }
   g.add(ifc);
 
-  // C. Central Plaza (中環廣場 — triangular chamfered tower with golden crown & lit needle spire)
+  // C. Central Plaza (中環廣場 — champagne-gold chamfered hexagonal/triangular curtain-wall tower + tiered lantern crown)
   const cp = new THREE.Group();
   cp.position.set(16, 0, -135);
-  const cpShaft = new THREE.Mesh(new THREE.CylinderGeometry(13.0, 14.5, 134.0, 3), silverGlass);
-  cpShaft.position.set(0, 61.0, 0);
-  const cpCrown = new THREE.Mesh(new THREE.ConeGeometry(12.5, 24.0, 3), neonGold);
-  cpCrown.position.set(0, 139.0, 0);
-  const cpSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.5, 28.0, 6), neonMagenta);
-  cpSpire.position.set(0, 162.0, 0);
-  cp.add(cpShaft, cpCrown, cpSpire);
+  const cpLower = new THREE.Mesh(new THREE.CylinderGeometry(13.2, 14.4, 114.0, 6), champGlassMat);
+  cpLower.position.set(0, 51.0, 0);
+  const cpSetback = new THREE.Mesh(new THREE.CylinderGeometry(11.4, 12.6, 22.0, 6), champGlassMat);
+  cpSetback.position.set(0, 119.0, 0);
+  // Tiered architectural illuminated crown (champagne metallic + subtle glass, replacing cartoon yellow cone)
+  const cpLantern1 = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 10.8, 10.0, 6), warmCrownMat);
+  cpLantern1.position.set(0, 135.0, 0);
+  const cpLantern2 = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 8.2, 11.0, 6), warmCrownMat);
+  cpLantern2.position.set(0, 145.5, 0);
+  const cpCap = new THREE.Mesh(new THREE.ConeGeometry(4.2, 9.0, 6), silverFrameMat);
+  cpCap.position.set(0, 155.5, 0);
+  const cpSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.42, 24.0, 6), beaconMat);
+  cpSpire.position.set(0, 171.0, 0);
+  cp.add(cpLower, cpSetback, cpLantern1, cpLantern2, cpCap, cpSpire);
   g.add(cp);
 
-  // D. HKCEC (香港會議展覽中心 — sweeping white bird-wing harbourfront roof!)
+  // D. HKCEC (香港會議展覽中心 — glazed waterfront atrium + sculpted gull-wing roof shells)
   const hkcec = new THREE.Group();
   hkcec.position.set(-22, 0, -120);
-  const cecBase = new THREE.Mesh(new THREE.BoxGeometry(28.0, 20.0, 56.0), darkGlass);
-  cecBase.position.set(0, 6.0, 0);
-  hkcec.add(cecBase);
+  const cecBase = new THREE.Mesh(new THREE.BoxGeometry(28.0, 18.0, 58.0), ifcGlassMat);
+  cecBase.position.set(0, 5.0, 0);
+  const cecPodium = new THREE.Mesh(new THREE.BoxGeometry(31.0, 3.2, 62.0), cecRibMat);
+  cecPodium.position.set(0, -3.5, 0);
+  hkcec.add(cecBase, cecPodium);
   for (let w = 0; w < 3; w++) {
-    const wing = new THREE.Mesh(new THREE.CylinderGeometry(16.0, 16.0, 16.0, 10, 1, false, 0, Math.PI), neonWhite);
+    const wing = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 15.5, 16.5, 14, 1, false, 0, Math.PI), cecRoofMat);
     wing.rotation.z = Math.PI / 2;
-    wing.scale.set(1.0, 1.0, 0.55);
-    wing.position.set(0, 16.0 + w * 2.2, -16 + w * 16);
-    hkcec.add(wing);
+    wing.scale.set(1.0, 1.0, 0.52);
+    wing.position.set(0, 14.5 + w * 2.0, -17 + w * 17);
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(31.2, 1.0, 1.2), cecRibMat);
+    rib.position.set(0, 14.5 + w * 2.0, -17 + w * 17);
+    hkcec.add(wing, rib);
   }
   g.add(hkcec);
 
-  // Flanking filler skyline towers so the panorama feels wide and continuous
+  // E. Flanking textured Victoria Harbour skyscrapers with stepped setbacks & rooftop mechanical crowns
   const fillerSpecs = [
-    [18, 86, -180, neonCyan], [22, 96, -92, neonGold], [14, 108, -8, neonMagenta],
-    [18, 92, 18, neonCyan], [20, 102, 108, neonGold], [24, 80, 152, neonWhite],
+    [18, 86, -182, officeGlassMat, 16, 16],
+    [22, 98, -94, ifcGlassMat, 18, 16],
+    [14, 108, -10, champGlassMat, 17, 17],
+    [18, 92, 18, officeGlassMat, 16, 18],
+    [20, 104, 108, ifcGlassMat, 18, 16],
+    [24, 82, 152, officeGlassMat, 16, 16],
   ];
-  for (const [fx, fh, fz, lMat] of fillerSpecs) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(16.0, fh, 16.0), darkGlass);
+  for (const [fx, fh, fz, mat, fw, fd] of fillerSpecs) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), mat);
     b.position.set(fx, fh * 0.5 - 6, fz);
-    const topStrip = new THREE.Mesh(new THREE.BoxGeometry(16.6, 2.2, 16.6), lMat);
-    topStrip.position.set(fx, fh - 5.5, fz);
-    g.add(b, topStrip);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(fw * 0.72, 6.5, fd * 0.72), silverFrameMat);
+    crown.position.set(fx, fh - 2.8, fz);
+    const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.5, 1.3, fd + 0.5), silverFrameMat);
+    roofTrim.position.set(fx, fh - 6.0, fz);
+    g.add(b, crown, roofTrim);
   }
 
   void textures;

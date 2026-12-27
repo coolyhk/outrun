@@ -130,6 +130,24 @@ export const CAR_PROFILES = {
     wallRetainMult: 0.945,
     bumpBounceMult: 0.88,
   },
+  modely: {
+    // 2026 Tesla Model Y Juniper Dual-Motor AWD EV SUV:
+    // Highest chassis impact stability, planted AWD grip & instant low-end EV torque with heavier SUV drift feel
+    id: 'modely',
+    topSpeedMult: 0.996,
+    boostSpeedMult: 1.010,
+    accelMult: 1.058,
+    evLowTorque: 1.08,
+    gripMult: 1.06,
+    steerMult: 0.99,
+    driftAngleMult: 0.96,
+    driftScrubMult: 0.94,
+    driftChargeMult: 1.02,
+    boostPowerMult: 1.04,
+    collisionRetainMult: 0.72,
+    wallRetainMult: 0.955,
+    bumpBounceMult: 0.82,
+  },
   tofu: {
     // Initial D AE86 Sprinter Trueno GT-APEX ("TOFU"):
     // Lightweight touge drift specialist — ultra-agile steering, huge angle, minimal scrub & fastest boost charge
@@ -254,9 +272,16 @@ export class CarPhysics {
       this.crashYawVel = 0;
     }
 
+    const canSteer = this.speed >= 0.25;
+    const steerSpeedAuth = canSteer ? clamp((this.speed - 0.25) / 5.5, 0, 1) : 0;
     const useAnalog = Boolean(input.analogSteerActive) && Number.isFinite(input.analogSteer);
     let steerInput;
-    if (useAnalog) {
+    if (!canSteer) {
+      // Car cannot steer left or right when stopped (speed = 0); return steering cleanly to center
+      steerInput = 0;
+      this.steerAngle = lerp(this.steerAngle, 0, 1 - Math.exp(-16.0 * safeDt));
+      if (Math.abs(this.steerAngle) < 0.002) this.steerAngle = 0;
+    } else if (useAnalog) {
       // Ultra-low-latency analog filtering removes 120Hz touch micro-jitter while keeping crisp response
       steerInput = clamp(input.analogSteer, -1, 1);
       const analogRate = 32.0 * (prof.steerMult || 1);
@@ -384,7 +409,7 @@ export class CarPhysics {
     const curvature = roadSample.curvature || 0;
     const speedFactor = clamp((this.speed - 16) / (TOP_SPEED - 16), 0, 1.15);
     const cornerLoad = clamp(-curvature * this.speed * 0.45, -0.38, 0.38);
-    const normalSlip = -(this.steerAngle * (0.085 + 0.115 * speedFactor) + cornerLoad * 0.065 * speedFactor);
+    const normalSlip = -(this.steerAngle * (0.085 + 0.115 * speedFactor) * steerSpeedAuth + cornerLoad * 0.065 * speedFactor);
     this.normalSlipFactor = !this.drifting && !this.offroad
       ? clamp((Math.abs(this.steerAngle) * 0.85 + Math.abs(cornerLoad) * 0.5) * speedFactor, 0, 1)
       : 0;
@@ -442,19 +467,26 @@ export class CarPhysics {
     const grip = (this.drifting ? 6.2 : 7.8) * prof.gripMult;
 
     let targetLat;
-    if (this.drifting) {
+    if (!canSteer) {
+      targetLat = 0;
+    } else if (this.drifting) {
       const steerIntoDrift = steerInput * this.driftDir;
       const driftSteerLat = this.steerAngle * (steerIntoDrift > 0 ? 17.6 : 15.6) * (0.38 + 0.62 * clamp(this.speed / 35, 0, 1));
       targetLat = driftSteerLat + this.driftDir * 2.6;
     } else {
-      targetLat = this.steerAngle * 16.8 * (0.35 + 0.65 * clamp(this.speed / 35, 0, 1));
+      targetLat = this.steerAngle * 16.8 * steerSpeedAuth * (0.35 + 0.65 * clamp(this.speed / 35, 0, 1));
     }
 
     // Thrilling yet forgiving centrifugal force pulling outward on bends
     const centrifugal = clamp(-this.speed * this.speed * curvature * 0.24, -12.0, 12.0);
     const combinedTargetLat = targetLat + centrifugal;
 
-    this.latVel = lerp(this.latVel, combinedTargetLat, 1 - Math.exp(-grip * safeDt));
+    if (!canSteer) {
+      this.latVel = lerp(this.latVel, 0, 1 - Math.exp(-18.0 * safeDt));
+      if (Math.abs(this.latVel) < 0.01) this.latVel = 0;
+    } else {
+      this.latVel = lerp(this.latVel, combinedTargetLat, 1 - Math.exp(-grip * safeDt));
+    }
     this.d += this.latVel * safeDt;
 
     // 4. Shoulder, Outer Guardrails & Y-Fork Gore Wedge (per-car wall momentum retention!)
