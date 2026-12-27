@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261226l';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226l';
+import { createTextureLibrary } from './textures.js?v=20261226m';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226m';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226l';
+} from './track3d.js?v=20261226m';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,8 +22,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261226l';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226l';
+} from './physics.js?v=20261226m';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226m';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -165,10 +165,22 @@ const TRAFFIC_PRESETS = {
 const MAX_TRAFFIC_POOL = TRAFFIC_PRESETS.JAM.count; // 30 (>= 1.5x HIGH cap)
 
 const CAMERA_MODES = [
-  { id: 'chase', label: 'CHASE', back: 6.2, height: 2.02, lookAhead: 24.0, baseFov: 54 },
-  { id: 'close', label: 'CLOSE', back: 4.8, height: 1.70, lookAhead: 22.0, baseFov: 56 },
-  { id: 'hood', label: 'HOOD', back: 0.34, height: 1.19, lookAhead: 34.0, baseFov: 64 },
+  { id: 'chase', label: 'CHASE', back: 6.2, height: 2.08, lookAhead: 24.0, baseFov: 54 },
+  { id: 'close', label: 'CLOSE', back: 4.75, height: 2.16, lookAhead: 25.0, baseFov: 56 },
+  { id: 'hood', label: 'HOOD', back: 0.34, height: 1.24, lookAhead: 34.0, baseFov: 64 },
 ];
+
+// Per-car hood-cam eye offsets in bodyGroup local space (cleanly above cowl/windshield base, zero body clipping!)
+const HOOD_CAM_BY_CAR = {
+  f40:       { y: 1.06, z: -0.82, lookY: 0.84 },
+  blackbird: { y: 1.08, z: -0.80, lookY: 0.86 },
+  devilz:    { y: 1.10, z: -0.54, lookY: 0.88 },
+  r34:       { y: 1.12, z: -0.82, lookY: 0.90 },
+  model3:    { y: 1.12, z: -0.84, lookY: 0.90 },
+  modely:    { y: 1.32, z: -0.86, lookY: 1.06 },
+  tofu:      { y: 1.09, z: -0.78, lookY: 0.87 },
+  imp:       { y: 1.14, z: -0.82, lookY: 0.92 },
+};
 
 const TRAFFIC_SPECS = [
   { variant: 'sport', color: 0xe63946, minSpd: 34, maxSpd: 45 },
@@ -1882,6 +1894,14 @@ class Outrun3DGame {
       const carParam = (params.get('car') || '').toLowerCase();
       if (carParam && PLAYER_CARS[carParam]) {
         this.setPlayerCar(carParam);
+      }
+      const camParam = (params.get('cam') || '').toLowerCase();
+      if (camParam) {
+        const idx = CAMERA_MODES.findIndex((m) => m.id === camParam);
+        if (idx >= 0) {
+          this.camModeIdx = idx;
+          if (this.ui?.btnCam) this.ui.btnCam.textContent = CAMERA_MODES[idx].label;
+        }
       }
       const warpParam = params.get('warp');
       if (warpParam) {
@@ -5959,11 +5979,12 @@ class Outrun3DGame {
     const isPortrait = aspect < 1.05;
 
     if (isHood) {
-      // Thrilling low Hood/Bonnet Cam locked to the sprung chassis ahead of roof/windshield framing the F40 nose & NACA ducts!
+      // Thrilling Hood/Bonnet Cam calibrated per car so it always sits cleanly above the cowl & frames the hood with zero clipping!
+      const hoodCfg = HOOD_CAM_BY_CAR[this.carId] || HOOD_CAM_BY_CAR.f40;
       const hoodMat = (this.player.bodyGroup || this.player.group).matrixWorld;
-      this._v0.set(0, 0.98, -0.84).applyMatrix4(hoodMat);
-      this._v1.set(0, 0.76, -28.0).applyMatrix4(hoodMat);
-      const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.physics.d * 0.9, 0.95);
+      this._v0.set(0, hoodCfg.y, hoodCfg.z).applyMatrix4(hoodMat);
+      this._v1.set(0, hoodCfg.lookY, -28.0).applyMatrix4(hoodMat);
+      const rawLook = this.course.worldPos(this.physics.s + cm.lookAhead, this.physics.d * 0.9, hoodCfg.lookY + 0.14);
       this.camPos.copy(this._v0);
       this.camLook.set(
         lerp(this._v1.x, rawLook.x, 0.42),
@@ -5972,9 +5993,9 @@ class Outrun3DGame {
       );
       this.camLatD = this.physics.d;
       this.camBackDist = cm.back;
-      this.camHeight = cm.height;
+      this.camHeight = hoodCfg.y;
       this.camLookD = this.physics.d * 0.9;
-      this.camLookYOff = 0.95;
+      this.camLookYOff = hoodCfg.lookY + 0.14;
       this.camInitialized = true;
     } else {
       // Smooth ONLY spline-relative offsets (never world-space longitudinal s!), so camera NEVER rubber-bands far behind at 300+ km/h!
@@ -5985,9 +6006,11 @@ class Outrun3DGame {
       const activeStg = this.course.getActiveStage(this.physics.s);
       const localS = activeStg ? this.physics.s - activeStg.startGlobalS : 0;
       const inTunnel = isInTunnelBore(roadPose.biomeId, localS / STAGE_LEN);
-      const targetHeight = cm.height + (isPortrait ? 0.35 : 0) - 0.14 * di + (this.mode === 'title' ? 0.45 : 0) - (inTunnel ? 0.42 : 0);
+      const suvLift = this.carId === 'modely' ? (cm.id === 'close' ? 0.24 : 0.14) : 0;
+      const tunnelDrop = inTunnel ? (cm.id === 'close' ? 0.22 : 0.36) : 0;
+      const targetHeight = cm.height + suvLift + (isPortrait ? 0.35 : 0) - 0.14 * di + (this.mode === 'title' ? 0.45 : 0) - tunnelDrop;
       const targetLookD = this.physics.d * 0.68;
-      const targetLookYOff = 0.92;
+      const targetLookYOff = cm.id === 'close' ? 1.06 : 0.95;
 
       if (!this.camInitialized) {
         this.camLatD = targetLatD;

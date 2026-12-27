@@ -2986,48 +2986,29 @@ function buildWanganHeroCar(THREE, textures, carId) {
     bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(spoilerCurveY, 20, 0.025, 6, false), satinBlackMat));
     addMesh(new THREE.BoxGeometry(0.46, 0.018, 0.024), brakeLightMat, 0, 1.465, 0.96, 0.34, 0, 0);
 
-    // 5. Signature 2026 Model Y Juniper Coast-to-Coast Indirect Crimson Rear LED Light Bar!
+    // 5. Signature 2026 Model Y Juniper Coast-to-Coast Straight Red Horizontal LED Light Bar!
     const juniperHousingMat = new THREE.MeshPhysicalMaterial({
       color: 0x160a0e,
-      roughness: 0.12,
+      roughness: 0.14,
       metalness: 0.22,
       clearcoat: 1.0,
-      envMapIntensity: 0.90,
+      envMapIntensity: 0.85,
     });
     juniperHousingMat.userData = { ...lock };
 
-    const rearChannelCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.84, 0.905, 2.145),
-      new THREE.Vector3(-0.62, 0.922, 2.198),
-      new THREE.Vector3( 0.00, 0.928, 2.212),
-      new THREE.Vector3( 0.62, 0.922, 2.198),
-      new THREE.Vector3( 0.84, 0.905, 2.145),
-    ]);
-    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rearChannelCurve, 26, 0.056, 8, false), juniperHousingMat));
+    // Slim dark recessed tailgate housing behind the light bar (never occludes the red bar!)
+    addMesh(new THREE.BoxGeometry(1.64, 0.082, 0.034), juniperHousingMat, 0, 0.918, 2.202);
+    // Crisp, continuous STRAIGHT glowing crimson-red horizontal light bar spanning the entire rear tailgate
+    addMesh(new THREE.BoxGeometry(1.62, 0.038, 0.030), brakeLightMat, 0, 0.920, 2.228);
+    // Subtle straight indirect-glow crimson under-strip for Juniper diffused tailgate bar feel
+    addMesh(new THREE.BoxGeometry(1.54, 0.016, 0.022), brakeLightMat, 0, 0.892, 2.222);
 
-    // Continuous blazing crimson Juniper rear light blade spanning full width of tailgate!
-    const rearBladeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.83, 0.908, 2.172),
-      new THREE.Vector3(-0.60, 0.925, 2.226),
-      new THREE.Vector3( 0.00, 0.930, 2.240),
-      new THREE.Vector3( 0.60, 0.925, 2.226),
-      new THREE.Vector3( 0.83, 0.908, 2.172),
-    ]);
-    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rearBladeCurve, 28, 0.024, 8, false), brakeLightMat));
-    // Secondary crisp upper indirect glow ribbon inside the Juniper channel
-    const rearUpperBlade = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.78, 0.946, 2.182),
-      new THREE.Vector3( 0.00, 0.960, 2.238),
-      new THREE.Vector3( 0.78, 0.946, 2.182),
-    ]);
-    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rearUpperBlade, 22, 0.011, 6, false), brakeLightMat));
-
-    // Side C-hooks & lower reflectors + reverse LED slits
+    // Subtle lower reflectors & flush reverse LED slits
     for (const s of [-1, 1]) {
-      addMesh(new THREE.BoxGeometry(0.16, 0.020, 0.024), reverseLightMat, s * 0.62, 0.865, 2.215, 0, s * 0.16, 0);
-      addMesh(new THREE.BoxGeometry(0.26, 0.026, 0.026), brakeLightMat, s * 0.58, 0.42, 2.185, 0, s * 0.20, 0);
+      addMesh(new THREE.BoxGeometry(0.14, 0.016, 0.022), reverseLightMat, s * 0.62, 0.862, 2.214, 0, s * 0.14, 0);
+      addMesh(new THREE.BoxGeometry(0.24, 0.022, 0.024), brakeLightMat, s * 0.58, 0.42, 2.185, 0, s * 0.20, 0);
     }
-    brakeFlarePositions.push([-0.68, 0.92, 2.29], [0, 0.93, 2.30], [0.68, 0.92, 2.29]);
+    brakeFlarePositions.push([-0.62, 0.92, 2.275], [0, 0.92, 2.278], [0.62, 0.92, 2.275]);
 
     // 6. Crisp Spaced Dark-Silver "T E S L A" Rear Wordmark + Recessed License Plate + SUV Rear Diffuser
     const wordMatY = new THREE.MeshBasicMaterial({
