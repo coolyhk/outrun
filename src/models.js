@@ -1823,12 +1823,12 @@ function buildWanganHeroCar(THREE, textures, carId) {
         })
       : isModel3
         ? new THREE.MeshPhysicalMaterial({
-            color: 0x565960, // 2026 Tesla Model 3 Highland Stealth Matte Graphite Grey
-            metalness: 0.26,
-            roughness: 0.42,
-            clearcoat: 0.24,
-            clearcoatRoughness: 0.36,
-            envMapIntensity: 0.68,
+            color: 0x3b4048, // Official 2024-2026 Tesla Model 3 Highland Stealth Grey Gloss Metallic
+            metalness: 0.56,
+            roughness: 0.17,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.05,
+            envMapIntensity: 0.96,
           })
         : isModelY
           ? new THREE.MeshPhysicalMaterial({
@@ -2509,18 +2509,24 @@ function buildWanganHeroCar(THREE, textures, carId) {
     exhaustTipSpecs.push({ x: -0.60, y: 0.24, z: 2.22, wide: 1.25, titanium: true });
   } else if (isModel3) {
     // =========================================================================
-    // 4. MODEL 3 — 2026 Tesla Model 3 Highland (Stealth Matte Grey · Organic Lofted Sculpt)
+    // 4. MODEL 3 — Official 2024-2026 Tesla Model 3 Highland (Stealth Grey Metallic)
+    //    Rebuilt to match the official Tesla rear & elevated chase renderings:
+    //    - Wide sculpted haunches + integrated body-colored upturned ducktail crest
+    //    - Panoramic tinted fastback glass roof & smooth tapering body-colored C-pillars
+    //    - Razor-sharp asymmetric C-shaped ("crab-claw") taillights (long tapered upper arm, shorter lower arm, luminous inner core)
+    //    - Spaced "T E S L A" wordmark + horizontal trunk crease + curved trapezoidal trunk-lid seam & wide sleek white plate
+    //    - Sculpted dark lower rear diffuser with bright upper arch border, dual slim horizontal red reflectors & undulating lower wave lip
     // =========================================================================
     wheelBaseFrontZ = -1.36;
     wheelBaseRearZ = 1.32;
-    trackFrontX = 0.785;
-    trackRearX = 0.805;
+    trackFrontX = 0.775;
+    trackRearX = 0.790;
     frontRadius = 0.335;
     rearRadius = 0.34;
-    plateSpec = { code: 'EV 2026', top: 'MODEL 3', y: 0.48, z: 2.138 };
+    plateSpec = { code: 'EV 2026', top: 'MODEL 3', y: 0.625, z: 2.150, w: 0.56, h: 0.145 };
 
-    // Helper: smooth closed 3D lofted shell from front (-Z) to rear (+Z) with verified outward normals
-    const buildLoftedShell = (stations) => {
+    // Helper: smooth closed 3D lofted shell from front (-Z) to rear (+Z) with crisp flat-sculpted rear fascia cap
+    const buildLoftedShell = (stations, rearBulge = 0.004) => {
       const ringPts = stations[0].pts.length;
       const positions = [];
       const indices = [];
@@ -2547,18 +2553,18 @@ function buildWanganHeroCar(THREE, textures, carId) {
       const s0 = stations[0];
       let cy0 = 0;
       for (let j = 0; j < ringPts; j++) cy0 += s0.pts[j][1];
-      positions.push(0, cy0 / ringPts, s0.z - 0.015);
+      positions.push(0, cy0 / ringPts, s0.z - 0.012);
       for (let j = 0; j < ringPts; j++) {
         const jn = (j + 1) % ringPts;
         indices.push(cFrontIdx, jn, j);
       }
-      // Rear cap (facing +Z)
+      // Rear cap (facing +Z, crisp sculpted tailgate plane)
       const cRearIdx = positions.length / 3;
       const sLast = stations[stations.length - 1];
       const baseLast = (stations.length - 1) * ringPts;
       let cyL = 0;
       for (let j = 0; j < ringPts; j++) cyL += sLast.pts[j][1];
-      positions.push(0, cyL / ringPts, sLast.z + 0.015);
+      positions.push(0, cyL / ringPts, sLast.z + rearBulge);
       for (let j = 0; j < ringPts; j++) {
         const jn = (j + 1) % ringPts;
         indices.push(cRearIdx, baseLast + j, baseLast + jn);
@@ -2570,143 +2576,172 @@ function buildWanganHeroCar(THREE, textures, carId) {
       return geo;
     };
 
-    // Build symmetrical 14-point rounded automotive cross-section (bottom -> right -> top -> left)
+    // Build symmetrical 12-point smooth automotive cross-section (bottom -> right -> top -> left)
     const makeCarRing = (yBot, yMid, yBelt, yTop, wBot, wMid, wShoulder, wTop) => [
       [0, yBot],
-      [wBot, yBot + 0.03],
+      [wBot, yBot + 0.025],
       [wMid, yMid],
-      [wShoulder, yBelt - 0.04],
+      [wShoulder, yBelt - 0.035],
       [wTop, yBelt + 0.015],
       [wTop * 0.56, yTop - 0.008],
       [0, yTop],
       [-wTop * 0.56, yTop - 0.008],
       [-wTop, yBelt + 0.015],
-      [-wShoulder, yBelt - 0.04],
+      [-wShoulder, yBelt - 0.035],
       [-wMid, yMid],
-      [-wBot, yBot + 0.03],
+      [-wBot, yBot + 0.025],
     ];
 
-    // 1. Sculpted Organic Model 3 Highland Lower Body (tapered aero nose -> curved doors -> muscular rear haunches -> upturned ducktail)
+    // 1. Sculpted Organic Model 3 Highland Body (wide planted haunches -> smooth body-colored upturned ducktail -> crisp rear tailgate!)
     const bodyStations = [
-      // Razor grille-less Highland front bumper tip
+      // Razor grille-less Highland front nose tip
       { z: -2.22, pts: makeCarRing(0.24, 0.34, 0.44, 0.46, 0.62, 0.72, 0.68, 0.56) },
-      // Sleek sloping nose & headlight brow
+      // Sleek sloping nose & squinting headlight brow
       { z: -2.02, pts: makeCarRing(0.21, 0.40, 0.56, 0.59, 0.76, 0.87, 0.84, 0.72) },
       // Front fender crest over front wheels
-      { z: -1.42, pts: makeCarRing(0.20, 0.46, 0.73, 0.75, 0.83, 0.94, 0.90, 0.78) },
+      { z: -1.42, pts: makeCarRing(0.20, 0.46, 0.73, 0.75, 0.83, 0.945, 0.905, 0.78) },
       // Windshield cowl base
-      { z: -0.84, pts: makeCarRing(0.20, 0.48, 0.81, 0.82, 0.82, 0.92, 0.89, 0.79) },
-      // Mid-door subtle coke-bottle waist
-      { z: -0.05, pts: makeCarRing(0.20, 0.50, 0.84, 0.85, 0.82, 0.93, 0.90, 0.80) },
+      { z: -0.84, pts: makeCarRing(0.20, 0.48, 0.81, 0.82, 0.82, 0.925, 0.895, 0.79) },
+      // Mid-door sleek waist
+      { z: -0.05, pts: makeCarRing(0.20, 0.50, 0.84, 0.85, 0.82, 0.935, 0.905, 0.80) },
       // Rising muscular rear fender haunch
-      { z: 0.78,  pts: makeCarRing(0.21, 0.52, 0.87, 0.88, 0.84, 0.96, 0.94, 0.82) },
-      // Widest sculpted rear quarter over rear wheels
-      { z: 1.34,  pts: makeCarRing(0.22, 0.55, 0.90, 0.91, 0.84, 0.965, 0.94, 0.81) },
-      // Trunk deck transition behind rear glass
-      { z: 1.72,  pts: makeCarRing(0.24, 0.57, 0.91, 0.93, 0.80, 0.92, 0.89, 0.76) },
-      // Sculpted upturned Highland ducktail trunk lip
-      { z: 2.02,  pts: makeCarRing(0.27, 0.58, 0.89, 0.945, 0.74, 0.86, 0.83, 0.70) },
-      // Clean rounded tapered Highland rear fascia
-      { z: 2.13,  pts: makeCarRing(0.30, 0.54, 0.84, 0.89, 0.68, 0.80, 0.76, 0.62) },
+      { z: 0.78,  pts: makeCarRing(0.21, 0.53, 0.875, 0.89, 0.85, 0.975, 0.95, 0.82) },
+      // Widest sculpted rear quarter over tucked rear wheels
+      { z: 1.34,  pts: makeCarRing(0.21, 0.56, 0.905, 0.92, 0.86, 0.99, 0.96, 0.82) },
+      // Rear deck transition behind panoramic rear glass
+      { z: 1.70,  pts: makeCarRing(0.22, 0.58, 0.915, 0.942, 0.83, 0.955, 0.925, 0.78) },
+      // Integrated body-colored sculpted Highland upturned ducktail crest (no aftermarket black lip!)
+      { z: 2.00,  pts: makeCarRing(0.23, 0.58, 0.905, 0.968, 0.79, 0.915, 0.885, 0.73) },
+      // Rear tailgate shoulder bevel
+      { z: 2.09,  pts: makeCarRing(0.23, 0.55, 0.875, 0.932, 0.75, 0.885, 0.855, 0.69) },
+      // Clean vertical-sculpted Highland rear tailgate & lower bumper plane
+      { z: 2.135, pts: makeCarRing(0.22, 0.50, 0.835, 0.880, 0.71, 0.845, 0.810, 0.64) },
     ];
-    const m3BodyMesh = new THREE.Mesh(buildLoftedShell(bodyStations), paintMat);
+    const m3BodyMesh = new THREE.Mesh(buildLoftedShell(bodyStations, 0.004), paintMat);
     m3BodyMesh.castShadow = true;
     m3BodyMesh.receiveShadow = true;
     bodyGroup.add(m3BodyMesh);
 
-    // 2. Seamless Teardrop Panoramic All-Glass Fastback Canopy (ZERO rollcage — pure smooth Tesla glass dome!)
+    // Subtle body-colored ducktail ridge catching crisp top highlights (matches photo-1 & photo-2!)
+    const ducktailCrestCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.74, 0.905, 2.025),
+      new THREE.Vector3(-0.38, 0.948, 2.055),
+      new THREE.Vector3( 0.00, 0.962, 2.066),
+      new THREE.Vector3( 0.38, 0.948, 2.055),
+      new THREE.Vector3( 0.74, 0.905, 2.025),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(ducktailCrestCurve, 22, 0.024, 8, false), paintMat));
+
+    // 2. Seamless Teardrop Panoramic All-Glass Fastback Canopy (glossy dark tint showing sculpted cabin & headrests!)
     const makeGlassRing = (yBase, yMid, yPeak, wBase, wMid, wTop) => [
       [0, yBase - 0.02],
       [wBase, yBase],
       [wMid, yMid],
-      [wTop, yPeak - 0.028],
-      [wTop * 0.52, yPeak - 0.006],
+      [wTop, yPeak - 0.024],
+      [wTop * 0.54, yPeak - 0.005],
       [0, yPeak],
-      [-wTop * 0.52, yPeak - 0.006],
-      [-wTop, yPeak - 0.028],
+      [-wTop * 0.54, yPeak - 0.005],
+      [-wTop, yPeak - 0.024],
       [-wMid, yMid],
       [-wBase, yBase],
     ];
     const m3GlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0b111a,
-      metalness: 0.16,
-      roughness: 0.06,
+      color: 0x0b121c,
+      metalness: 0.18,
+      roughness: 0.05,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      envMapIntensity: 1.35,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.45,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.84,
     });
     m3GlassMat.userData = { ...lock };
 
     const canopyStations = [
-      { z: -0.84, pts: makeGlassRing(0.79, 0.81, 0.83, 0.76, 0.74, 0.68) },
-      { z: -0.52, pts: makeGlassRing(0.81, 0.96, 1.04, 0.77, 0.71, 0.61) },
-      { z: -0.14, pts: makeGlassRing(0.83, 1.08, 1.26, 0.78, 0.68, 0.56) },
-      { z: 0.24,  pts: makeGlassRing(0.84, 1.12, 1.30, 0.78, 0.68, 0.55) },
-      { z: 0.64,  pts: makeGlassRing(0.86, 1.10, 1.26, 0.78, 0.69, 0.54) },
-      { z: 1.06,  pts: makeGlassRing(0.88, 1.05, 1.15, 0.77, 0.69, 0.56) },
-      { z: 1.44,  pts: makeGlassRing(0.89, 0.97, 1.01, 0.74, 0.68, 0.60) },
-      { z: 1.70,  pts: makeGlassRing(0.89, 0.91, 0.92, 0.70, 0.66, 0.60) },
+      { z: -0.84, pts: makeGlassRing(0.80, 0.82, 0.84, 0.75, 0.73, 0.67) },
+      { z: -0.50, pts: makeGlassRing(0.82, 0.98, 1.07, 0.76, 0.70, 0.60) },
+      { z: -0.10, pts: makeGlassRing(0.84, 1.10, 1.28, 0.77, 0.67, 0.55) },
+      { z:  0.28, pts: makeGlassRing(0.85, 1.13, 1.31, 0.77, 0.67, 0.545) },
+      { z:  0.68, pts: makeGlassRing(0.87, 1.11, 1.27, 0.77, 0.68, 0.545) },
+      { z:  1.10, pts: makeGlassRing(0.89, 1.05, 1.16, 0.76, 0.68, 0.56) },
+      { z:  1.46, pts: makeGlassRing(0.90, 0.98, 1.03, 0.73, 0.67, 0.59) },
+      { z:  1.68, pts: makeGlassRing(0.90, 0.93, 0.945, 0.68, 0.64, 0.58) },
     ];
-    bodyGroup.add(new THREE.Mesh(buildLoftedShell(canopyStations), m3GlassMat));
+    bodyGroup.add(new THREE.Mesh(buildLoftedShell(canopyStations, 0.004), m3GlassMat));
 
-    // Clean minimalist dark cabin interior + subtle white headrests + glowing 15.4" floating center screen (NO rollcage!)
-    addMesh(new THREE.BoxGeometry(1.22, 0.18, 1.65), interiorMat, 0, 0.79, 0.16);
+    // Minimalist dark Tesla cabin interior visible cleanly through panoramic rear glass (front + rear headrests!)
+    const m3SeatMat = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.78 });
+    addMesh(new THREE.BoxGeometry(1.24, 0.18, 1.72), interiorMat, 0, 0.80, 0.24);
     for (const sx of [-0.28, 0.28]) {
-      addMesh(new THREE.BoxGeometry(0.24, 0.22, 0.08), seatMat, sx, 0.98, 0.18, 0.18, 0, 0);
-      addMesh(new THREE.BoxGeometry(0.18, 0.10, 0.07), seatMat, sx, 1.10, 0.21);
+      // Front sculpted Tesla seats + headrests
+      addMesh(new THREE.BoxGeometry(0.24, 0.22, 0.08), m3SeatMat, sx, 0.99, 0.16, 0.16, 0, 0);
+      addMesh(new THREE.BoxGeometry(0.18, 0.10, 0.07), m3SeatMat, sx, 1.11, 0.19);
+      // Rear bench headrests visible through the panoramic rear glass (just like photo-1 & photo-2!)
+      addMesh(new THREE.BoxGeometry(0.19, 0.12, 0.07), m3SeatMat, sx * 1.08, 1.02, 0.96, 0.12, 0, 0);
     }
-    addMesh(new THREE.BoxGeometry(0.28, 0.16, 0.02), new THREE.MeshBasicMaterial({ color: 0x74d4ff }), 0, 0.92, -0.44, -0.14, 0, 0);
+    // Floating 15.4" center display
+    addMesh(new THREE.BoxGeometry(0.28, 0.16, 0.02), new THREE.MeshBasicMaterial({ color: 0x74d4ff }), 0, 0.93, -0.44, -0.14, 0, 0);
+    // Subtle high-mount center 3rd brake light tucked cleanly at base of panoramic rear glass
+    addMesh(new THREE.BoxGeometry(0.42, 0.014, 0.020), brakeLightMat, 0, 1.255, 0.74, 0.34, 0, 0);
 
-    // Sculpted Matte-Grey Curved Roof Cant Rails & Satin-Black Chrome-Delete Window Trim (flush with teardrop canopy!)
+    // Sculpted Stealth-Grey Curved Roof Cant Rails / C-Pillars + Matte-Black Chrome-Delete Window Trim + Wing Mirrors
+    const mirrorGlassMat = new THREE.MeshStandardMaterial({
+      color: 0xdce6f2,
+      emissive: 0x3b4858,
+      emissiveIntensity: 0.45,
+      metalness: 0.82,
+      roughness: 0.12,
+    });
+    mirrorGlassMat.userData = { ...lock };
+
     for (const s of [-1, 1]) {
+      // Smooth continuous body-colored A-pillar -> roof rail -> tapering C-pillar framing the panoramic glass (photo-2!)
       const railCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(s * 0.72, 0.82, -0.80),
-        new THREE.Vector3(s * 0.61, 1.07, -0.34),
-        new THREE.Vector3(s * 0.545, 1.255, 0.20),
-        new THREE.Vector3(s * 0.545, 1.225, 0.66),
-        new THREE.Vector3(s * 0.64, 1.045, 1.22),
-        new THREE.Vector3(s * 0.69, 0.915, 1.66),
+        new THREE.Vector3(s * 0.72, 0.83, -0.80),
+        new THREE.Vector3(s * 0.61, 1.08, -0.34),
+        new THREE.Vector3(s * 0.545, 1.265, 0.24),
+        new THREE.Vector3(s * 0.545, 1.235, 0.68),
+        new THREE.Vector3(s * 0.635, 1.06, 1.24),
+        new THREE.Vector3(s * 0.685, 0.935, 1.66),
       ]);
-      const railMesh = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 22, 0.024, 8, false), paintMat);
-      bodyGroup.add(railMesh);
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 24, 0.032, 8, false), paintMat));
 
-      // Slim satin-black window surround & flush B-pillar
+      // Slim matte-black window surround & flush B-pillar
       const trimCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(s * 0.76, 0.82, -0.68),
-        new THREE.Vector3(s * 0.77, 0.85, 0.15),
-        new THREE.Vector3(s * 0.76, 0.88, 1.05),
-        new THREE.Vector3(s * 0.70, 0.95, 1.38),
+        new THREE.Vector3(s * 0.755, 0.83, -0.68),
+        new THREE.Vector3(s * 0.765, 0.86, 0.16),
+        new THREE.Vector3(s * 0.755, 0.89, 1.06),
+        new THREE.Vector3(s * 0.695, 0.96, 1.38),
       ]);
-      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(trimCurve, 14, 0.013, 6, false), satinBlackMat));
-      addExactStrut(THREE, bodyGroup, [s * 0.76, 0.84, 0.22], [s * 0.56, 1.23, 0.22], 0.042, 0.020, satinBlackMat);
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(trimCurve, 14, 0.014, 6, false), satinBlackMat));
+      addExactStrut(THREE, bodyGroup, [s * 0.755, 0.85, 0.24], [s * 0.56, 1.24, 0.24], 0.042, 0.020, satinBlackMat);
 
-      // Sculpted dark wheel-well arch liners (tucks wheels cleanly into rounded fenders)
-      const fArch = new THREE.TorusGeometry(frontRadius + 0.025, 0.045, 8, 18, Math.PI);
+      // Sculpted dark wheel-well arch liners (wheels tucked cleanly inside wide fenders)
+      const fArch = new THREE.TorusGeometry(frontRadius + 0.025, 0.046, 8, 18, Math.PI);
       fArch.rotateY(Math.PI * 0.5);
-      addMesh(fArch, satinBlackMat, s * 0.90, frontRadius, wheelBaseFrontZ);
-      const rArch = new THREE.TorusGeometry(rearRadius + 0.025, 0.048, 8, 18, Math.PI);
+      addMesh(fArch, satinBlackMat, s * 0.905, frontRadius, wheelBaseFrontZ);
+      const rArch = new THREE.TorusGeometry(rearRadius + 0.025, 0.050, 8, 18, Math.PI);
       rArch.rotateY(Math.PI * 0.5);
-      addMesh(rArch, satinBlackMat, s * 0.925, rearRadius, wheelBaseRearZ);
+      addMesh(rArch, satinBlackMat, s * 0.935, rearRadius, wheelBaseRearZ);
 
       // Clean satin-black rocker sill skirt
-      addMesh(new THREE.BoxGeometry(0.08, 0.045, 1.96), satinBlackMat, s * 0.88, 0.195, -0.02);
+      addMesh(new THREE.BoxGeometry(0.08, 0.045, 1.96), satinBlackMat, s * 0.885, 0.195, -0.02);
 
-      // Sculpted aerodynamic Model 3 side wing mirrors
-      addMesh(new THREE.BoxGeometry(0.14, 0.028, 0.045), satinBlackMat, s * 0.85, 0.86, -0.56);
+      // Sculpted Model 3 aero side wing mirrors with bright rear-facing mirror glass (visible in photo-1 & photo-2!)
+      addMesh(new THREE.BoxGeometry(0.14, 0.026, 0.045), satinBlackMat, s * 0.855, 0.87, -0.56);
       const mirCap = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), paintMat);
-      mirCap.scale.set(1.25, 0.62, 0.88);
-      mirCap.position.set(s * 0.96, 0.88, -0.54);
+      mirCap.scale.set(1.28, 0.62, 0.86);
+      mirCap.position.set(s * 0.97, 0.89, -0.54);
       bodyGroup.add(mirCap);
+      addMesh(new THREE.BoxGeometry(0.15, 0.072, 0.014), mirrorGlassMat, s * 0.975, 0.892, -0.472, 0, s * -0.10, 0);
 
       // Flush matte-black Highland front & rear door handles
-      addMesh(new THREE.BoxGeometry(0.02, 0.024, 0.14), satinBlackMat, s * 0.935, 0.72, 0.04);
-      addMesh(new THREE.BoxGeometry(0.02, 0.024, 0.14), satinBlackMat, s * 0.945, 0.75, 0.82);
+      addMesh(new THREE.BoxGeometry(0.02, 0.024, 0.14), satinBlackMat, s * 0.94, 0.72, 0.04);
+      addMesh(new THREE.BoxGeometry(0.02, 0.024, 0.14), satinBlackMat, s * 0.955, 0.75, 0.82);
 
-      // Sleek squinting 2026 Highland LED headlights + razor white DRL brow
-      addMesh(new THREE.BoxGeometry(0.46, 0.068, 0.14), satinBlackMat, s * 0.58, 0.52, -2.07, 0.10, s * -0.28, 0);
-      addMesh(new THREE.BoxGeometry(0.44, 0.026, 0.045), headLensMat, s * 0.59, 0.515, -2.115, 0.10, s * -0.28, 0);
+      // Sleek squinting 2024-2026 Highland LED headlights + razor white DRL brow (tucked flush into sloping nose!)
+      addMesh(new THREE.BoxGeometry(0.44, 0.048, 0.11), satinBlackMat, s * 0.58, 0.488, -2.075, 0.14, s * -0.28, 0);
+      addMesh(new THREE.BoxGeometry(0.42, 0.022, 0.042), headLensMat, s * 0.59, 0.490, -2.118, 0.14, s * -0.28, 0);
       // Outer vertical Highland aero air-curtain intake slot
       addMesh(new THREE.BoxGeometry(0.045, 0.11, 0.04), satinBlackMat, s * 0.68, 0.34, -2.18);
     }
@@ -2716,76 +2751,161 @@ function buildWanganHeroCar(THREE, textures, carId) {
     addMesh(new THREE.BoxGeometry(1.06, 0.085, 0.05), satinBlackMat, 0, 0.27, -2.21);
     addMesh(new THREE.BoxGeometry(1.52, 0.03, 0.16), satinBlackMat, 0, 0.20, -2.12);
 
-    // 3. Sleek Carbon Highland Performance Trunk Ducktail Lip Spoiler (hugged flush along curved rear deck — no origin displacement!)
-    const spoilerCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.68, 0.905, 2.025),
-      new THREE.Vector3(-0.35, 0.935, 2.060),
-      new THREE.Vector3(0.0, 0.946, 2.072),
-      new THREE.Vector3(0.35, 0.935, 2.060),
-      new THREE.Vector3(0.68, 0.905, 2.025),
-    ]);
-    const spoilerGeo = new THREE.TubeGeometry(spoilerCurve, 20, 0.022, 6, false);
-    bodyGroup.add(new THREE.Mesh(spoilerGeo, satinBlackMat));
-
-    // 4. Authentic 2026 Highland C-Shaped ("Crab-Claw") Wraparound LED Taillights (proud of curved rear skin!)
+    // 3. Official Highland Rear Taillights — Razor-Sharp Asymmetric C-Shaped ("Crab-Claw") LED Signature (photo-1 & photo-2!)
+    //    Long tapering upper blade extending toward T E S L A, crisp angled outer corner, shorter lower return arm!
     const smokedTailHousingMat = new THREE.MeshPhysicalMaterial({
-      color: 0x160a0e,
+      color: 0x100507,
       roughness: 0.14,
-      metalness: 0.18,
+      metalness: 0.20,
       clearcoat: 1.0,
       envMapIntensity: 0.85,
     });
     smokedTailHousingMat.userData = { ...lock };
 
+    const highlandRedOuterMat = new THREE.MeshStandardMaterial({
+      color: 0xc80008,
+      emissive: 0xff0410,
+      emissiveIntensity: 1.85,
+      roughness: 0.18,
+    });
+    highlandRedOuterMat.userData = { ...lock };
+
+    const highlandCoreMat = new THREE.MeshStandardMaterial({
+      color: 0xff1620,
+      emissive: 0xff0a18,
+      emissiveIntensity: 2.55,
+      roughness: 0.14,
+    });
+    highlandCoreMat.userData = { ...lock };
+
     for (const s of [-1, 1]) {
-      // Sleek tapered smoked taillight lens housing wrapping cleanly around the rear corner
-      const pocketCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(s * 0.43, 0.735, 2.132),
-        new THREE.Vector3(s * 0.64, 0.735, 2.118),
-        new THREE.Vector3(s * 0.78, 0.730, 2.062),
-      ]);
-      const pocketMesh = new THREE.Mesh(new THREE.TubeGeometry(pocketCurve, 12, 0.056, 8, false), smokedTailHousingMat);
-      bodyGroup.add(pocketMesh);
+      // Slim recessed dark smoked backing strictly BEHIND the glowing crimson C-blade (zero occlusion!)
+      const backingFill = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.098, 0.018), smokedTailHousingMat);
+      backingFill.position.set(s * 0.62, 0.782, 2.126);
+      backingFill.rotation.y = s * -0.14;
+      bodyGroup.add(backingFill);
+      const cornerFill = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.104, 0.020), smokedTailHousingMat);
+      cornerFill.position.set(s * 0.79, 0.782, 2.082);
+      cornerFill.rotation.y = s * -0.46;
+      bodyGroup.add(cornerFill);
 
-      // Continuous glowing crimson C-shaped Highland LED signature wrapping crisply around outer corner!
-      const cCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(s * 0.39, 0.785, 2.155),  // inner upper tip
-        new THREE.Vector3(s * 0.62, 0.785, 2.142),  // upper horizontal blade
-        new THREE.Vector3(s * 0.78, 0.768, 2.092),  // outer upper wraparound corner
-        new THREE.Vector3(s * 0.815, 0.730, 2.065), // outer vertical spine
-        new THREE.Vector3(s * 0.775, 0.690, 2.095), // outer lower wraparound corner
-        new THREE.Vector3(s * 0.61, 0.684, 2.142),  // lower horizontal blade
-        new THREE.Vector3(s * 0.43, 0.688, 2.155),  // inner lower tip
+      // Continuous unobstructed blazing crimson-red asymmetric Highland C-blade (long upper arm -> sharp outer corner -> shorter lower arm!)
+      const cBladeOuter = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.34,  0.818, 2.156), // sharp inner upper tip beside T E S L A
+        new THREE.Vector3(s * 0.54,  0.824, 2.154), // long straight upper horizontal blade
+        new THREE.Vector3(s * 0.73,  0.830, 2.134), // outer upper curve
+        new THREE.Vector3(s * 0.835, 0.834, 2.084), // crisp outer upper apex
+        new THREE.Vector3(s * 0.858, 0.782, 2.058), // crisp outer angled vertical spine
+        new THREE.Vector3(s * 0.834, 0.734, 2.080), // outer lower corner turn
+        new THREE.Vector3(s * 0.71,  0.730, 2.136), // shorter lower horizontal arm
+        new THREE.Vector3(s * 0.56,  0.734, 2.154), // inner lower tip (shorter than upper arm!)
       ]);
-      const cTube = new THREE.Mesh(new THREE.TubeGeometry(cCurve, 24, 0.017, 7, false), brakeLightMat);
-      bodyGroup.add(cTube);
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(cBladeOuter, 36, 0.0155, 8, false), highlandRedOuterMat));
 
-      // Crisp slim white reverse LED sliver tucked cleanly inside the C-opening
-      addMesh(new THREE.BoxGeometry(0.16, 0.019, 0.022), reverseLightMat, s * 0.56, 0.734, 2.152, 0, s * 0.22, 0);
-      // Slim lower bumper horizontal red reflector strip
-      addMesh(new THREE.BoxGeometry(0.24, 0.022, 0.025), brakeLightMat, s * 0.55, 0.385, 2.115, 0, s * 0.22, 0);
-      brakeFlarePositions.push([s * 0.66, 0.74, 2.22]);
+      // Crisp inner luminous crimson LED filament core tracing the inner C-contour (photo-1 authentic double-line glow!)
+      const cBladeCore = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.38,  0.814, 2.164),
+        new THREE.Vector3(s * 0.56,  0.818, 2.162),
+        new THREE.Vector3(s * 0.73,  0.820, 2.142),
+        new THREE.Vector3(s * 0.816, 0.816, 2.098),
+        new THREE.Vector3(s * 0.836, 0.782, 2.074),
+        new THREE.Vector3(s * 0.814, 0.746, 2.096),
+        new THREE.Vector3(s * 0.70,  0.742, 2.144),
+        new THREE.Vector3(s * 0.58,  0.744, 2.162),
+      ]);
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(cBladeCore, 32, 0.007, 6, false), highlandCoreMat));
+
+      brakeFlarePositions.push([s * 0.75, 0.785, 2.20]);
     }
 
-    // 5. Crisp Spaced Satin-Silver "T E S L A" Highland Rear Trunk Wordmark (proud of curved rear trunk!)
+    // 4. Crisp Spaced "T E S L A" Highland Rear Wordmark + Horizontal Trunk Character Crease (photo-1 & photo-2!)
     const wordMat = new THREE.MeshBasicMaterial({
       map: getTeslaWordmarkTexture(THREE),
       transparent: true,
       depthWrite: false,
     });
-    const wordPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.070), wordMat);
-    wordPlane.position.set(0, 0.78, 2.142);
+    const wordPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.056), wordMat);
+    wordPlane.position.set(0, 0.812, 2.145);
     bodyGroup.add(wordPlane);
 
-    // 6. Clean Trapezoidal Recessed License Plate Pocket + Subtle Plate LED Bar
-    addMesh(new THREE.BoxGeometry(0.56, 0.23, 0.03), satinBlackMat, 0, 0.48, 2.118);
-    addMesh(new THREE.BoxGeometry(0.36, 0.014, 0.018), reverseLightMat, 0, 0.59, 2.135);
+    // Signature straight horizontal trunk shadow crease connecting left & right taillights cleanly under T E S L A
+    addMesh(new THREE.BoxGeometry(1.16, 0.011, 0.014), satinBlackMat, 0, 0.768, 2.141);
 
-    // 7. Rounded Matte-Black Highland Rear Aero Diffuser Valance with 4 Sleek Fins (ZERO exhaust pipes — pure EV!)
-    addMesh(new THREE.BoxGeometry(1.42, 0.14, 0.24), satinBlackMat, 0, 0.26, 2.02);
-    for (const dx of [-0.48, -0.18, 0.18, 0.48]) {
-      addMesh(new THREE.BoxGeometry(0.032, 0.13, 0.26), satinBlackMat, dx, 0.255, 2.04);
+    // 5. Curved Trapezoidal Trunk-Lid Cutout Seam Framing the Sleek Wide White License Plate (photo-1 & photo-2!)
+    const trunkSeamCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.63, 0.755, 2.138),
+      new THREE.Vector3(-0.57, 0.560, 2.141),
+      new THREE.Vector3(-0.48, 0.495, 2.143),
+      new THREE.Vector3( 0.00, 0.490, 2.144),
+      new THREE.Vector3( 0.48, 0.495, 2.143),
+      new THREE.Vector3( 0.57, 0.560, 2.141),
+      new THREE.Vector3( 0.63, 0.755, 2.138),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(trunkSeamCurve, 30, 0.0075, 6, false), satinBlackMat));
+    // Slim dark license plate frame + subtle overhead plate illumination bar
+    addMesh(new THREE.BoxGeometry(0.585, 0.165, 0.016), satinBlackMat, 0, 0.625, 2.141);
+
+    // 6. Signature Highland Sculpted Lower Rear Diffuser Valance (photo-1 & photo-2!)
+    //    Deep gloss-black diffuser insert + bright sculpted upper arch outline + dual slim red reflectors + undulating lower wave lip!
+    const highlandDiffuserMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0e1015,
+      roughness: 0.36,
+      metalness: 0.18,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.25,
+      envMapIntensity: 0.45,
+    });
+    highlandDiffuserMat.userData = { ...lock };
+
+    const diffuserAccentMat = new THREE.MeshStandardMaterial({
+      color: 0xd6dde6,
+      emissive: 0x454e5a,
+      emissiveIntensity: 0.42,
+      metalness: 0.62,
+      roughness: 0.22,
+      envMapIntensity: 0.75,
+    });
+    diffuserAccentMat.userData = { ...lock };
+
+    // Clean deep-black lower rear diffuser valance recessed smoothly into lower bumper
+    addMesh(new THREE.BoxGeometry(1.44, 0.175, 0.14), highlandDiffuserMat, 0, 0.295, 2.065);
+    addMesh(new THREE.BoxGeometry(1.30, 0.155, 0.04), highlandDiffuserMat, 0, 0.298, 2.126);
+
+    // Iconic bright sculpted upper diffuser arch border sweeping across top & curving down outer sides (photo-1 & photo-2!)
+    const upperArchCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.75, 0.215, 2.092),
+      new THREE.Vector3(-0.67, 0.360, 2.128),
+      new THREE.Vector3(-0.56, 0.386, 2.142),
+      new THREE.Vector3( 0.00, 0.392, 2.147),
+      new THREE.Vector3( 0.56, 0.386, 2.142),
+      new THREE.Vector3( 0.67, 0.360, 2.128),
+      new THREE.Vector3( 0.75, 0.215, 2.092),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(upperArchCurve, 32, 0.0085, 6, false), diffuserAccentMat));
+
+    // Dual razor-slim horizontal PURE CRIMSON-RED lower bumper reflectors tucked directly under the upper arch corners!
+    const reflectorMat = new THREE.MeshStandardMaterial({
+      color: 0xc80008,
+      emissive: 0xff000c,
+      emissiveIntensity: 1.45,
+      roughness: 0.18,
+    });
+    reflectorMat.userData = { ...lock };
+    for (const s of [-1, 1]) {
+      addMesh(new THREE.BoxGeometry(0.255, 0.022, 0.018), reflectorMat, s * 0.475, 0.362, 2.144, 0, s * -0.06, 0);
     }
+
+    // Iconic undulating lower diffuser wave contour lip (rises smoothly across center, dips on sides — exact match to photo-1 & photo-2!)
+    const lowerWaveCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.68, 0.220, 2.118),
+      new THREE.Vector3(-0.36, 0.222, 2.138),
+      new THREE.Vector3(-0.20, 0.250, 2.144),
+      new THREE.Vector3( 0.00, 0.254, 2.146),
+      new THREE.Vector3( 0.20, 0.250, 2.144),
+      new THREE.Vector3( 0.36, 0.222, 2.138),
+      new THREE.Vector3( 0.68, 0.220, 2.118),
+    ]);
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(lowerWaveCurve, 30, 0.0085, 6, false), diffuserAccentMat));
 
     // Hidden flush EV socket placeholders (flames stay hidden for EV in game3d.js)
     exhaustTipSpecs.push({ x: -0.36, y: 0.24, z: 2.14, evVent: true }, { x: 0.36, y: 0.24, z: 2.14, evVent: true });
@@ -3363,7 +3483,7 @@ function buildWanganHeroCar(THREE, textures, carId) {
     envMapIntensity: 0.25,
   });
   plateMat.userData = { ...lock };
-  const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.21), plateMat);
+  const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(plateSpec.w || 0.52, plateSpec.h || 0.21), plateMat);
   plateMesh.position.set(0, plateSpec.y, plateSpec.z);
   bodyGroup.add(plateMesh);
 

@@ -94,7 +94,7 @@ import {
   createVWalkCullinanWest,
   createOlympianCity,
   createHkTunnelFeature,
-} from './models.js?v=20261226m';
+} from './models.js?v=20261226n';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
