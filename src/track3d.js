@@ -91,7 +91,10 @@ import {
   createWesternMarket,
   createBlakeGarden,
   createCwbTunnelPortal,
-} from './models.js?v=20261226k';
+  createVWalkCullinanWest,
+  createOlympianCity,
+  createHkTunnelFeature,
+} from './models.js?v=20261226l';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -4874,8 +4877,8 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
         if (i % 8 === 0) {
           pushProp('viaductPier', nd, 0, { y: -0.45 });
         }
-        // Acoustic noise barrier stretch shielding Lai Chi Kok / Mei Foo residential side on left
-        if (i % 3 === 0 && ls > STAGE_LEN * 0.56 && ls < STAGE_LEN * 0.90) {
+        // Acoustic noise barrier stretch shielding Lai Chi Kok / Mei Foo residential side on left (opens up cleanly before Nam Cheong V Walk & Olympian City!)
+        if (i % 3 === 0 && ls > STAGE_LEN * 0.56 && ls < STAGE_LEN * 0.71) {
           pushProp('hkNoiseBarrier', nd, -(hw + 5.15), { y: -0.06, yawAdd: Math.PI });
         }
         // Sparse low/mid-rise Tsing Yi / Tsuen Wan shoreline buildings set far back on RIGHT past Cheung Tsing Bridge (0.31..0.47) — bridge stays wide open!
@@ -4888,8 +4891,8 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
             color: r3Tints[Math.floor(rng() * r3Tints.length)],
           });
         }
-        // Kwai Chung Container Terminals quay + port cranes & low logistics warehouses along RIGHT shoreline (48..90%)
-        if (ls > STAGE_LEN * 0.48 && ls < STAGE_LEN * 0.90) {
+        // Kwai Chung Container Terminals quay + port cranes & low logistics warehouses along RIGHT shoreline (48..76%)
+        if (ls > STAGE_LEN * 0.48 && ls < STAGE_LEN * 0.76) {
           if (i % 8 === 2) {
             pushProp('shippingContainerStack', nd, hw + 22 + (i % 3) * 14, {
               y: groundOff,
@@ -4916,8 +4919,8 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
             });
           }
         }
-        // Balanced Kwai Chung / Mei Foo / Lai Chi Kok corridor on LEFT (0.50..0.86): short industrial/godown blocks mixed with spaced mid-tall estates (NOT a wall of giant towers!)
-        if (ls > STAGE_LEN * 0.50 && ls < STAGE_LEN * 0.86) {
+        // Balanced Kwai Chung / Mei Foo / Lai Chi Kok corridor on LEFT (0.50..0.72, clear of V Walk at 0.775 & Olympian City at 0.895!)
+        if (ls > STAGE_LEN * 0.50 && ls < STAGE_LEN * 0.72) {
           if (i % 9 === 3) {
             pushProp(i % 18 === 3 ? 'wanganWarehouse' : 'wanganOfficeA', nd, -(hw + 28 + (i % 2) * 12), {
               y: groundOff,
@@ -4937,13 +4940,22 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
             });
           }
         }
-        // Final approach into Lai Chi Kok / Olympic / West Kowloon (0.86..0.98): moderate mid-tall estates transitioning into Stage 4 WHC
-        if (ls > STAGE_LEN * 0.86 && ls < STAGE_LEN * 0.98 && i % 7 === 2) {
+        // Nam Cheong waterfront right side (0.76..0.83) & final transition past Olympian City toward WHC (0.94..0.98)
+        if (ls > STAGE_LEN * 0.76 && ls < STAGE_LEN * 0.83 && i % 9 === 2) {
+          pushProp('hkHighRise', nd, hw + 44 + rng() * 20, {
+            y: groundOff,
+            sx: 0.92 + rng() * 0.22,
+            sy: 0.64 + rng() * 0.28,
+            sz: 0.92 + rng() * 0.22,
+            color: r3Tints[Math.floor(rng() * r3Tints.length)],
+          });
+        }
+        if (ls > STAGE_LEN * 0.945 && ls < STAGE_LEN * 0.985 && i % 6 === 2) {
           for (const side of [-1, 1]) {
-            pushProp('hkHighRise', nd, side * (hw + 36 + rng() * 22), {
+            pushProp('hkHighRise', nd, side * (hw + 38 + rng() * 22), {
               y: groundOff,
               sx: 0.94 + rng() * 0.26,
-              sy: 0.72 + rng() * 0.38,
+              sy: 0.72 + rng() * 0.36,
               sz: 0.94 + rng() * 0.26,
               color: r3Tints[Math.floor(rng() * r3Tints.length)],
             });
@@ -5418,6 +5430,16 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     obj.rotation.y = -yaw + yawAdd;
     group.add(obj);
   };
+  const placeTunnel = (obj, s) => {
+    const p = sampleLocal(s);
+    if (!p) return;
+    const yaw = p.yaw ?? 0;
+    obj.position.set(p.x, p.y, p.z);
+    obj.rotation.order = 'YXZ';
+    obj.rotation.y = -yaw;
+    obj.rotation.x = Math.atan(p.slope || 0);
+    group.add(obj);
+  };
 
   if (biomeId === 'hk_mongkok') {
     // 1. Blue HK Trunk-Road Gantry entering Nathan Road, Mong Kok
@@ -5606,11 +5628,38 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
       group.add(rods);
     }
 
-    // Approach gantry toward Cheung Tsing Tunnel + Modern West Portal
+    // Approach gantry toward Cheung Tsing Tunnel + Modern West Portal + Tunnel Interior Feature
     place(createHkHighwayGantry(THREE, textures, '長青隧道 · 三號幹線', 'CHEUNG TSING TUNNEL · R3', '3', true), stageLen * 0.76, 0, 0, 0);
     place(createHkModernPortal(THREE, textures, '長青隧道', 'CHEUNG TSING TUNNEL', '3', 30), stageLen * 0.88, 0, 0, 0);
+    placeTunnel(createHkTunnelFeature(THREE, textures, {
+      zh: '長青隧道 · 往九龍',
+      en: 'CHEUNG TSING TUNNEL · 80 km/h',
+      accentHex: 0xffaa28,
+      bgHex: '#0b2b1d',
+      textHex: '#68ff9e',
+      hasArch: true,
+      crownY: 9.2,
+    }), stageLen * 0.94);
   } else if (biomeId === 'hk_route3') {
-    // HK WEST STG 3: Route 3 — Cheung Tsing Tunnel East Portal, Stonecutters Bridge, Kwai Chung Container Terminals & Cargo Ships!
+    // HK WEST STG 3: Route 3 — Cheung Tsing Tunnel -> Cheung Tsing Bridge & Stonecutters -> Kwai Chung Port -> Nam Cheong (V Walk) -> Olympic (Olympian City 1 & 2)!
+    placeTunnel(createHkTunnelFeature(THREE, textures, {
+      zh: '長青隧道 · 東行 80',
+      en: 'CHEUNG TSING TUNNEL · EASTBOUND',
+      accentHex: 0x38d9ff,
+      bgHex: '#0b2b1d',
+      textHex: '#68ff9e',
+      hasArch: true,
+      crownY: 9.2,
+    }), stageLen * 0.08);
+    placeTunnel(createHkTunnelFeature(THREE, textures, {
+      zh: '前方出口 · 葵涌貨櫃碼頭',
+      en: 'TUNNEL EXIT · KWAI CHUNG PORT',
+      accentHex: 0xffaa28,
+      bgHex: '#102b38',
+      textHex: '#7ef2ff',
+      hasArch: false,
+      crownY: 9.2,
+    }), stageLen * 0.17);
     place(createHkModernPortal(THREE, textures, '長青隧道出口', 'CHEUNG TSING BRIDGE', '3', 30), stageLen * 0.24, 0, 0, 0);
     place(createHkHighwayGantry(THREE, textures, '青葵公路 · 葵涌貨櫃碼頭', 'TSING KWAI HWY · KWAI CHUNG', '3', true, '昂船洲大橋 STONECUTTERS'), stageLen * 0.30, 0, 0, 0);
     // Distant monumental single-pylon cable-stayed Stonecutters Bridge over Rambler Channel / harbour (left water!)
@@ -5622,19 +5671,39 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     const shipRight = createCargoFreighter(THREE, textures);
     shipRight.scale.setScalar(0.78);
     place(shipRight, stageLen * 0.68, 178, -1.5, 0.0, true);
-    // Hero Kwai Chung Container Terminal clusters along right quay anchored at ground level
+    // Hero Kwai Chung Container Terminal clusters along right quay anchored at ground level (clear of Olympian City 1!)
     const r3Base = sampleLocal(0);
-    for (const [idx, frac] of [0.54, 0.66, 0.78].entries()) {
+    for (const [idx, frac] of [0.54, 0.65].entries()) {
       const nd = sampleLocal(stageLen * frac);
       const gOff = (r3Base && nd) ? Math.min(-0.4, r3Base.y - nd.y - 0.3) : -0.4;
       place(createContainerYardCluster(THREE, textures, idx), stageLen * frac, 48, gOff, 0);
     }
-    place(createHkHighwayGantry(THREE, textures, '西區海底隧道 · 港島', 'WESTERN HARBOUR CROSSING', '3', true), stageLen * 0.84, 0, 0, 0);
+    // Real-world southbound Route 3 West Kowloon Hwy sequence:
+    // 1st -> Nam Cheong: V Walk & Cullinan West (匯璽) on LEFT (east/inland) side
+    // 2nd -> Olympic: Olympian City 2 (LEFT) + Olympian City 1 (RIGHT) + Overhead Glazed Skybridge!
+    place(createHkHighwayGantry(THREE, textures, '南昌 · V WALK · 奧海城', 'NAM CHEONG · OLYMPIAN CITY', '3', true), stageLen * 0.71, 0, 0, 0);
+    const vwNode = sampleLocal(stageLen * 0.775);
+    const vwGroundOff = (r3Base && vwNode) ? Math.min(-0.4, r3Base.y - vwNode.y - 0.3) : -0.4;
+    place(createVWalkCullinanWest(THREE, textures), stageLen * 0.775, -56, vwGroundOff, 0);
+    place(createOlympianCity(THREE, textures), stageLen * 0.895, 0, 0, 0);
+    place(createHkHighwayGantry(THREE, textures, '西區海底隧道 · 港島', 'WESTERN HARBOUR CROSSING', '3', true), stageLen * 0.955, 0, 0, 0);
   } else if (biomeId === 'hk_whc') {
-    // HK WEST STG 4: Western Harbour Crossing — ICC + Union Square + Toll Plaza + Circular Vent Buildings + Modern Immersed Tube!
+    // HK WEST STG 4: Western Harbour Crossing — ICC + Union Square + Toll Plaza + Circular Vent Buildings + Rich Immersed Tube!
     place(createHkIccTower(THREE, textures), stageLen * 0.085, -54, -0.4, 0);
     place(createWhcTollPlaza(THREE, textures, 32), stageLen * 0.095, 0, 0, 0);
     place(createWhcPortal(THREE, textures, 'WEST KOWLOON', 30), stageLen * 0.16, 0, 0, 0);
+    const whcFeatures = [
+      { frac: 0.21, zh: '西區海底隧道 · 80 km/h', en: 'WESTERN HARBOUR CROSSING · 3 LANES', accentHex: 0x22d3ee, bgHex: '#0b2b1d', textHex: '#68ff9e', hasArch: true },
+      { frac: 0.30, zh: '進入維港海底段 · 保持行車線', en: 'ENTERING IMMERSED TUBE · STAY IN LANE', accentHex: 0xffaa28, bgHex: '#0f2438', textHex: '#7ef2ff', hasArch: false },
+      { frac: 0.39, zh: '維多利亞港海底 · -45m', en: 'UNDER VICTORIA HARBOUR · DEEPEST', accentHex: 0x22e0ff, bgHex: '#0b283c', textHex: '#84f4ff', hasArch: true },
+      { frac: 0.49, zh: '港島西區出口 · 1000m', en: 'HONG KONG ISLAND EXIT · 1000m', accentHex: 0x32f096, bgHex: '#0b2b1d', textHex: '#68ff9e', hasArch: true },
+      { frac: 0.59, zh: '往 上環 · 中環 · 灣仔', en: 'SHEUNG WAN · CENTRAL · WAN CHAI', accentHex: 0x22d3ee, bgHex: '#10283c', textHex: '#ffffff', hasArch: false },
+      { frac: 0.68, zh: '上斜段 · 留意車速 80', en: 'UPGRADE TO HK ISLAND · 80 km/h', accentHex: 0x32f096, bgHex: '#0b2b1d', textHex: '#68ff9e', hasArch: true },
+      { frac: 0.77, zh: '前方出口 · 留意陽光 300m', en: 'SAI YING PUN EXIT AHEAD · 300m', accentHex: 0xffb830, bgHex: '#331c08', textHex: '#ffd866', hasArch: true },
+    ];
+    for (const f of whcFeatures) {
+      placeTunnel(createHkTunnelFeature(THREE, textures, { ...f, crownY: 9.2 }), stageLen * f.frac);
+    }
     place(createWhcPortal(THREE, textures, 'SAI YING PUN', 30), stageLen * 0.84, 0, 0, 0);
     place(createHkHighwayGantry(THREE, textures, '上環 · 干諾道西', 'SHEUNG WAN · CONNAUGHT RD', '4', true), stageLen * 0.93, 0, 0, 0);
   } else if (biomeId === 'hk_sheungwan') {
@@ -5661,9 +5730,22 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.58, -166, 0, Math.PI + 0.06, true);
     place(createHkHighwayGantry(THREE, textures, '中環灣仔繞道 · 往東區', 'CENTRAL-WAN CHAI BYPASS', '4', true), stageLen * 0.82, 0, 0, 0);
   } else if (biomeId === 'hk_cwb_tunnel') {
-    // HK WEST STG 6: Central–Wan Chai Bypass Tunnel — Rumsey St Entrance + North Point "Urban Floating Oasis" Exit Portal!
+    // HK WEST STG 6: Central–Wan Chai Bypass Tunnel — Rumsey St Entrance + Architectural VE/Cyan Bore Milestones + North Point "Urban Floating Oasis" Exit Portal!
     place(createHkHighwayGantry(THREE, textures, '中環灣仔繞道 · 林士街', 'CENTRAL-WAN CHAI BYPASS', '4', true, '往 北角 · 太古城'), stageLen * 0.055, 0, 0, 0);
     place(createCwbTunnelPortal(THREE, textures, 'entrance', 30), stageLen * 0.11, 0, 0, 0);
+    const cwbFeatures = [
+      { frac: 0.17, zh: '中環灣仔繞道 · 東行 80', en: 'CENTRAL-WAN CHAI BYPASS · EAST', accentHex: 0x32e8ff, bgHex: '#072a36', textHex: '#7ef4ff', hasArch: true },
+      { frac: 0.26, zh: '中環海濱段 · 三線行車', en: 'CENTRAL WATERFRONT SECTION · 3 LANES', accentHex: 0x26d8a8, bgHex: '#0a2b20', textHex: '#70ffbe', hasArch: false },
+      { frac: 0.35, zh: '出口 2A · 灣仔北 · 會展', en: 'EXIT 2A · WAN CHAI NORTH · HKCEC', accentHex: 0x38e4ff, bgHex: '#082c38', textHex: '#88f4ff', hasArch: true },
+      { frac: 0.43, zh: '空氣淨化系統 · 銅鑼灣段', en: 'AIR PURIFICATION ZONE · CAUSEWAY BAY', accentHex: 0x2eeeff, bgHex: '#072a38', textHex: '#8cf6ff', hasArch: true },
+      { frac: 0.52, zh: '銅鑼灣避風塘海底段', en: 'CAUSEWAY BAY TYPHOON SHELTER TUBE', accentHex: 0x32f096, bgHex: '#0a2b20', textHex: '#70ffbe', hasArch: false },
+      { frac: 0.61, zh: '出口 2B · 銅鑼灣 · 天后', en: 'EXIT 2B · CAUSEWAY BAY · TIN HAU', accentHex: 0xffb830, bgHex: '#0d2638', textHex: '#ffe07a', hasArch: true },
+      { frac: 0.70, zh: '往 北角 · 東區走廊 · 太古城', en: 'NORTH POINT · ISLAND EASTERN CORRIDOR', accentHex: 0x22e0ff, bgHex: '#0a2b1d', textHex: '#68ff9e', hasArch: false },
+      { frac: 0.79, zh: '前方北角出口 · 300m', en: 'NORTH POINT EXIT · TAIKOO SHING 300m', accentHex: 0x48f0ff, bgHex: '#082c3a', textHex: '#92f8ff', hasArch: true },
+    ];
+    for (const f of cwbFeatures) {
+      placeTunnel(createHkTunnelFeature(THREE, textures, { ...f, crownY: 8.9 }), stageLen * f.frac);
+    }
     place(createCwbTunnelPortal(THREE, textures, 'exit', 30), stageLen * 0.85, 0, 0, 0);
     place(createHkHighwayGantry(THREE, textures, '太古城 · 東區走廊', 'TAIKOO SHING · ISLAND EAST', '4', true), stageLen * 0.93, 0, 0, 0);
   }

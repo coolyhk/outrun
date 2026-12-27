@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261226k';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226k';
+import { createTextureLibrary } from './textures.js?v=20261226l';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226l';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226k';
+} from './track3d.js?v=20261226l';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,8 +22,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261226k';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226k';
+} from './physics.js?v=20261226l';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226l';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';

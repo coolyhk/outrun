@@ -9397,11 +9397,20 @@ export function getBiomePropTemplates(THREE, textures) {
       trimParts.forEach((g) => g.dispose());
 
       const ledParts = [
-        (() => { const lL = new THREE.BoxGeometry(0.54, 0.26, depth * 1.01); lL.rotateZ(-0.56); lL.translate(-12.2, crownY - 0.52, 0); return lL; })(),
-        (() => { const lR = new THREE.BoxGeometry(0.54, 0.26, depth * 1.01); lR.rotateZ(0.56); lR.translate(12.2, crownY - 0.52, 0); return lR; })(),
+        (() => { const lL = new THREE.BoxGeometry(0.58, 0.28, depth * 1.01); lL.rotateZ(-0.56); lL.translate(-12.2, crownY - 0.52, 0); return lL; })(),
+        (() => { const lR = new THREE.BoxGeometry(0.58, 0.28, depth * 1.01); lR.rotateZ(0.56); lR.translate(12.2, crownY - 0.52, 0); return lR; })(),
+        (() => { const cBar = new THREE.BoxGeometry(0.42, 0.16, depth * 0.72); cBar.translate(0, crownY - 0.14, 0); return cBar; })(),
       ];
       const ledGeo = mergeGeometries(THREE, ledParts);
       ledParts.forEach((g) => g.dispose());
+
+      // Glowing amber roadside cat's-eye curb markers along both walkways (high-speed rhythm!)
+      const studParts = [
+        (() => { const sL = new THREE.BoxGeometry(0.18, 0.20, 1.35); sL.translate(-innerHalfW + 1.52, 0.72, 0); return sL; })(),
+        (() => { const sR = new THREE.BoxGeometry(0.18, 0.20, 1.35); sR.translate(innerHalfW - 1.52, 0.72, 0); return sR; })(),
+      ];
+      const studGeo = mergeGeometries(THREE, studParts);
+      studParts.forEach((g) => g.dispose());
 
       const exitGeo = markShared(new THREE.BoxGeometry(0.18, 0.62, 1.15));
       exitGeo.translate(-innerHalfW + 0.34, 2.35, 0);
@@ -9413,23 +9422,23 @@ export function getBiomePropTemplates(THREE, textures) {
           material: markShared(new THREE.MeshStandardMaterial({
             color: 0xffffff,
             map: wallTex,
-            emissive: 0x455464,
-            emissiveIntensity: 0.56,
-            roughness: 0.28,
-            metalness: 0.14,
+            emissive: 0x4b5c6e,
+            emissiveIntensity: 0.62,
+            roughness: 0.26,
+            metalness: 0.16,
           })),
         },
         { geometry: trimGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x56606d, roughness: 0.66, metalness: 0.25 })) },
-        { geometry: ledGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xeef6ff })) },
+        { geometry: ledGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xf4f9ff })) },
+        { geometry: studGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xffaa28 })) },
         { geometry: exitGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x2de07a })) },
       ];
     })(),
 
     hkCwbTunnelRing: (() => {
       // Central–Wan Chai Bypass Tunnel signature ring:
-      // Glossy off-white Vitreous Enamel (VE) panels + teal-blue horizontal accent band,
-      // flat dark-grey thermal-barrier acoustic ceiling (NO hanging jet fans — overhead duct!),
-      // dual crisp ice-white LED cove lighting strips & glowing green emergency markers.
+      // Glossy off-white Vitreous Enamel (VE) panels + glowing cyan-teal architectural accent band,
+      // crisp overhead portal ribs, dual ice-white LED coves & rhythmic cyan/amber walkway safety reflectors!
       const innerHalfW = 14.0;
       const outerHalfW = 16.4;
       const crownY = 8.9;
@@ -9462,7 +9471,7 @@ export function getBiomePropTemplates(THREE, textures) {
       for (let y = 0; y < 256; y += 64) vc.fillRect(0, y, 256, 2);
       // Subtle cool architectural sheen gradient
       const vg = vc.createLinearGradient(0, 0, 0, 256);
-      vg.addColorStop(0, 'rgba(220,244,255,0.24)');
+      vg.addColorStop(0, 'rgba(220,244,255,0.28)');
       vg.addColorStop(0.65, 'rgba(255,255,255,0)');
       vg.addColorStop(1, 'rgba(54,68,82,0.16)');
       vc.fillStyle = vg;
@@ -9483,38 +9492,47 @@ export function getBiomePropTemplates(THREE, textures) {
       const veGeo = mergeGeometries(THREE, veParts);
       veParts.forEach((g) => g.dispose());
 
-      // Signature CWB teal-blue architectural accent band along both VE walls
+      // Signature CWB glowing cyan-teal architectural accent band along both VE walls
       const stripeParts = [];
       for (const side of [-1, 1]) {
-        const s = new THREE.BoxGeometry(0.28, 0.72, depth * 1.01);
+        const s = new THREE.BoxGeometry(0.28, 0.78, depth * 1.01);
         s.translate(side * (innerHalfW - 0.18), 3.15, 0);
         stripeParts.push(s);
       }
       const stripeGeo = mergeGeometries(THREE, stripeParts);
       stripeParts.forEach((g) => g.dispose());
 
-      // Raised concrete walkways + flat overhead ventilation duct slot seam (no hanging jet fans!)
+      // Raised concrete walkways + sleek metallic overhead ribs & ventilation duct seams
       const curbParts = [
         (() => { const cL = new THREE.BoxGeometry(1.45, 0.90, depth * 1.01); cL.translate(-innerHalfW + 0.73, 0.45, 0); return cL; })(),
         (() => { const cR = new THREE.BoxGeometry(1.45, 0.90, depth * 1.01); cR.translate(innerHalfW - 0.73, 0.45, 0); return cR; })(),
         (() => { const dL = new THREE.BoxGeometry(0.26, 0.14, depth * 1.01); dL.translate(-6.2, crownY - 0.08, 0); return dL; })(),
         (() => { const dR = new THREE.BoxGeometry(0.26, 0.14, depth * 1.01); dR.translate(6.2, crownY - 0.08, 0); return dR; })(),
+        (() => { const rib = new THREE.BoxGeometry(27.2, 0.24, 0.36); rib.translate(0, crownY - 0.14, 0); return rib; })(),
         // Dark navy thin lower accent trim under teal band
-        (() => { const tL = new THREE.BoxGeometry(0.29, 0.14, depth * 1.01); tL.translate(-innerHalfW + 0.18, 2.72, 0); return tL; })(),
-        (() => { const tR = new THREE.BoxGeometry(0.29, 0.14, depth * 1.01); tR.translate(innerHalfW - 0.18, 2.72, 0); return tR; })(),
+        (() => { const tL = new THREE.BoxGeometry(0.29, 0.14, depth * 1.01); tL.translate(-innerHalfW + 0.18, 2.70, 0); return tL; })(),
+        (() => { const tR = new THREE.BoxGeometry(0.29, 0.14, depth * 1.01); tR.translate(innerHalfW - 0.18, 2.70, 0); return tR; })(),
       ];
       const curbGeo = mergeGeometries(THREE, curbParts);
       curbParts.forEach((g) => g.dispose());
 
       // Dual sleek ice-blue/white LED cove lighting strips tucked along flat ceiling shoulders
       const ledParts = [
-        (() => { const lL = new THREE.BoxGeometry(0.76, 0.20, depth * 1.01); lL.translate(-innerHalfW + 1.2, crownY - 0.16, 0); return lL; })(),
-        (() => { const lR = new THREE.BoxGeometry(0.76, 0.20, depth * 1.01); lR.translate(innerHalfW - 1.2, crownY - 0.16, 0); return lR; })(),
-        (() => { const cMidL = new THREE.BoxGeometry(0.32, 0.12, depth * 1.01); cMidL.translate(-3.4, crownY - 0.08, 0); return cMidL; })(),
-        (() => { const cMidR = new THREE.BoxGeometry(0.32, 0.12, depth * 1.01); cMidR.translate(3.4, crownY - 0.08, 0); return cMidR; })(),
+        (() => { const lL = new THREE.BoxGeometry(0.82, 0.22, depth * 1.01); lL.translate(-innerHalfW + 1.2, crownY - 0.16, 0); return lL; })(),
+        (() => { const lR = new THREE.BoxGeometry(0.82, 0.22, depth * 1.01); lR.translate(innerHalfW - 1.2, crownY - 0.16, 0); return lR; })(),
+        (() => { const cMidL = new THREE.BoxGeometry(0.36, 0.14, depth * 0.85); cMidL.translate(-3.4, crownY - 0.08, 0); return cMidL; })(),
+        (() => { const cMidR = new THREE.BoxGeometry(0.36, 0.14, depth * 0.85); cMidR.translate(3.4, crownY - 0.08, 0); return cMidR; })(),
       ];
       const ledGeo = mergeGeometries(THREE, ledParts);
       ledParts.forEach((g) => g.dispose());
+
+      // Glowing cyan-blue & amber roadside curb reflector markers for crisp high-speed perspective
+      const cwbStudParts = [
+        (() => { const sL = new THREE.BoxGeometry(0.18, 0.20, 1.45); sL.translate(-innerHalfW + 1.48, 0.72, 0); return sL; })(),
+        (() => { const sR = new THREE.BoxGeometry(0.18, 0.20, 1.45); sR.translate(innerHalfW - 1.48, 0.72, 0); return sR; })(),
+      ];
+      const cwbStudGeo = mergeGeometries(THREE, cwbStudParts);
+      cwbStudParts.forEach((g) => g.dispose());
 
       const markerGeo = markShared(new THREE.BoxGeometry(0.18, 0.68, 1.3));
       markerGeo.translate(innerHalfW - 0.34, 2.15, 0);
@@ -9526,8 +9544,8 @@ export function getBiomePropTemplates(THREE, textures) {
           material: markShared(new THREE.MeshStandardMaterial({
             color: 0xffffff,
             map: veTex,
-            emissive: 0x566c7d,
-            emissiveIntensity: 0.62,
+            emissive: 0x5c7486,
+            emissiveIntensity: 0.68,
             roughness: 0.18,
             metalness: 0.16,
           })),
@@ -9535,15 +9553,16 @@ export function getBiomePropTemplates(THREE, textures) {
         {
           geometry: stripeGeo,
           material: markShared(new THREE.MeshStandardMaterial({
-            color: 0x1b8ea8,
-            emissive: 0x0a3a48,
-            emissiveIntensity: 0.42,
-            roughness: 0.24,
+            color: 0x20a4c2,
+            emissive: 0x105b70,
+            emissiveIntensity: 0.62,
+            roughness: 0.22,
             metalness: 0.18,
           })),
         },
         { geometry: curbGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4856, roughness: 0.62 })) },
-        { geometry: ledGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xebf8ff })) },
+        { geometry: ledGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0xedfaff })) },
+        { geometry: cwbStudGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x32e0ff })) },
         { geometry: markerGeo, material: markShared(new THREE.MeshBasicMaterial({ color: 0x26ea7c })) },
       ];
     })(),
@@ -16446,6 +16465,395 @@ export function createCwbTunnelPortal(THREE, textures, type = 'entrance', spanWi
       g.add(deck, hedge);
     }
   }
+  return g;
+}
+
+/**
+ * 17. V Walk & Cullinan West (南昌 · V Walk 匯璽 — Nam Cheong Station landmark along Route 3 West Kowloon Hwy).
+ * Massive horizontal white-champagne & illuminated glass retail podium, rooftop sky-garden, bold magenta/white
+ * "V Walk · 匯璽" signage, and 5 soaring Cullinan West bronze-and-gold luxury glass residential skyscrapers!
+ */
+export function createVWalkCullinanWest(THREE, textures) {
+  const g = new THREE.Group();
+
+  // High-res bronze-champagne luxury residential tower curtain wall texture
+  const cwCv = document.createElement('canvas');
+  cwCv.width = 256; cwCv.height = 512;
+  const cc = cwCv.getContext('2d');
+  cc.fillStyle = '#334458';
+  cc.fillRect(0, 0, 256, 512);
+  for (let r = 0; r < 28; r++) {
+    const y = r * (512 / 28);
+    if (r === 13 || r === 26) {
+      cc.fillStyle = '#1b2430';
+      cc.fillRect(0, y, 256, 18);
+      cc.fillStyle = '#d4b886';
+      cc.fillRect(0, y, 256, 3);
+      continue;
+    }
+    for (let c = 0; c < 8; c++) {
+      const lit = ((c * 29 + r * 67) % 11) < 5;
+      cc.fillStyle = lit ? '#ffe6b0' : '#4a6886';
+      cc.fillRect(c * 32 + 3, y + 3, 26, 11);
+    }
+    // Champagne-gold balcony slab band
+    cc.fillStyle = '#c8b08a';
+    cc.fillRect(0, y + 14, 256, 4);
+  }
+  const cwTex = new THREE.CanvasTexture(cwCv);
+  cwTex.wrapS = THREE.RepeatWrapping;
+  cwTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) cwTex.colorSpace = THREE.SRGBColorSpace;
+  cwTex.needsUpdate = true;
+  markShared(cwTex);
+
+  // V Walk sleek horizontal retail mall facade texture
+  const vwCv = document.createElement('canvas');
+  vwCv.width = 512; vwCv.height = 256;
+  const vc = vwCv.getContext('2d');
+  vc.fillStyle = '#eef1f5';
+  vc.fillRect(0, 0, 512, 256);
+  for (let row = 0; row < 3; row++) {
+    const y = 26 + row * 74;
+    vc.fillStyle = row === 2 ? '#fff2cc' : '#8cb8dc';
+    vc.fillRect(0, y, 512, 48);
+    for (let x = 0; x < 512; x += 44) {
+      vc.fillStyle = 'rgba(255,255,255,0.26)';
+      vc.fillRect(x + 4, y, 14, 48);
+      vc.fillStyle = '#2d3744';
+      vc.fillRect(x, y, 3, 48);
+    }
+    // Sweeping champagne-white architectural fascia band
+    vc.fillStyle = '#dce2ea';
+    vc.fillRect(0, y - 16, 512, 16);
+    vc.fillStyle = '#b99762';
+    vc.fillRect(0, y - 3, 512, 3);
+  }
+  const vwTex = new THREE.CanvasTexture(vwCv);
+  vwTex.wrapS = THREE.RepeatWrapping;
+  vwTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) vwTex.colorSpace = THREE.SRGBColorSpace;
+  vwTex.needsUpdate = true;
+  markShared(vwTex);
+
+  const podiumMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: vwTex, emissive: 0x454a54, emissiveIntensity: 0.30, roughness: 0.30, metalness: 0.22,
+  }));
+  const towerMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: cwTex, emissive: 0x3b362a, emissiveIntensity: 0.36, roughness: 0.26, metalness: 0.42,
+  }));
+  const champMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdfcfb4, roughness: 0.42, metalness: 0.26 }));
+  const magentaLedMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe62068 }));
+  const gardenMat = markShared(new THREE.MeshStandardMaterial({ color: 0x366d3e, roughness: 0.85 }));
+  const crownGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+
+  // 1. Massive 122m-long V Walk Shopping Mall Podium (-14..+18) with sweeping white/gold horizontal ribbons
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(34, 32, 122), podiumMat);
+  podium.position.set(0, 2, 0);
+  const roofDeck = new THREE.Mesh(new THREE.BoxGeometry(35.4, 1.4, 123.6), champMat);
+  roofDeck.position.set(0, 18.4, 0);
+  const skyGarden = new THREE.Mesh(new THREE.BoxGeometry(32.0, 0.7, 118.0), gardenMat);
+  skyGarden.position.set(0, 19.3, 0);
+  // Signature sweeping crimson-magenta V Walk neon accent blade along highway face (+X)
+  const vAccent = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.85, 118.0), magentaLedMat);
+  vAccent.position.set(17.4, 16.5, 0);
+  g.add(podium, roofDeck, skyGarden, vAccent);
+
+  // Diagonal architectural "V" entrance glass feature facing the highway (+X)
+  for (const [vz, rot] of [[-4.2, 0.32], [4.2, -0.32]]) {
+    const vRib = new THREE.Mesh(new THREE.BoxGeometry(1.1, 14.5, 1.4), champMat);
+    vRib.rotation.x = rot;
+    vRib.position.set(17.5, 10.2, vz);
+    g.add(vRib);
+  }
+
+  // Iconic "V Walk · 匯璽" illuminated mega-sign facing Route 3 highway (+X) & approaching traffic (+Z)
+  const vSignTex = makeHkBannerCanvasTex(THREE, 'V Walk · 匯璽', 'NAM CHEONG · CULLINAN WEST', '#b81450', '#ffffff', '#ffe27a', 1024, 192);
+  const vSignMat = new THREE.MeshBasicMaterial({ map: vSignTex });
+  const sideSign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 34.0), [vSignMat, vSignMat, champMat, champMat, champMat, champMat]);
+  sideSign.position.set(17.7, 21.8, 0);
+  const approachSign = new THREE.Mesh(new THREE.BoxGeometry(24.0, 5.4, 0.9), [champMat, champMat, champMat, champMat, vSignMat, vSignMat]);
+  approachSign.position.set(4.0, 21.2, 61.4);
+  g.add(sideSign, approachSign);
+
+  // 2. Five Soaring Cullinan West (匯璽 I/II/III) Luxury Glass Residential Towers rising from the V Walk podium!
+  const towerSpecs = [
+    [-2, -44, 16, 18, 68],
+    [ 2, -22, 16, 17, 78],
+    [-1,   0, 17, 18, 86],
+    [ 2,  22, 16, 17, 76],
+    [-2,  44, 16, 18, 66],
+  ];
+  for (const [tx, tz, tw, td, th] of towerSpecs) {
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), towerMat);
+    shaft.position.set(tx, 18.8 + th * 0.5, tz);
+    const crownFrame = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.8, 4.2, td + 0.8), champMat);
+    crownFrame.position.set(tx, 18.8 + th + 2.1, tz);
+    const crownStrip = new THREE.Mesh(new THREE.BoxGeometry(tw + 1.1, 0.8, td + 1.1), crownGlowMat);
+    crownStrip.position.set(tx, 18.8 + th + 3.8, tz);
+    g.add(shaft, crownFrame, crownStrip);
+  }
+
+  void textures;
+  return g;
+}
+
+/**
+ * 18. Olympian City 1 & 2 (奧運 · 奧海城 — Tai Kok Tsui / Olympic Station twin landmark complex straddling Route 3).
+ * Left (East/Inland): Olympian City 2 + Park Avenue & Central Park curved champagne-terracotta towers;
+ * Right (West/Harbour): Olympian City 1 + Island Harbourview waterfront towers;
+ * Overhead: High-clearance glazed pedestrian skybridge linking OC1 & OC2 directly across Route 3!
+ */
+export function createOlympianCity(THREE, textures) {
+  const g = new THREE.Group();
+
+  // Warm cream-limestone & teal-glass Park Avenue / Olympian City tower facade texture
+  const ocCv = document.createElement('canvas');
+  ocCv.width = 256; ocCv.height = 512;
+  const oc = ocCv.getContext('2d');
+  oc.fillStyle = '#dcd3c4';
+  oc.fillRect(0, 0, 256, 512);
+  for (let r = 0; r < 26; r++) {
+    const y = r * (512 / 26);
+    for (let c = 0; c < 8; c++) {
+      const lit = ((c * 31 + r * 59) % 9) < 4;
+      oc.fillStyle = lit ? '#ffebbc' : '#426b7c';
+      oc.fillRect(c * 32 + 4, y + 3, 24, 12);
+    }
+    oc.fillStyle = '#c8b69c';
+    oc.fillRect(0, y + 16, 256, 3);
+  }
+  const ocTex = new THREE.CanvasTexture(ocCv);
+  ocTex.wrapS = THREE.RepeatWrapping;
+  ocTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) ocTex.colorSpace = THREE.SRGBColorSpace;
+  ocTex.needsUpdate = true;
+  markShared(ocTex);
+
+  // Olympian City curved shopping mall atrium texture
+  const mallCv = document.createElement('canvas');
+  mallCv.width = 512; mallCv.height = 256;
+  const mc = mallCv.getContext('2d');
+  mc.fillStyle = '#e8dfd0';
+  mc.fillRect(0, 0, 512, 256);
+  for (let row = 0; row < 3; row++) {
+    const y = 24 + row * 74;
+    mc.fillStyle = row === 2 ? '#ffefc4' : '#588aa2';
+    mc.fillRect(0, y, 512, 48);
+    for (let x = 0; x < 512; x += 48) {
+      mc.fillStyle = 'rgba(255,255,255,0.22)';
+      mc.fillRect(x + 6, y, 14, 48);
+      mc.fillStyle = '#384654';
+      mc.fillRect(x, y, 4, 48);
+    }
+    mc.fillStyle = '#d4c3aa';
+    mc.fillRect(0, y - 14, 512, 14);
+  }
+  const mallTex = new THREE.CanvasTexture(mallCv);
+  mallTex.wrapS = THREE.RepeatWrapping;
+  mallTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) mallTex.colorSpace = THREE.SRGBColorSpace;
+  mallTex.needsUpdate = true;
+  markShared(mallTex);
+
+  const mallMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: mallTex, emissive: 0x424038, emissiveIntensity: 0.28, roughness: 0.34, metalness: 0.18,
+  }));
+  const towerMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: ocTex, emissive: 0x38342c, emissiveIntensity: 0.34, roughness: 0.30, metalness: 0.28,
+  }));
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdfd3bf, roughness: 0.48, metalness: 0.12 }));
+  const terracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa64e38, roughness: 0.52, metalness: 0.14 }));
+  const atriumGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x9cd2ea, emissive: 0x3b7290, emissiveIntensity: 0.45, roughness: 0.20, metalness: 0.48,
+  }));
+  const bridgeFrameMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.36, metalness: 0.34 }));
+  const bridgeGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+
+  // --- LEFT SIDE (East / Inland, x = -54): Olympian City 2 + Park Avenue / Central Park ---
+  const leftX = -54;
+  const oc2Podium = new THREE.Mesh(new THREE.BoxGeometry(32, 31, 108), mallMat);
+  oc2Podium.position.set(leftX, 1.5, 0);
+  const oc2Trim = new THREE.Mesh(new THREE.BoxGeometry(33.2, 1.6, 109.4), stoneMat);
+  oc2Trim.position.set(leftX, 17.5, 0);
+  // Signature curved glazed rotunda atrium bulging toward Route 3!
+  const oc2Atrium = new THREE.Mesh(new THREE.CylinderGeometry(12.5, 12.5, 18.0, 14, 1, false, 0, Math.PI), atriumGlassMat);
+  oc2Atrium.rotation.y = Math.PI * 0.5;
+  oc2Atrium.position.set(leftX + 15.2, 8.8, 0);
+  g.add(oc2Podium, oc2Trim, oc2Atrium);
+
+  // Iconic "Olympian City 奧海城" billboard on OC2 facade & approaching face
+  const ocSignTex = makeHkBannerCanvasTex(THREE, '奧海城 · OLYMPIAN CITY', 'OLYMPIC · PARK AVENUE', '#12386e', '#ffffff', '#ffd452', 1024, 192);
+  const ocSignMat = new THREE.MeshBasicMaterial({ map: ocSignTex });
+  const oc2Sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.0, 34.0), [ocSignMat, ocSignMat, stoneMat, stoneMat, stoneMat, stoneMat]);
+  oc2Sign.position.set(leftX + 16.8, 21.0, 0);
+  const oc2Approach = new THREE.Mesh(new THREE.BoxGeometry(24.0, 5.4, 0.9), [stoneMat, stoneMat, stoneMat, stoneMat, ocSignMat, ocSignMat]);
+  oc2Approach.position.set(leftX + 2.0, 20.8, 54.4);
+  g.add(oc2Sign, oc2Approach);
+
+  // 4 Soaring Park Avenue / Central Park Towers with signature terracotta-and-champagne stepped crowns!
+  for (const [tz, th] of [[-36, 68], [-12, 78], [12, 76], [36, 66]]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(16.5, th, 16.5), towerMat);
+    t.position.set(leftX - 2, 18.2 + th * 0.5, tz);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(17.2, 3.6, 17.2), terracottaMat);
+    cap.position.set(leftX - 2, 18.2 + th + 1.8, tz);
+    const archCrown = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 14.5, 10, 1, false, 0, Math.PI), stoneMat);
+    archCrown.rotation.z = Math.PI * 0.5;
+    archCrown.position.set(leftX - 2, 18.2 + th + 3.6, tz);
+    g.add(t, cap, archCrown);
+  }
+
+  // --- RIGHT SIDE (West / Harbour, x = +54): Olympian City 1 + Island Harbourview (維港灣) ---
+  const rightX = 54;
+  const oc1Podium = new THREE.Mesh(new THREE.BoxGeometry(28, 29, 88), mallMat);
+  oc1Podium.position.set(rightX, 0.5, 0);
+  const oc1Trim = new THREE.Mesh(new THREE.BoxGeometry(29.2, 1.5, 89.2), stoneMat);
+  oc1Trim.position.set(rightX, 15.5, 0);
+  g.add(oc1Podium, oc1Trim);
+
+  const oc1SignTex = makeHkBannerCanvasTex(THREE, '奧海城一期 · 維港灣', 'OLYMPIAN CITY 1 · ISLAND HARBOURVIEW', '#18427a', '#ffffff', '#ffd452', 1024, 192);
+  const oc1SignMat = new THREE.MeshBasicMaterial({ map: oc1SignTex });
+  const oc1Sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5.4, 30.0), [oc1SignMat, oc1SignMat, stoneMat, stoneMat, stoneMat, stoneMat]);
+  oc1Sign.position.set(rightX - 14.8, 18.8, 0);
+  const oc1Approach = new THREE.Mesh(new THREE.BoxGeometry(22.0, 4.8, 0.9), [stoneMat, stoneMat, stoneMat, stoneMat, oc1SignMat, oc1SignMat]);
+  oc1Approach.position.set(rightX - 2.0, 18.6, 44.4);
+  g.add(oc1Sign, oc1Approach);
+
+  // 3 Soaring Island Harbourview Towers on right
+  for (const [tz, th] of [[-26, 62], [0, 72], [26, 64]]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(15.5, th, 15.5), towerMat);
+    t.position.set(rightX + 2, 16.2 + th * 0.5, tz);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(16.2, 3.2, 16.2), terracottaMat);
+    cap.position.set(rightX + 2, 16.2 + th + 1.6, tz);
+    g.add(t, cap);
+  }
+
+  // --- OVERHEAD GLAZED PEDESTRIAN SKYBRIDGE linking OC1 & OC2 cleanly above Route 3 (y = 11.4m, ZERO lane clipping!) ---
+  const spanX = 76;
+  const brDeck = new THREE.Mesh(new THREE.BoxGeometry(spanX, 1.1, 4.8), bridgeFrameMat);
+  brDeck.position.set(0, 11.4, 0);
+  const brRoof = new THREE.Mesh(new THREE.BoxGeometry(spanX, 0.75, 5.2), bridgeFrameMat);
+  brRoof.position.set(0, 14.8, 0);
+  const brGlass = new THREE.Mesh(new THREE.BoxGeometry(spanX - 2, 2.5, 4.4), atriumGlassMat);
+  brGlass.position.set(0, 13.1, 0);
+  const brGlow = new THREE.Mesh(new THREE.BoxGeometry(spanX - 4, 0.45, 4.65), bridgeGlowMat);
+  brGlow.position.set(0, 12.1, 0);
+  // Illuminated "奧海城 OLYMPIAN CITY" skybridge fascia facing approaching drivers (+Z)
+  const brBanner = new THREE.Mesh(new THREE.BoxGeometry(18.0, 2.2, 0.35), [bridgeFrameMat, bridgeFrameMat, bridgeFrameMat, bridgeFrameMat, ocSignMat, ocSignMat]);
+  brBanner.position.set(0, 13.2, 2.55);
+  g.add(brDeck, brRoof, brGlass, brGlow, brBanner);
+
+  // Clean support piers strictly outside the highway shoulders (|x| = 21m)
+  for (const sx of [-1, 1]) {
+    const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 24.0, 10), stoneMat);
+    pier.position.set(sx * 21.5, 0.0, 0);
+    g.add(pier);
+  }
+
+  void textures;
+  return g;
+}
+
+/**
+ * 19. Hong Kong Tunnel Interior Visual Enhancer (Overhead VMS + 4-Lane Green ↓ Signals,
+ *     Glowing Emerald Emergency Exit Alcove, Crimson Fire/SOS Bay & Architectural Accent Lighting Arch!).
+ *     Placed periodically inside Cheung Tsing Tunnel, Western Harbour Crossing & Central–Wan Chai Bypass!
+ */
+export function createHkTunnelFeature(THREE, textures, spec = {}) {
+  const {
+    zh = '西區海底隧道',
+    en = 'WESTERN HARBOUR CROSSING · 80',
+    accentHex = 0x22d3ee,
+    bgHex = '#0a2a1e',
+    textHex = '#5aff9e',
+    hasArch = false,
+    crownY = 8.9,
+  } = spec;
+
+  const g = new THREE.Group();
+  const darkHousing = markShared(new THREE.MeshStandardMaterial({ color: 0x161c24, roughness: 0.55, metalness: 0.45 }));
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x627080, roughness: 0.42, metalness: 0.58 }));
+  const greenExitMat = markShared(new THREE.MeshBasicMaterial({ color: 0x22f07a }));
+  const fireRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd92424, emissive: 0x5c0a0a, emissiveIntensity: 0.45, roughness: 0.38 }));
+  const sosAmberMat = markShared(new THREE.MeshBasicMaterial({ color: 0xff9f1c }));
+  const accentLedMat = new THREE.MeshBasicMaterial({ color: accentHex });
+
+  // 1. Overhead Illuminated VMS / Directional Highway Sign mounted flush below ceiling (y = 6.9..8.4m, 100% clear!)
+  const vmsTex = makeHkBannerCanvasTex(THREE, zh, en, bgHex, textHex, '#ffd65a', 1024, 176);
+  const vmsMat = new THREE.MeshBasicMaterial({ map: vmsTex });
+  const vmsBox = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.55, 0.34), [
+    darkHousing, darkHousing, darkHousing, darkHousing, vmsMat, vmsMat,
+  ]);
+  vmsBox.position.set(0, crownY - 1.45, 0);
+  const mountBar = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.22, 0.28), steelMat);
+  mountBar.position.set(0, crownY - 0.52, 0);
+  g.add(vmsBox, mountBar);
+
+  // 4 Overhead Glowing Green ↓ Lane-Control Signal Boxes across all 4 lanes
+  const arrowTex = makeHkNeonSignTex(THREE, ['↓'], '#071c12', '#2aff88', '#2aff88', null, 128, 128);
+  const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex });
+  for (const lx of [-7.8, -2.6, 2.6, 7.8]) {
+    const sig = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.26), [
+      darkHousing, darkHousing, darkHousing, darkHousing, arrowMat, arrowMat,
+    ]);
+    sig.position.set(lx, crownY - 2.62, 0.05);
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.9, 0.10), steelMat);
+    strut.position.set(lx, crownY - 2.0, 0.05);
+    g.add(sig, strut);
+  }
+
+  // 2. Left Wall: Glowing Emerald Emergency Cross-Passage Exit Door Alcove ("EXIT 緊急出口")
+  const exitFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.4, 2.6), greenExitMat);
+  exitFrame.position.set(-13.72, 2.6, 0);
+  const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.85, 1.85), darkHousing);
+  exitDoor.position.set(-13.68, 2.35, 0);
+  const exitSignTex = makeHkNeonSignTex(THREE, ['EXIT', '緊急出口'], '#0b5c2e', '#ffffff', '#6bffaa', null, 256, 128);
+  const exitSignMat = new THREE.MeshBasicMaterial({ map: exitSignTex });
+  const exitBanner = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 2.1), [
+    exitSignMat, exitSignMat, darkHousing, darkHousing, darkHousing, darkHousing,
+  ]);
+  exitBanner.position.set(-13.55, 4.75, 0);
+  g.add(exitFrame, exitDoor, exitBanner);
+
+  // 3. Right Wall: Crimson Fire-Hydrant Cabinet + Glowing Orange SOS Emergency Phone Alcove
+  const fireCab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.6, 2.1), fireRedMat);
+  fireCab.position.set(13.70, 2.25, 0);
+  const sosLight = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.55, 1.6), sosAmberMat);
+  sosLight.position.set(13.66, 4.15, 0);
+  const sosSignTex = makeHkNeonSignTex(THREE, ['SOS', '緊急電話'], '#8c2208', '#ffffff', '#ffd452', null, 256, 128);
+  const sosSignMat = new THREE.MeshBasicMaterial({ map: sosSignTex });
+  const sosBanner = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 2.0), [
+    sosSignMat, sosSignMat, darkHousing, darkHousing, darkHousing, darkHousing,
+  ]);
+  sosBanner.position.set(13.55, 5.05, 0);
+  g.add(fireCab, sosLight, sosBanner);
+
+  // 4. Dual Suspended Overhead Tunnel Ventilation Jet Fans (classic HK highway tunnel ceiling detail!)
+  for (const fx of [-5.8, 5.8]) {
+    const fanBody = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 3.2, 10), steelMat);
+    fanBody.rotation.x = Math.PI * 0.5;
+    fanBody.position.set(fx, crownY - 1.15, 11.5);
+    const fanRim = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.24, 10), darkHousing);
+    fanRim.rotation.x = Math.PI * 0.5;
+    fanRim.position.set(fx, crownY - 1.15, 13.05);
+    const fanStrut = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.35), darkHousing);
+    fanStrut.position.set(fx, crownY - 0.42, 11.5);
+    g.add(fanBody, fanRim, fanStrut);
+  }
+
+  // 5. Optional Dramatic Illuminated Architectural Portal Rib Arch (breaks tunnel monotony in Bypass & WHC!)
+  if (hasArch) {
+    for (const sx of [-1, 1]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.45, crownY - 0.8, 0.65), accentLedMat);
+      col.position.set(sx * 13.58, (crownY + 0.8) * 0.5, 4.5);
+      g.add(col);
+    }
+    const topArch = new THREE.Mesh(new THREE.BoxGeometry(27.2, 0.36, 0.65), accentLedMat);
+    topArch.position.set(0, crownY - 0.18, 4.5);
+    g.add(topArch);
+  }
+
+  void textures;
   return g;
 }
 
