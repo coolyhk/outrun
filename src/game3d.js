@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261226n';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261226n';
+import { createTextureLibrary } from './textures.js?v=20261228b';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261228b';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261226n';
+} from './track3d.js?v=20261228b';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,8 +22,8 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261226n';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261226n';
+} from './physics.js?v=20261228b';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261228b';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -1143,12 +1143,12 @@ function lerpHex(hexA, hexB, t) {
 // Classic Midnight-to-Dawn Tokyo Wangan lighting presets (for the "WANGAN NIGHT" route)
 const WANGAN_NIGHT_VISUALS = {
   tokyo_c1: {
-    top: 0x040718, upperMid: 0x121536, lowerMid: 0x2b204c, horizon: 0x5c345a,
-    sunColor: 0xffa048, sunBottom: 0xd93848, sunAzim: 0.10, sunElev: -0.09,
-    sunLightColor: 0xffb278, sunIntensity: 1.05, hemiSky: 0x6264a8, hemiGround: 0x1a1c30, hemiIntensity: 0.85,
-    ambient: 0.34, fogColor: 0x1b1a34, fogDensity: 0.00245, exposure: 1.08,
-    silNear: 0x0b0d22, silFar: 0x1b183a, cityMix: 1.0, stars: 0.95,
-    waterDeep: 0x080c24, waterShallow: 0x181c3a, shoreFoam: 0.0,
+    top: 0x03060e, upperMid: 0x0a1120, lowerMid: 0x162034, horizon: 0x2c3c52,
+    sunColor: 0xdce8ff, sunBottom: 0x5c7ca8, sunAzim: 0.10, sunElev: -0.09,
+    sunLightColor: 0xdce8ff, sunIntensity: 1.15, hemiSky: 0x8aa8d8, hemiGround: 0x1a1e28, hemiIntensity: 0.88,
+    ambient: 0.30, fogColor: 0x121826, fogDensity: 0.00175, exposure: 1.14,
+    silNear: 0x090d18, silFar: 0x172034, cityMix: 1.0, stars: 1.0,
+    waterDeep: 0x060a16, waterShallow: 0x141d32, shoreFoam: 0.0,
   },
   shibuya: {
     top: 0x051842, upperMid: 0x0b3278, lowerMid: 0x1652a8, horizon: 0x2c72c8,
@@ -1674,6 +1674,13 @@ class Outrun3DGame {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
+    // Real-time dynamic road lighting (zero shadow cost, disabled on LOW spec):
+    // 1. Forward headlight PointLight grazing wet granular asphalt & guardrails ahead (photo-1.jpg!)
+    // 2. Rear crimson taillight PointLight casting warm red road glow & braking surge behind tires
+    this.headlightLight = new THREE.PointLight(0xeef6ff, 0, 48, 1.55);
+    this.taillightLight = new THREE.PointLight(0xff1e16, 0, 11.5, 1.85);
+    this.scene.add(this.headlightLight, this.taillightLight);
+
     // Animated sunlit coastal ocean shader plane anchored to absolute stage seaLevel
     const oceanGeo = new THREE.PlaneGeometry(1800, 1800);
     oceanGeo.rotateX(-Math.PI / 2);
@@ -1913,7 +1920,7 @@ class Outrun3DGame {
           : allSpecs.find((s) => s.biomeId === wBiome);
         if (spec) {
           this.courseId = DEV_STAGE_LISTS.wangan.includes(spec)
-            ? (this.courseId === 'wangan_night' ? 'wangan_night' : 'wangan')
+            ? ((prefCourse === 'wangan_night' || this.courseId === 'wangan_night') ? 'wangan_night' : 'wangan')
             : DEV_STAGE_LISTS.hongkong_west.includes(spec)
               ? 'hongkong_west'
               : DEV_STAGE_LISTS.hongkong.includes(spec)
@@ -2032,11 +2039,21 @@ class Outrun3DGame {
                 : h < 0.48
                   ? mix(uLowerMid, uUpperMid, smoothstep(0.18, 0.48, h))
                   : mix(uUpperMid, uTop, smoothstep(0.48, 0.95, h));
+              // Procedural Wangan overhead highway lamp strips & luminous city-skyline reflection bands!
+              // Gives glossy clearcoat cars & wet specular asphalt dramatic arcade-grade reflections at 0ms runtime cost.
+              float az = atan(d.x, -d.z);
+              float cityBand = smoothstep(0.01, 0.06, h) * (1.0 - smoothstep(0.16, 0.30, h));
+              float winGrid = pow(max(0.0, sin(az * 24.0) * sin(h * 75.0)), 4.0);
+              float nightFactor = clamp(1.15 - (uHor.r + uHor.g + uHor.b) * 0.42, 0.25, 1.0);
+              col += mix(vec3(1.0, 0.86, 0.64), vec3(0.74, 0.90, 1.0), 0.5 + 0.5 * sin(az * 7.0)) * cityBand * (0.28 + 0.95 * winGrid) * nightFactor;
+              // Crisp overhead highway lamp specular streak along the upper reflection dome (car roof & fender sheen!)
+              float lampArc = exp(-pow((h - 0.56) * 8.5, 2.0)) * (0.45 + 0.55 * pow(max(0.0, cos(az * 2.0)), 6.0));
+              col += vec3(0.95, 0.97, 1.0) * lampArc * (0.55 + 0.45 * nightFactor);
             } else {
-              col = mix(uHor * 0.72, uGround * 0.55, smoothstep(0.0, -0.45, d.y));
+              col = mix(uHor * 0.55, uGround * 0.38, smoothstep(0.0, -0.45, d.y));
             }
             float s = max(dot(d, normalize(uSunDir)), 0.0);
-            col += uSunColor * (pow(s, 14.0) * 0.85 + pow(s, 120.0) * 3.2);
+            col += uSunColor * (pow(s, 14.0) * 0.95 + pow(s, 120.0) * 3.6);
             gl_FragColor = vec4(col, 1.0);
           }
         `,
@@ -2062,7 +2079,7 @@ class Outrun3DGame {
         this._envUniforms.uGround.value.setHex(biome.groundColor);
         this._envUniforms.uSunColor.value.setHex(vis.sunColor);
         this._envUniforms.uSunDir.value.set(vis.sunAzim, vis.sunElev, -0.92).normalize();
-        cached = this._envPmrem.fromScene(this._envScene, 0.025).texture;
+        cached = this._envPmrem.fromScene(this._envScene, 0.020).texture;
         this.envMaps[envKey] = cached;
       } catch {
         cached = null;
@@ -2085,9 +2102,16 @@ class Outrun3DGame {
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       for (const m of mats) {
         if (!m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial) continue;
-        if (m.userData?.lockEnvMap) continue;
+        if (m.userData?.lockEnvMap) {
+          // Subtle boost on clearcoat car bodies so they catch the new overhead highway reflection streaks cleanly
+          if (m.clearcoat && m.clearcoat >= 0.8 && m.envMapIntensity < 1.25) {
+            m.envMapIntensity = Math.min(1.25, (m.envMapIntensity || 0.9) * 1.22);
+            m.needsUpdate = true;
+          }
+          continue;
+        }
         if (m.metalness >= 0.55 || m.transparent || m.roughness <= 0.35) {
-          m.envMapIntensity = Math.max(m.envMapIntensity || 1.0, 1.15);
+          m.envMapIntensity = Math.max(m.envMapIntensity || 1.0, 1.32);
           m.needsUpdate = true;
         }
       }
@@ -2112,10 +2136,10 @@ class Outrun3DGame {
         if (m.map === t.asphalt) {
           m.roughnessMap = t.asphaltRoughness;
           m.bumpMap = t.asphaltBump;
-          m.bumpScale = 0.045;
-          m.roughness = 0.96;
-          m.metalness = 0.14;
-          m.envMapIntensity = 1.15;
+          m.bumpScale = 0.082;
+          m.roughness = 0.78;
+          m.metalness = 0.24;
+          m.envMapIntensity = 1.65;
           m.needsUpdate = true;
         } else if (m.map === t.curb) {
           m.roughnessMap = t.curbRoughness;
@@ -3322,14 +3346,17 @@ class Outrun3DGame {
 
     // Sync hero headlights & tunnel reverb cleanly to active biome/progress
     const inBore = isInTunnelBore(activeId, stageProgress);
+    const isWanganDay = this.courseId === 'wangan';
     let targetHeadlights = 0.0;
     if (
       inBore ||
-      activeId === 'tokyo_c1' ||
-      activeId === 'tokyo_tower' ||
-      activeId === 'airport' ||
-      activeId === 'factory' ||
-      activeId === 'harbor_tunnel' ||
+      (!isWanganDay && (
+        activeId === 'tokyo_c1' ||
+        activeId === 'tokyo_tower' ||
+        activeId === 'airport' ||
+        activeId === 'factory' ||
+        activeId === 'harbor_tunnel'
+      )) ||
       activeId === 'hk_mongkok' ||
       activeId === 'hk_tst' ||
       activeId === 'hk_cht' ||
@@ -3337,22 +3364,22 @@ class Outrun3DGame {
       activeId === 'hk_cwb_tunnel'
     ) {
       targetHeadlights = 1.0;
-    } else if (activeId === 'shibuya' || activeId === 'hk_cwb') {
+    } else if ((!isWanganDay && activeId === 'shibuya') || activeId === 'hk_cwb') {
       targetHeadlights = 0.85;
     } else if (activeId === 'hk_sheungwan') {
       targetHeadlights = 0.78;
     } else if (activeId === 'hk_iec') {
       targetHeadlights = 0.72;
-    } else if (activeId === 'daikoku') {
+    } else if (!isWanganDay && activeId === 'daikoku') {
       targetHeadlights = lerp(0.65, 0.20, stageProgress);
-    } else if (activeId === 'tokyo_port' || activeId === 'hk_taikoo') {
+    } else if ((!isWanganDay && activeId === 'tokyo_port') || activeId === 'hk_taikoo') {
       targetHeadlights = clamp(0.85 * (1 - stageProgress / 0.78), 0, 0.85);
     } else if (activeId === 'neon') {
       targetHeadlights = 0.72;
     } else if (activeId === 'hk_route3' || activeId === 'sunset' || activeId === 'canyon' || activeId === 'desert') {
-      targetHeadlights = 0.42;
+      targetHeadlights = 0.36;
     } else {
-      targetHeadlights = 0.18;
+      targetHeadlights = 0.0;
     }
     this.setHeadlightsIntensity(lerp(this.headlightIntensity, targetHeadlights, Math.min(1, dt * 4.5)));
     if (this._wasInTunnelBore && !inBore) {
@@ -4561,7 +4588,7 @@ class Outrun3DGame {
     this.exhaustPopTimer = 0;
     this.tunnelGlareTimer = 0;
     this.audio.setTunnelReverb(0.0);
-    this.setHeadlightsIntensity(this.initialBiome === 'tokyo_c1' ? 1.0 : 0.0);
+    this.setHeadlightsIntensity((this.courseId === 'wangan_night' || this.initialBiome === 'hk_mongkok') ? 1.0 : 0.0);
     this.passFlashTimer = 0;
     this.prevGear = 1;
     this.prevThrottle = false;
@@ -4613,7 +4640,7 @@ class Outrun3DGame {
     this.audio.updateEngine({ active: false, speedRatio: 0, rpm: 0, gear: 1, carId: this.carId });
     this.mode = 'title';
     this.resetAnalogSteer();
-    this.setHeadlightsIntensity(this.initialBiome === 'tokyo_c1' ? 1.0 : 0.0);
+    this.setHeadlightsIntensity((this.courseId === 'wangan_night' || this.initialBiome === 'hk_mongkok') ? 1.0 : 0.0);
     this.initCourse(this.initialBiome);
     this.applyBiomeImmediate(BIOMES[this.initialBiome]);
     this.physics.reset(26, 0);
@@ -5910,6 +5937,30 @@ class Outrun3DGame {
     const shadowElev = Math.max(0.24, sDir.y + 0.14);
     this.sunLight.target.position.set(tx, pw.y, tz);
     this.sunLight.position.set(tx + sDir.x * 72, pw.y + shadowElev * 68 + 8, tz + sDir.z * 72);
+
+    // Sync real-time dynamic headlight & taillight road lighting (wet asphalt specular & crimson brake bounce!)
+    if (this.headlightLight && this.taillightLight) {
+      const allowDynLights = this.visualQuality !== 'LOW';
+      const hl = allowDynLights ? this.headlightIntensity : 0;
+      const fx = roadPose.fx;
+      const fz = roadPose.fz;
+      if (hl > 0.05) {
+        const isCool = this.carId === 'r34' || this.carId === 'model3' || this.carId === 'modely';
+        this.headlightLight.color.setHex(isCool ? 0xe6f4ff : 0xfff0d4);
+        this.headlightLight.position.set(pw.x + fx * 13.5, pw.y + 2.15, pw.z + fz * 13.5);
+        this.headlightLight.intensity = hl * 13.5;
+      } else {
+        this.headlightLight.intensity = 0;
+      }
+      if (allowDynLights) {
+        const brakingNow = Boolean(this.physics?.braking);
+        this.taillightLight.color.setHex(0xff1410);
+        this.taillightLight.position.set(pw.x - fx * 3.25, pw.y + 0.50, pw.z - fz * 3.25);
+        this.taillightLight.intensity = (0.20 + hl * 0.80) * (brakingNow ? 5.6 : 2.1);
+      } else {
+        this.taillightLight.intensity = 0;
+      }
+    }
   }
 
   updateParticles(dt) {

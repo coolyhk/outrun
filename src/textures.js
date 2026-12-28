@@ -64,70 +64,91 @@ function buildAsphaltSet() {
   const r = rough.ctx;
   const b = bump.ctx;
 
-  // Base charcoal coastal asphalt (albedo), matte stone roughness (~0.88), neutral bump (128)
-  a.fillStyle = '#383c46';
+  // Deep charcoal wet/damp highway asphalt (albedo), rich specular sheen (roughness ~0.60), crisp grain (bump)
+  a.fillStyle = '#2d323c';
   a.fillRect(0, 0, W, H);
-  r.fillStyle = 'rgb(228,228,228)';
+  r.fillStyle = 'rgb(154,154,154)';
   r.fillRect(0, 0, W, H);
   b.fillStyle = 'rgb(128,128,128)';
   b.fillRect(0, 0, W, H);
 
-  // Subtle warm highway crown shading across width
+  // Subtle highway crown shading & damp shoulder specular falloff across width
   const sheen = a.createLinearGradient(0, 0, W, 0);
-  sheen.addColorStop(0, 'rgba(0,0,0,0.22)');
-  sheen.addColorStop(0.12, 'rgba(255,255,255,0.0)');
-  sheen.addColorStop(0.5, 'rgba(255,244,230,0.055)');
-  sheen.addColorStop(0.88, 'rgba(255,255,255,0.0)');
-  sheen.addColorStop(1, 'rgba(0,0,0,0.22)');
+  sheen.addColorStop(0, 'rgba(0,0,0,0.28)');
+  sheen.addColorStop(0.10, 'rgba(255,255,255,0.0)');
+  sheen.addColorStop(0.5, 'rgba(235,244,255,0.065)');
+  sheen.addColorStop(0.90, 'rgba(255,255,255,0.0)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.28)');
   a.fillStyle = sheen;
   a.fillRect(0, 0, W, H);
 
-  // Darker, smoother polished tire-wear tracks in all 4 lanes -> drop roughness to ~0.34 for golden sunset glare!
+  // Glossy damp tire-wear tracks & subtle moisture streaks in all 4 lanes -> drop roughness to ~0.20 for Wangan specular streetlamp/headlight reflections!
   const laneCenters = [0.125, 0.375, 0.625, 0.875];
   for (const lc of laneCenters) {
-    for (const offset of [-0.036, 0.036]) {
+    for (const offset of [-0.042, 0.042]) {
       const x = (lc + offset) * W;
-      const ag = a.createLinearGradient(x - 16, 0, x + 16, 0);
-      ag.addColorStop(0, 'rgba(14,16,22,0)');
-      ag.addColorStop(0.5, 'rgba(14,16,22,0.34)');
-      ag.addColorStop(1, 'rgba(14,16,22,0)');
+      const ag = a.createLinearGradient(x - 20, 0, x + 20, 0);
+      ag.addColorStop(0, 'rgba(10,12,18,0)');
+      ag.addColorStop(0.5, 'rgba(10,12,18,0.40)');
+      ag.addColorStop(1, 'rgba(10,12,18,0)');
       a.fillStyle = ag;
-      a.fillRect(x - 16, 0, 32, H);
+      a.fillRect(x - 20, 0, 40, H);
 
-      const rg = r.createLinearGradient(x - 18, 0, x + 18, 0);
-      rg.addColorStop(0, 'rgba(84,84,84,0)');
-      rg.addColorStop(0.5, 'rgba(84,84,84,0.88)'); // polished rubber/oil track catches low-angle sun!
-      rg.addColorStop(1, 'rgba(84,84,84,0)');
+      const rg = r.createLinearGradient(x - 24, 0, x + 24, 0);
+      rg.addColorStop(0, 'rgba(46,46,46,0)');
+      rg.addColorStop(0.5, 'rgba(46,46,46,0.92)'); // glossy damp wheel track catches overhead lights & headlights!
+      rg.addColorStop(1, 'rgba(46,46,46,0)');
       r.fillStyle = rg;
-      r.fillRect(x - 18, 0, 36, H);
+      r.fillRect(x - 24, 0, 48, H);
 
-      const bg = b.createLinearGradient(x - 14, 0, x + 14, 0);
-      bg.addColorStop(0, 'rgba(110,110,110,0)');
-      bg.addColorStop(0.5, 'rgba(110,110,110,0.35)');
-      bg.addColorStop(1, 'rgba(110,110,110,0)');
+      const bg = b.createLinearGradient(x - 16, 0, x + 16, 0);
+      bg.addColorStop(0, 'rgba(108,108,108,0)');
+      bg.addColorStop(0.5, 'rgba(108,108,108,0.42)');
+      bg.addColorStop(1, 'rgba(108,108,108,0)');
       b.fillStyle = bg;
-      b.fillRect(x - 14, 0, 28, H);
+      b.fillRect(x - 16, 0, 32, H);
     }
   }
 
-  // Micro-grain mineral aggregate speckle synchronized across albedo, roughness & bump!
-  for (let i = 0; i < 20000; i++) {
+  // Organic damp specular reflection patches across the highway surface (photo-1.jpg wet sheen variation!)
+  for (let p = 0; p < 18; p++) {
+    const px = rng() * W;
+    const py = rng() * H;
+    const prx = 26 + rng() * 54;
+    const pry = 52 + rng() * 110;
+    const pg = r.createRadialGradient(px, py, 2, px, py, prx);
+    pg.addColorStop(0, 'rgba(42,42,42,0.58)');
+    pg.addColorStop(0.6, 'rgba(72,72,72,0.28)');
+    pg.addColorStop(1, 'rgba(154,154,154,0)');
+    r.save();
+    r.translate(px, py);
+    r.scale(1, pry / prx);
+    r.translate(-px, -py);
+    r.fillStyle = pg;
+    r.beginPath();
+    r.arc(px, py, prx, 0, Math.PI * 2);
+    r.fill();
+    r.restore();
+  }
+
+  // High-contrast granular mineral aggregate speckle synchronized across albedo, roughness & bump (pops sharply under headlights!)
+  for (let i = 0; i < 24000; i++) {
     const x = rng() * W;
     const y = rng() * H;
-    const bright = rng() > 0.44;
-    const sz = rng() > 0.82 ? 2.1 : 1.25;
-    const v = bright ? 98 + Math.floor(rng() * 62) : 24 + Math.floor(rng() * 30);
-    const alpha = 0.09 + rng() * 0.16;
-    a.fillStyle = `rgba(${v},${v + 2},${v + 7},${alpha})`;
+    const bright = rng() > 0.45;
+    const sz = rng() > 0.80 ? 2.2 : 1.25;
+    const v = bright ? 108 + Math.floor(rng() * 76) : 18 + Math.floor(rng() * 26);
+    const alpha = 0.11 + rng() * 0.19;
+    a.fillStyle = `rgba(${v},${v + 3},${v + 8},${alpha})`;
     a.fillRect(x, y, sz, sz);
 
-    const bv = bright ? 156 + Math.floor(rng() * 68) : 68 + Math.floor(rng() * 44);
-    b.fillStyle = `rgba(${bv},${bv},${bv},0.48)`;
+    const bv = bright ? 168 + Math.floor(rng() * 76) : 54 + Math.floor(rng() * 44);
+    b.fillStyle = `rgba(${bv},${bv},${bv},0.58)`;
     b.fillRect(x, y, sz, sz);
 
     if (i % 2 === 0) {
-      const rv = bright ? 176 + Math.floor(rng() * 42) : 230 + Math.floor(rng() * 24);
-      r.fillStyle = `rgba(${rv},${rv},${rv},0.28)`;
+      const rv = bright ? 112 + Math.floor(rng() * 52) : 184 + Math.floor(rng() * 44);
+      r.fillStyle = `rgba(${rv},${rv},${rv},0.32)`;
       r.fillRect(x, y, sz, sz);
     }
   }

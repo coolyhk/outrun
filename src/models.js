@@ -1207,24 +1207,26 @@ export function createPlayerCar(THREE, textures) {
     depthWrite: false,
   });
 
-  const coneGeo = new THREE.ConeGeometry(2.2, 24.0, 12, 1, true);
+  const coneGeo = new THREE.ConeGeometry(0.92, 16.0, 12, 1, true);
   coneGeo.rotateX(Math.PI / 2);
-  coneGeo.translate(0, 0, -12.0);
-  const coreGeo = new THREE.ConeGeometry(0.88, 20.0, 10, 1, true);
+  coneGeo.translate(0, 0, -8.0);
+  const coreGeo = new THREE.ConeGeometry(0.42, 12.0, 10, 1, true);
   coreGeo.rotateX(Math.PI / 2);
-  coreGeo.translate(0, 0, -10.0);
+  coreGeo.translate(0, 0, -6.0);
   const beamMeshes = [];
   for (const side of [-1, 1]) {
     const beam = new THREE.Mesh(coneGeo, beamConeMat);
-    beam.position.set(side * 0.64, 0.44, -2.20);
-    beam.rotation.x = -0.042;
+    beam.position.set(side * 0.64, 0.38, -2.20);
+    beam.scale.set(1.55, 0.24, 1.0);
+    beam.rotation.x = -0.055;
     beam.rotation.y = side * -0.025;
     headlightGroup.add(beam);
     beamMeshes.push(beam);
 
     const core = new THREE.Mesh(coreGeo, coreConeMat);
-    core.position.set(side * 0.64, 0.44, -2.20);
-    core.rotation.x = -0.038;
+    core.position.set(side * 0.64, 0.38, -2.20);
+    core.scale.set(1.35, 0.22, 1.0);
+    core.rotation.x = -0.050;
     core.rotation.y = side * -0.020;
     headlightGroup.add(core);
     beamMeshes.push(core);
@@ -1234,10 +1236,10 @@ export function createPlayerCar(THREE, textures) {
     flare.scale.set(1.35, 0.85, 1);
     headlightGroup.add(flare);
   }
-  const poolGeo = new THREE.PlaneGeometry(9.2, 32.0);
+  const poolGeo = new THREE.PlaneGeometry(12.4, 38.0);
   poolGeo.rotateX(-Math.PI / 2);
   const asphaltPool = new THREE.Mesh(poolGeo, poolMat);
-  asphaltPool.position.set(0, 0.045, -16.8);
+  asphaltPool.position.set(0, 0.048, -19.5);
   headlightGroup.add(asphaltPool);
   headlightGroup.visible = true;
   bodyGroup.add(headlightGroup);
@@ -1249,10 +1251,10 @@ export function createPlayerCar(THREE, textures) {
     const showBeams = v > 0.01;
     for (let i = 0; i < beamMeshes.length; i++) beamMeshes[i].visible = showBeams;
     asphaltPool.visible = showBeams;
-    beamConeMat.opacity = v * 0.24;
-    coreConeMat.opacity = v * 0.22;
-    poolMat.opacity = v * 0.54;
-    lensFlareMat.opacity = 0.28 + v * 0.72;
+    beamConeMat.opacity = v * 0.055;
+    coreConeMat.opacity = v * 0.045;
+    poolMat.opacity = v * 0.44;
+    lensFlareMat.opacity = 0.28 + v * 0.68;
   };
 
   return {
@@ -3697,26 +3699,28 @@ function buildWanganHeroCar(THREE, textures, carId) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const coneGeo = new THREE.ConeGeometry(2.2, 24.0, 12, 1, true);
+  const coneGeo = new THREE.ConeGeometry(0.92, 16.0, 12, 1, true);
   coneGeo.rotateX(Math.PI * 0.5);
-  coneGeo.translate(0, 0, -12.0);
-  const coreGeo = new THREE.ConeGeometry(0.88, 20.0, 10, 1, true);
+  coneGeo.translate(0, 0, -8.0);
+  const coreGeo = new THREE.ConeGeometry(0.42, 12.0, 10, 1, true);
   coreGeo.rotateX(Math.PI * 0.5);
-  coreGeo.translate(0, 0, -10.0);
+  coreGeo.translate(0, 0, -6.0);
   const beamMeshes = [];
   for (let i = 0; i < headlightCoords.length; i++) {
     const [hx, hy, hz] = headlightCoords[i];
     const side = i === 0 ? -1 : 1;
     const beam = new THREE.Mesh(coneGeo, beamConeMat);
-    beam.position.set(hx, hy, hz);
-    beam.rotation.x = -0.042;
+    beam.position.set(hx, Math.min(hy, 0.42), hz);
+    beam.scale.set(1.55, 0.24, 1.0);
+    beam.rotation.x = -0.055;
     beam.rotation.y = side * -0.025;
     headlightGroup.add(beam);
     beamMeshes.push(beam);
 
     const core = new THREE.Mesh(coreGeo, coreConeMat);
-    core.position.set(hx, hy, hz);
-    core.rotation.x = -0.038;
+    core.position.set(hx, Math.min(hy, 0.42), hz);
+    core.scale.set(1.35, 0.22, 1.0);
+    core.rotation.x = -0.050;
     core.rotation.y = side * -0.020;
     headlightGroup.add(core);
     beamMeshes.push(core);
@@ -3726,10 +3730,10 @@ function buildWanganHeroCar(THREE, textures, carId) {
     flare.scale.set(1.35, 0.85, 1);
     headlightGroup.add(flare);
   }
-  const poolGeo = new THREE.PlaneGeometry(9.2, 32.0);
-  poolGeo.rotateX(-Math.PI * 0.5);
+  const poolGeo = new THREE.PlaneGeometry(12.4, 38.0);
+  poolGeo.rotateX(-Math.PI / 2);
   const asphaltPool = new THREE.Mesh(poolGeo, poolMat);
-  asphaltPool.position.set(0, 0.045, -16.8);
+  asphaltPool.position.set(0, 0.048, -19.5);
   headlightGroup.add(asphaltPool);
   headlightGroup.visible = true;
   bodyGroup.add(headlightGroup);
@@ -3737,16 +3741,16 @@ function buildWanganHeroCar(THREE, textures, carId) {
   // Rear asphalt crimson taillight reflection pool (glows softly on road, surges under braking!)
   const rearGlowMat = new THREE.MeshBasicMaterial({
     map: textures?.glow || null,
-    color: 0xff1e14,
+    color: 0xff1610,
     transparent: true,
     opacity: 0.24,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const rearGlowGeo = new THREE.PlaneGeometry(isModelY ? 3.8 : 3.4, 3.8);
-  rearGlowGeo.rotateX(-Math.PI * 0.5);
+  const rearGlowGeo = new THREE.PlaneGeometry(isModelY ? 4.0 : 3.6, 4.0);
+  rearGlowGeo.rotateX(-Math.PI / 2);
   const rearGlowPool = new THREE.Mesh(rearGlowGeo, rearGlowMat);
-  rearGlowPool.position.set(0, 0.045, isModelY ? 3.45 : 3.35);
+  rearGlowPool.position.set(0, 0.048, isModelY ? 3.55 : 3.45);
   bodyGroup.add(rearGlowPool);
 
   let _headlightIntensity = 0;
@@ -3756,10 +3760,10 @@ function buildWanganHeroCar(THREE, textures, carId) {
     const showBeams = v > 0.01;
     for (let i = 0; i < beamMeshes.length; i++) beamMeshes[i].visible = showBeams;
     asphaltPool.visible = showBeams;
-    beamConeMat.opacity = v * 0.24;
-    coreConeMat.opacity = v * 0.22;
-    poolMat.opacity = v * 0.54;
-    lensFlareMat.opacity = 0.28 + v * 0.72;
+    beamConeMat.opacity = v * 0.055;
+    coreConeMat.opacity = v * 0.045;
+    poolMat.opacity = v * 0.44;
+    lensFlareMat.opacity = 0.28 + v * 0.68;
   };
 
   // --- 8. Wheel Spin, Counter-Steer, Chassis Pitch/Roll & Enhanced Brake Flare Update ---
@@ -16168,7 +16172,44 @@ export function createContainerYardCluster(THREE, textures, seed = 0) {
  */
 export function createHkIccTower(THREE, textures) {
   const g = new THREE.Group();
-  const makeGlassGridTex = (baseTop, baseBot, winLit, mullions) => {
+
+  // Authentic ICC horizontal silver-aluminum louvered silvery-blue curtain wall texture (photo-4.png!)
+  const makeIccLouverTex = () => {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 512;
+    const c = cv.getContext('2d');
+    const gr = c.createLinearGradient(0, 0, 0, 512);
+    gr.addColorStop(0, '#7292b4');
+    gr.addColorStop(0.45, '#547394');
+    gr.addColorStop(1, '#3a5470');
+    c.fillStyle = gr;
+    c.fillRect(0, 0, 256, 512);
+    // Dense horizontal silver louver fins wrapping every floor (signature ICC horizontal sheen!)
+    for (let y = 0; y < 512; y += 8) {
+      c.fillStyle = y % 64 === 0 ? '#243447' : 'rgba(218,232,246,0.52)';
+      c.fillRect(0, y, 256, y % 64 === 0 ? 5 : 2);
+      if (y % 64 !== 0) {
+        for (let x = 8; x < 256; x += 24) {
+          if (((x * 37 + y * 91) % 100) < 28) {
+            c.fillStyle = 'rgba(210,236,255,0.42)';
+            c.fillRect(x, y + 2, 16, 4);
+          }
+        }
+      }
+    }
+    // Subtle dark vertical corner reveal lines
+    c.fillStyle = 'rgba(20,34,52,0.55)';
+    c.fillRect(0, 0, 10, 512);
+    c.fillRect(246, 0, 10, 512);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  };
+
+  const makeTowerTex = (baseTop, baseBot, winLit, mullions) => {
     const cv = document.createElement('canvas');
     cv.width = 256; cv.height = 512;
     const c = cv.getContext('2d');
@@ -16179,8 +16220,7 @@ export function createHkIccTower(THREE, textures) {
     c.fillRect(0, 0, 256, 512);
     for (let y = 8; y < 512; y += 14) {
       for (let x = 6; x < 256; x += 16) {
-        const hash = ((x * 73 + y * 137) % 100);
-        if (hash < 42) {
+        if (((x * 73 + y * 137) % 100) < 40) {
           c.fillStyle = winLit;
           c.fillRect(x, y, 10, 8);
         }
@@ -16198,49 +16238,88 @@ export function createHkIccTower(THREE, textures) {
     return markShared(tex);
   };
 
-  const iccTex = makeGlassGridTex('#386698', '#1e3a5c', 'rgba(195,238,255,0.68)', 'rgba(18,32,54,0.62)');
-  const culTex = makeGlassGridTex('#5a4636', '#32261c', 'rgba(255,222,162,0.58)', 'rgba(26,18,12,0.66)');
+  const iccTex = makeIccLouverTex();
+  const adjTex = makeTowerTex('#5d748c', '#3c5064', 'rgba(218,236,252,0.52)', 'rgba(22,34,48,0.52)');
   const iccGlassMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: iccTex, emissive: 0x1c4a7c, emissiveIntensity: 0.44, metalness: 0.65, roughness: 0.16,
+    color: 0xffffff, map: iccTex, emissive: 0x263f5c, emissiveIntensity: 0.34, metalness: 0.62, roughness: 0.18,
   }));
-  const trimMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6f0fa, metalness: 0.58, roughness: 0.24 }));
-  const ledStrip = markShared(new THREE.MeshBasicMaterial({ color: 0x72e4ff }));
-  const cullinanMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: culTex, emissive: 0x3b2816, emissiveIntensity: 0.36, metalness: 0.48, roughness: 0.24,
+  const darkGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x203244, emissive: 0x102030, emissiveIntensity: 0.25, metalness: 0.72, roughness: 0.14,
   }));
-  const podiumMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.52 }));
+  const silverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e0, metalness: 0.56, roughness: 0.26 }));
+  const podiumMat = markShared(new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.48, metalness: 0.18 }));
+  const adjMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: adjTex, emissive: 0x223040, emissiveIntensity: 0.28, metalness: 0.50, roughness: 0.24,
+  }));
 
-  // Wide Elements Mall / Kowloon Station podium
-  const podium = new THREE.Mesh(new THREE.BoxGeometry(40, 12, 102), podiumMat);
-  podium.position.set(-4, 6, 0);
-  g.add(podium);
+  // 1. Wide ELEMENTS Mall / Kowloon Station Multi-Tier Glazed Podium + Highway-Side Bus Canopy (photo-4.png!)
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(44, 18, 128), adjMat);
+  podium.position.set(-8, 9, 0);
+  const podiumFascia = new THREE.Mesh(new THREE.BoxGeometry(45.2, 2.2, 129.2), silverMat);
+  podiumFascia.position.set(-8, 18.2, 0);
+  // Sweeping elevated driveway/bus-interchange canopy shelf right beside the left WHC approach edge
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(10, 1.3, 124), silverMat);
+  canopy.position.set(17.5, 7.0, 0);
+  g.add(podium, podiumFascia, canopy);
 
-  // Towering 484m-scale ICC tapered glass shaft with signature corner diagonal fins & glowing LED media facade
-  const core = new THREE.Mesh(new THREE.BoxGeometry(24, 152, 24), iccGlassMat);
-  core.position.set(0, 76, 0);
-  g.add(core);
-  for (const [fx, fz] of [[-12.2, -12.2], [12.2, -12.2], [-12.2, 12.2], [12.2, 12.2]]) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 156, 1.8), trimMat);
-    fin.position.set(fx, 78, fz);
-    g.add(fin);
+  // Crisp emerald-green "ICC" + "ELEMENTS" fascia signage facing approaching WHC drivers (+Z & +X, photo-4.png!)
+  const iccBadgeTex = makeHkBannerCanvasTex(THREE, 'ICC  環球貿易廣場', 'ELEMENTS · WEST KOWLOON', '#162836', '#46e896', '#dce8f4', 1024, 160);
+  const iccBadgeMat = new THREE.MeshBasicMaterial({ map: iccBadgeTex });
+  const sideBadge = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.4, 28.0), [iccBadgeMat, iccBadgeMat, silverMat, silverMat, silverMat, silverMat]);
+  sideBadge.position.set(14.8, 21.4, 4);
+  const frontBadge = new THREE.Mesh(new THREE.BoxGeometry(24.0, 4.2, 0.8), [silverMat, silverMat, silverMat, silverMat, iccBadgeMat, iccBadgeMat]);
+  frontBadge.position.set(2.0, 21.4, 64.4);
+  g.add(sideBadge, frontBadge);
+
+  // 2. Monumental 118-Storey Tapering ICC Supertall Shaft (188m tall — unmistakable Hong Kong tallest tower!)
+  //    Stepped subtle taper from 28.5m base -> 26.5m mid -> 24.5m crown with notched vertical corner reveals!
+  const lowerShaft = new THREE.Mesh(new THREE.BoxGeometry(28.5, 62, 28.5), iccGlassMat);
+  lowerShaft.position.set(-2, 48, 0);
+  const midShaft = new THREE.Mesh(new THREE.BoxGeometry(26.5, 68, 26.5), iccGlassMat);
+  midShaft.position.set(-2, 112, 0);
+  const upperShaft = new THREE.Mesh(new THREE.BoxGeometry(24.5, 58, 24.5), iccGlassMat);
+  upperShaft.position.set(-2, 174, 0);
+  g.add(lowerShaft, midShaft, upperShaft);
+
+  // Signature ICC notched dark-glass vertical corner reveals & stepped architectural crown (photo-4.png!)
+  for (const [cx, cz] of [[-13.4, -13.4], [13.4, -13.4], [-13.4, 13.4], [13.4, 13.4]]) {
+    const cornerSlot = new THREE.Mesh(new THREE.BoxGeometry(2.2, 184, 2.2), darkGlassMat);
+    cornerSlot.position.set(-2 + cx * 0.96, 110, cz * 0.96);
+    g.add(cornerSlot);
   }
-  const crownGlow = new THREE.Mesh(new THREE.BoxGeometry(25.2, 6.8, 25.2), ledStrip);
-  crownGlow.position.set(0, 146, 0);
-  g.add(crownGlow);
-  for (let i = 0; i < 6; i++) {
-    const band = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.85, 24.8), ledStrip);
-    band.position.set(0, 24 + i * 20, 0);
-    g.add(band);
+  // Stepped silver parapet crown
+  const crownParapet = new THREE.Mesh(new THREE.BoxGeometry(25.2, 4.8, 25.2), silverMat);
+  crownParapet.position.set(-2, 204.5, 0);
+  const crownNotch = new THREE.Mesh(new THREE.BoxGeometry(19.5, 6.2, 19.5), darkGlassMat);
+  crownNotch.position.set(-2, 206.5, 0);
+  g.add(crownParapet, crownNotch);
+
+  // 3. Signature ICC Flared "Dragon-Tail" Base Skirt — widest at the bottom podium, tapering cleanly INTO the shaft (photo-4.png!)
+  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    const flare = new THREE.Mesh(new THREE.BoxGeometry(3.2, 34, 9.5), iccGlassMat);
+    flare.position.set(-2 + sx * 14.8, 30, sz * 11.2);
+    flare.rotation.z = sx * -0.15;
+    flare.rotation.x = sz * 0.12;
+    const flareRim = new THREE.Mesh(new THREE.BoxGeometry(0.9, 34.5, 1.1), silverMat);
+    flareRim.position.set(-2 + sx * 16.0, 30, sz * 14.0);
+    flareRim.rotation.z = sx * -0.15;
+    flareRim.rotation.x = sz * 0.12;
+    g.add(flare, flareRim);
   }
 
-  // Flanking bronze-glass Cullinan & Sorrento Union Square residential towers
-  for (const [tz, h] of [[-38, 92], [38, 86]]) {
-    const side = new THREE.Mesh(new THREE.BoxGeometry(17, h, 17), cullinanMat);
-    side.position.set(-8, h * 0.5 + 6, tz);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(17.6, 2.2, 17.6), trimMat);
-    cap.position.set(-8, h + 6.5, tz);
-    g.add(side, cap);
-  }
+  // 4. Flanking W Hong Kong / Elements Square Glass Buildings right alongside ICC (photo-4.png!)
+  const wTower = new THREE.Mesh(new THREE.BoxGeometry(24, 96, 26), adjMat);
+  wTower.position.set(-6, 62, 46);
+  const wCap = new THREE.Mesh(new THREE.BoxGeometry(24.8, 2.4, 26.8), silverMat);
+  wCap.position.set(-6, 111, 46);
+  // Slanted-roof mid-rise Elements pavilion just south of ICC toward WHC portal (visible right behind ICC in photo-4.png!)
+  const southBlock = new THREE.Mesh(new THREE.BoxGeometry(20, 46, 22), adjMat);
+  southBlock.position.set(-6, 38, -42);
+  const southFin = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 20), silverMat);
+  southFin.position.set(-6, 63, -42);
+  southFin.rotation.x = 0.22;
+  g.add(wTower, wCap, southBlock, southFin);
+
   void textures;
   return g;
 }
@@ -16570,36 +16649,159 @@ export function createCwbTunnelPortal(THREE, textures, type = 'entrance', spanWi
 }
 
 /**
- * 17. V Walk & Cullinan West (南昌 · V Walk 匯璽 — Nam Cheong Station landmark along Route 3 West Kowloon Hwy).
- * Massive horizontal white-champagne & illuminated glass retail podium, rooftop sky-garden, bold magenta/white
- * "V Walk · 匯璽" signage, and 5 soaring Cullinan West bronze-and-gold luxury glass residential skyscrapers!
+ * 16B. Nam Cheong / Cheung Sha Wan Bowstring-Arch Pedestrian Walking Bridge (photo-5.png!).
+ * Iconic twin silver-steel bowstring arches spanning West Kowloon Highway BEFORE V Walk,
+ * with vertical steel suspension rods, glazed walkway deck, and flanking white/mint-green HK housing estates!
+ */
+export function createNamCheongArchFootbridge(THREE, textures) {
+  const g = new THREE.Group();
+  const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcbd3dc, metalness: 0.56, roughness: 0.30 }));
+  const darkSteelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525d6a, metalness: 0.48, roughness: 0.44 }));
+  const glassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xa6cde0, emissive: 0x2e4e62, emissiveIntensity: 0.25, roughness: 0.20, metalness: 0.42,
+  }));
+  const concreteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcfd4da, roughness: 0.65 }));
+
+  const spanX = 48.0;
+  const deckY = 10.6;
+  const archRise = 6.6;
+
+  // 1. Horizontal pedestrian walkway bridge deck + glazed enclosure & subtle roof canopy (ZERO lane clipping!)
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(spanX, 0.95, 4.4), steelMat);
+  deck.position.set(0, deckY, 0);
+  const railGlass = new THREE.Mesh(new THREE.BoxGeometry(spanX - 2, 1.85, 4.0), glassMat);
+  railGlass.position.set(0, deckY + 1.35, 0);
+  const topCanopy = new THREE.Mesh(new THREE.BoxGeometry(spanX - 1, 0.42, 4.5), steelMat);
+  topCanopy.position.set(0, deckY + 2.45, 0);
+  g.add(deck, railGlass, topCanopy);
+
+  // 2. Iconic Twin Sweeping Silver-Steel Bowstring Arches (front +Z and rear -Z) + Vertical Hangers & Cross-Braces (photo-5.png!)
+  for (const az of [-2.25, 2.25]) {
+    const archPts = [];
+    for (let i = 0; i <= 16; i++) {
+      const u = (i / 16) * 2 - 1; // -1..+1
+      const x = u * (spanX * 0.5);
+      const y = deckY + 0.3 + archRise * (1 - u * u);
+      archPts.push(new THREE.Vector3(x, y, az));
+    }
+    const archCurve = new THREE.CatmullRomCurve3(archPts);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(archCurve, 28, 0.34, 8, false), steelMat));
+
+    // Secondary lower chord ring just below main bowstring arch for authentic lattice arch profile
+    const subPts = archPts.map((p) => new THREE.Vector3(p.x, p.y - 0.72, p.z));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(subPts), 24, 0.16, 6, false), darkSteelMat));
+
+    // Crisp vertical steel suspension hanger rods linking the arch down to the walkway deck
+    for (let x = -18; x <= 18; x += 3.6) {
+      const u = x / (spanX * 0.5);
+      const topY = deckY + 0.3 + archRise * (1 - u * u);
+      const hLen = Math.max(0.6, topY - deckY);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, hLen, 6), darkSteelMat);
+      rod.position.set(x, deckY + hLen * 0.5, az);
+      g.add(rod);
+    }
+  }
+
+  // Overhead tubular cross-bracing struts tying the twin bowstring arches together across the crown
+  for (const bx of [-12, -6, 0, 6, 12]) {
+    const u = bx / (spanX * 0.5);
+    const by = deckY + 0.3 + archRise * (1 - u * u);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.6, 6), steelMat);
+    strut.rotation.x = Math.PI * 0.5;
+    strut.position.set(bx, by, 0);
+    g.add(strut);
+  }
+
+  // 3. Support piers & sloped approach ramps strictly outside highway shoulders (|x| = 22.5m)
+  for (const sx of [-1, 1]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 26.0, 4.6), concreteMat);
+    pier.position.set(sx * 22.5, -2.0, 0);
+    // Sloped outer pedestrian ramp wing leading toward the flanking housing estates
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(16.0, 1.1, 3.8), steelMat);
+    ramp.position.set(sx * 31.0, deckY - 1.6, 0);
+    ramp.rotation.z = sx * -0.18;
+    g.add(pier, ramp);
+  }
+
+  // 4. Flanking Iconic White-and-Mint-Green HK Public Housing Towers (Hoi Lai / Hoi Tat Estate style from photo-5.png!)
+  const estCv = document.createElement('canvas');
+  estCv.width = 256; estCv.height = 512;
+  const ec = estCv.getContext('2d');
+  ec.fillStyle = '#e8edf0';
+  ec.fillRect(0, 0, 256, 512);
+  // Signature vertical mint-teal HK estate accent stripes on white facade (photo-5.png!)
+  ec.fillStyle = '#4f9c88';
+  ec.fillRect(16, 0, 26, 512);
+  ec.fillRect(214, 0, 26, 512);
+  for (let r = 0; r < 30; r++) {
+    const y = r * (512 / 30);
+    for (let c = 0; c < 6; c++) {
+      ec.fillStyle = ((c * 19 + r * 41) % 9) < 3 ? '#fff0c8' : '#3a4a58';
+      ec.fillRect(48 + c * 27, y + 3, 19, 9);
+    }
+  }
+  const estTex = new THREE.CanvasTexture(estCv);
+  estTex.wrapS = THREE.RepeatWrapping;
+  estTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) estTex.colorSpace = THREE.SRGBColorSpace;
+  estTex.needsUpdate = true;
+  markShared(estTex);
+
+  const estMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: estTex, emissive: 0x263238, emissiveIntensity: 0.22, roughness: 0.48,
+  }));
+  const mintCapMat = markShared(new THREE.MeshStandardMaterial({ color: 0x458e7c, roughness: 0.55 }));
+
+  for (const [ex, ez, eh] of [[-52, 16, 74], [-58, -18, 70], [52, 18, 72], [58, -16, 68]]) {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(20, eh, 18), estMat);
+    tower.position.set(ex, eh * 0.5 - 12, ez);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(20.6, 2.2, 18.6), mintCapMat);
+    cap.position.set(ex, eh - 11.2, ez);
+    g.add(tower, cap);
+  }
+
+  void textures;
+  return g;
+}
+
+/**
+ * 17. V Walk & Cullinan West (南昌 · V Walk 匯璽 — RIGHT side of Route 3 West Kowloon Hwy, photo-2.png!).
+ * Faithful to photo-2.png:
+ * - Warm bronze-taupe horizontally ribbed lower podium right beside the highway + ground tunnel portal & blue plaque
+ * - Crisp pale silver-white upper mall facade featuring the iconic soft rose-coral "V Walk" & "Cullinan West" logo
+ * - 5 soaring cool silver-grey & slate-blue glass Cullinan West residential towers with crisp vertical fins!
  */
 export function createVWalkCullinanWest(THREE, textures) {
   const g = new THREE.Group();
 
-  // High-res bronze-champagne luxury residential tower curtain wall texture
+  // Authentic cool silver-grey & slate-blue glass Cullinan West residential tower facade (photo-2.png!)
   const cwCv = document.createElement('canvas');
   cwCv.width = 256; cwCv.height = 512;
   const cc = cwCv.getContext('2d');
-  cc.fillStyle = '#334458';
+  cc.fillStyle = '#536272';
   cc.fillRect(0, 0, 256, 512);
-  for (let r = 0; r < 28; r++) {
-    const y = r * (512 / 28);
-    if (r === 13 || r === 26) {
-      cc.fillStyle = '#1b2430';
-      cc.fillRect(0, y, 256, 18);
-      cc.fillStyle = '#d4b886';
+  for (let r = 0; r < 30; r++) {
+    const y = r * (512 / 30);
+    if (r === 14 || r === 28) {
+      cc.fillStyle = '#2b343e';
+      cc.fillRect(0, y, 256, 16);
+      cc.fillStyle = '#cdd5de';
       cc.fillRect(0, y, 256, 3);
       continue;
     }
     for (let c = 0; c < 8; c++) {
-      const lit = ((c * 29 + r * 67) % 11) < 5;
-      cc.fillStyle = lit ? '#ffe6b0' : '#4a6886';
-      cc.fillRect(c * 32 + 3, y + 3, 26, 11);
+      const lit = ((c * 29 + r * 67) % 13) < 4;
+      cc.fillStyle = lit ? '#fff0d0' : '#6c849c';
+      cc.fillRect(c * 32 + 4, y + 3, 24, 10);
     }
-    // Champagne-gold balcony slab band
-    cc.fillStyle = '#c8b08a';
-    cc.fillRect(0, y + 14, 256, 4);
+    // Crisp cool silver-white balcony slab band
+    cc.fillStyle = '#cfd6de';
+    cc.fillRect(0, y + 13, 256, 4);
+  }
+  // Signature crisp vertical silver architectural fins running up Cullinan West towers (photo-2.png!)
+  cc.fillStyle = '#dfe5ec';
+  for (const fx of [0, 62, 126, 190, 250]) {
+    cc.fillRect(fx, 0, 6, 512);
   }
   const cwTex = new THREE.CanvasTexture(cwCv);
   cwTex.wrapS = THREE.RepeatWrapping;
@@ -16608,91 +16810,116 @@ export function createVWalkCullinanWest(THREE, textures) {
   cwTex.needsUpdate = true;
   markShared(cwTex);
 
-  // V Walk sleek horizontal retail mall facade texture
-  const vwCv = document.createElement('canvas');
-  vwCv.width = 512; vwCv.height = 256;
-  const vc = vwCv.getContext('2d');
-  vc.fillStyle = '#eef1f5';
-  vc.fillRect(0, 0, 512, 256);
-  for (let row = 0; row < 3; row++) {
-    const y = 26 + row * 74;
-    vc.fillStyle = row === 2 ? '#fff2cc' : '#8cb8dc';
-    vc.fillRect(0, y, 512, 48);
-    for (let x = 0; x < 512; x += 44) {
-      vc.fillStyle = 'rgba(255,255,255,0.26)';
-      vc.fillRect(x + 4, y, 14, 48);
-      vc.fillStyle = '#2d3744';
-      vc.fillRect(x, y, 3, 48);
+  // Warm champagne-taupe horizontally ribbed lower podium wall texture (photo-2.png!)
+  const taupeCv = document.createElement('canvas');
+  taupeCv.width = 256; taupeCv.height = 256;
+  const tc = taupeCv.getContext('2d');
+  tc.fillStyle = '#7e7162';
+  tc.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 16) {
+    tc.fillStyle = 'rgba(42,36,28,0.28)';
+    tc.fillRect(0, y, 256, 3);
+    tc.fillStyle = 'rgba(220,210,195,0.16)';
+    tc.fillRect(0, y + 3, 256, 2);
+  }
+  const taupeTex = new THREE.CanvasTexture(taupeCv);
+  taupeTex.wrapS = THREE.RepeatWrapping;
+  taupeTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) taupeTex.colorSpace = THREE.SRGBColorSpace;
+  taupeTex.needsUpdate = true;
+  markShared(taupeTex);
+
+  // Authentic photo-2.png V Walk pale silver-white upper facade + soft rose-coral "V Walk" / "Cullinan West" logo!
+  const makeVWalkLogoTex = () => {
+    const cv = document.createElement('canvas');
+    cv.width = 1024; cv.height = 384;
+    const c = cv.getContext('2d');
+    // Pale silver-white architectural stone/cladding panels
+    c.fillStyle = '#dce0e6';
+    c.fillRect(0, 0, 1024, 384);
+    c.strokeStyle = 'rgba(90,100,115,0.18)';
+    c.lineWidth = 3;
+    for (let x = 0; x <= 1024; x += 128) {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 384); c.stroke();
     }
-    // Sweeping champagne-white architectural fascia band
-    vc.fillStyle = '#dce2ea';
-    vc.fillRect(0, y - 16, 512, 16);
-    vc.fillStyle = '#b99762';
-    vc.fillRect(0, y - 3, 512, 3);
-  }
-  const vwTex = new THREE.CanvasTexture(vwCv);
-  vwTex.wrapS = THREE.RepeatWrapping;
-  vwTex.wrapT = THREE.RepeatWrapping;
-  if (THREE.SRGBColorSpace) vwTex.colorSpace = THREE.SRGBColorSpace;
-  vwTex.needsUpdate = true;
-  markShared(vwTex);
+    for (let y = 0; y <= 384; y += 96) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(1024, y); c.stroke();
+    }
+    // Subtle dark architectural frame trim
+    c.strokeStyle = '#9aa3ae';
+    c.lineWidth = 10;
+    c.strokeRect(5, 5, 1014, 374);
+    // Cursive grey-silver "Cullinan West" above V Walk (exact photo-2.png detail!)
+    c.fillStyle = '#6e7680';
+    c.font = 'italic 700 48px Georgia, serif';
+    c.textAlign = 'left';
+    c.fillText('Cullinan West · 匯璽', 96, 108);
+    // Iconic big soft rose-coral "V Walk" architectural letters (photo-2.png!)
+    c.fillStyle = '#d46b7a';
+    c.font = '800 184px "Barlow Semi Condensed", "Segoe UI", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('V Walk', 512, 248);
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  };
 
-  const podiumMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: vwTex, emissive: 0x454a54, emissiveIntensity: 0.30, roughness: 0.30, metalness: 0.22,
+  const taupeMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: taupeTex, roughness: 0.56, metalness: 0.16,
   }));
+  const upperWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdfe4ea, roughness: 0.42, metalness: 0.18 }));
+  const silverTrimMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcad2dc, roughness: 0.38, metalness: 0.32 }));
   const towerMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: cwTex, emissive: 0x3b362a, emissiveIntensity: 0.36, roughness: 0.26, metalness: 0.42,
+    color: 0xffffff, map: cwTex, emissive: 0x263442, emissiveIntensity: 0.28, roughness: 0.28, metalness: 0.38,
   }));
-  const champMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdfcfb4, roughness: 0.42, metalness: 0.26 }));
-  const magentaLedMat = markShared(new THREE.MeshBasicMaterial({ color: 0xe62068 }));
-  const gardenMat = markShared(new THREE.MeshStandardMaterial({ color: 0x366d3e, roughness: 0.85 }));
-  const crownGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+  const darkRecessMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1c2128, roughness: 0.78 }));
+  const bluePlaqueMat = markShared(new THREE.MeshBasicMaterial({ color: 0x1d68c4 }));
+  const gardenMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b6e42, roughness: 0.85 }));
+  const vLogoTex = makeVWalkLogoTex();
+  const vLogoMat = new THREE.MeshBasicMaterial({ map: vLogoTex });
 
-  // 1. Massive 122m-long V Walk Shopping Mall Podium (-14..+18) with sweeping white/gold horizontal ribbons
-  const podium = new THREE.Mesh(new THREE.BoxGeometry(34, 32, 122), podiumMat);
-  podium.position.set(0, 2, 0);
-  const roofDeck = new THREE.Mesh(new THREE.BoxGeometry(35.4, 1.4, 123.6), champMat);
-  roofDeck.position.set(0, 18.4, 0);
-  const skyGarden = new THREE.Mesh(new THREE.BoxGeometry(32.0, 0.7, 118.0), gardenMat);
-  skyGarden.position.set(0, 19.3, 0);
-  // Signature sweeping crimson-magenta V Walk neon accent blade along highway face (+X)
-  const vAccent = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.85, 118.0), magentaLedMat);
-  vAccent.position.set(17.4, 16.5, 0);
-  g.add(podium, roofDeck, skyGarden, vAccent);
+  // 1. Warm Bronze-Taupe Ribbed Lower Podium Base (-14..+13m) facing LEFT (-X) toward Route 3 highway!
+  const lowerPodium = new THREE.Mesh(new THREE.BoxGeometry(34, 27, 126), taupeMat);
+  lowerPodium.position.set(0, -0.5, 0);
+  // Subtle highway-side underpass/access portal recess & blue signage strip at podium base (photo-2.png!)
+  const portalRecess = new THREE.Mesh(new THREE.BoxGeometry(1.2, 8.2, 22.0), darkRecessMat);
+  portalRecess.position.set(-16.8, 3.2, 14);
+  const bluePlaque = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 12.0), bluePlaqueMat);
+  bluePlaque.position.set(-16.9, 8.6, 14);
+  g.add(lowerPodium, portalRecess, bluePlaque);
 
-  // Diagonal architectural "V" entrance glass feature facing the highway (+X)
-  for (const [vz, rot] of [[-4.2, 0.32], [4.2, -0.32]]) {
-    const vRib = new THREE.Mesh(new THREE.BoxGeometry(1.1, 14.5, 1.4), champMat);
-    vRib.rotation.x = rot;
-    vRib.position.set(17.5, 10.2, vz);
-    g.add(vRib);
-  }
+  // 2. Crisp Pale Silver-White Upper Mall Wall (+13..+26m) with authentic Rose-Coral "V Walk" Logo on highway (-X) & approach (+Z) faces!
+  const upperPodium = new THREE.Mesh(new THREE.BoxGeometry(32.5, 13.0, 122), upperWhiteMat);
+  upperPodium.position.set(0.6, 19.5, 0);
+  const roofLedge = new THREE.Mesh(new THREE.BoxGeometry(34.5, 1.3, 124.5), silverTrimMat);
+  roofLedge.position.set(0.2, 26.4, 0);
+  const skyGarden = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.8, 118.0), gardenMat);
+  skyGarden.position.set(0.5, 27.2, 0);
+  g.add(upperPodium, roofLedge, skyGarden);
 
-  // Iconic "V Walk · 匯璽" illuminated mega-sign facing Route 3 highway (+X) & approaching traffic (+Z)
-  const vSignTex = makeHkBannerCanvasTex(THREE, 'V Walk · 匯璽', 'NAM CHEONG · CULLINAN WEST', '#b81450', '#ffffff', '#ffe27a', 1024, 192);
-  const vSignMat = new THREE.MeshBasicMaterial({ map: vSignTex });
-  const sideSign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 34.0), [vSignMat, vSignMat, champMat, champMat, champMat, champMat]);
-  sideSign.position.set(17.7, 21.8, 0);
-  const approachSign = new THREE.Mesh(new THREE.BoxGeometry(24.0, 5.4, 0.9), [champMat, champMat, champMat, champMat, vSignMat, vSignMat]);
-  approachSign.position.set(4.0, 21.2, 61.4);
-  g.add(sideSign, approachSign);
+  // Iconic "V Walk / Cullinan West" pale-white architectural billboard panels (highway -X face + approaching +Z face!)
+  const sideLogo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 11.4, 34.0), [vLogoMat, vLogoMat, silverTrimMat, silverTrimMat, silverTrimMat, silverTrimMat]);
+  sideLogo.position.set(-16.0, 19.8, 10);
+  const approachLogo = new THREE.Mesh(new THREE.BoxGeometry(28.0, 11.4, 0.9), [silverTrimMat, silverTrimMat, silverTrimMat, silverTrimMat, vLogoMat, vLogoMat]);
+  approachLogo.position.set(-2.0, 19.8, 61.4);
+  g.add(sideLogo, approachLogo);
 
-  // 2. Five Soaring Cullinan West (匯璽 I/II/III) Luxury Glass Residential Towers rising from the V Walk podium!
+  // 3. Five Soaring Cool Silver-Grey & Slate-Blue Cullinan West (匯璽) Skyscrapers rising behind/above V Walk (photo-2.png!)
   const towerSpecs = [
-    [-2, -44, 16, 18, 68],
-    [ 2, -22, 16, 17, 78],
-    [-1,   0, 17, 18, 86],
-    [ 2,  22, 16, 17, 76],
-    [-2,  44, 16, 18, 66],
+    [ 2, -44, 16, 18, 72],
+    [-1, -22, 16, 17, 84],
+    [ 2,   0, 17, 18, 92],
+    [-1,  22, 16, 17, 82],
+    [ 2,  44, 16, 18, 74],
   ];
   for (const [tx, tz, tw, td, th] of towerSpecs) {
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), towerMat);
-    shaft.position.set(tx, 18.8 + th * 0.5, tz);
-    const crownFrame = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.8, 4.2, td + 0.8), champMat);
-    crownFrame.position.set(tx, 18.8 + th + 2.1, tz);
-    const crownStrip = new THREE.Mesh(new THREE.BoxGeometry(tw + 1.1, 0.8, td + 1.1), crownGlowMat);
-    crownStrip.position.set(tx, 18.8 + th + 3.8, tz);
-    g.add(shaft, crownFrame, crownStrip);
+    shaft.position.set(tx, 26.8 + th * 0.5, tz);
+    const crownFrame = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.9, 3.8, td + 0.9), silverTrimMat);
+    crownFrame.position.set(tx, 26.8 + th + 1.9, tz);
+    g.add(shaft, crownFrame);
   }
 
   void textures;
@@ -16700,28 +16927,93 @@ export function createVWalkCullinanWest(THREE, textures) {
 }
 
 /**
- * 18. Olympian City 1 & 2 (奧運 · 奧海城 — Tai Kok Tsui / Olympic Station twin landmark complex straddling Route 3).
- * Left (East/Inland): Olympian City 2 + Park Avenue & Central Park curved champagne-terracotta towers;
- * Right (West/Harbour): Olympian City 1 + Island Harbourview waterfront towers;
- * Overhead: High-clearance glazed pedestrian skybridge linking OC1 & OC2 directly across Route 3!
+ * 18. Olympian City (奧海城 — LEFT side of Route 3, photo-3.png!) + Bank of China Centre (中銀中心)
+ *     + Iconic Single-Pylon Cable-Stayed Pedestrian Footbridge spanning Route 3!
+ * Faithful to photo-3.png:
+ * - LEFT side (-46): Olympian City pale stone & aqua-blue glass mall podium with deep cobalt-blue vertical bay columns
+ *   and crimson-red "Olympian City 奧海城" fascia signage
+ * - Rising behind Olympian City on LEFT: unmistakable cylindrical silver-white Bank of China Centre (中銀中心) tower!
+ * - OVERHEAD: Iconic white single-pylon cable-stayed pedestrian footbridge with tall RIGHT-side mast & diagonal stay cables!
  */
 export function createOlympianCity(THREE, textures) {
   const g = new THREE.Group();
 
-  // Warm cream-limestone & teal-glass Park Avenue / Olympian City tower facade texture
+  // Authentic photo-3.png Olympian City mall facade (light stone fascia + pale aqua glass + cobalt-blue vertical bay columns!)
+  const mallCv = document.createElement('canvas');
+  mallCv.width = 512; mallCv.height = 256;
+  const mc = mallCv.getContext('2d');
+  mc.fillStyle = '#c9ced4';
+  mc.fillRect(0, 0, 512, 256);
+  // Wide pale aqua-blue reflective glass curtain wall bays
+  for (let row = 0; row < 2; row++) {
+    const y = 34 + row * 102;
+    mc.fillStyle = '#7ba8bc';
+    mc.fillRect(0, y, 512, 74);
+    for (let x = 0; x < 512; x += 32) {
+      mc.fillStyle = 'rgba(225,244,252,0.28)';
+      mc.fillRect(x + 4, y, 10, 74);
+      mc.fillStyle = '#3c5668';
+      mc.fillRect(x, y, 3, 74);
+    }
+    mc.fillStyle = '#d4d8de';
+    mc.fillRect(0, y - 20, 512, 20);
+  }
+  // Signature deep cobalt-blue structural vertical window bay column (photo-3.png!)
+  mc.fillStyle = '#29487a';
+  mc.fillRect(204, 0, 72, 256);
+  for (let y = 12; y < 256; y += 28) {
+    mc.fillStyle = '#6c92c4';
+    mc.fillRect(212, y, 56, 18);
+  }
+  const mallTex = new THREE.CanvasTexture(mallCv);
+  mallTex.wrapS = THREE.RepeatWrapping;
+  mallTex.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) mallTex.colorSpace = THREE.SRGBColorSpace;
+  mallTex.needsUpdate = true;
+  markShared(mallTex);
+
+  // Cylindrical white-silver Bank of China Centre (中銀中心) curved horizontal louver band texture (photo-3.png!)
+  const bocCv = document.createElement('canvas');
+  bocCv.width = 512; bocCv.height = 512;
+  const bc = bocCv.getContext('2d');
+  bc.fillStyle = '#dfe4ea';
+  bc.fillRect(0, 0, 512, 512);
+  for (let y = 26; y < 512; y += 18) {
+    bc.fillStyle = '#6e8498';
+    bc.fillRect(0, y, 512, 9);
+    bc.fillStyle = 'rgba(230,244,255,0.35)';
+    for (let x = 0; x < 512; x += 32) bc.fillRect(x + 4, y, 14, 9);
+  }
+  // Iconic red "中銀中心" crown band at top of cylindrical tower (photo-3.png!)
+  bc.fillStyle = '#eef1f5';
+  bc.fillRect(0, 0, 512, 34);
+  bc.fillStyle = '#b81d24';
+  bc.font = '800 24px "Noto Sans TC", "PingFang HK", sans-serif';
+  bc.textAlign = 'center';
+  bc.textBaseline = 'middle';
+  bc.fillText('中 銀 中 心', 128, 17);
+  bc.fillText('中 銀 中 心', 384, 17);
+  const bocTex = new THREE.CanvasTexture(bocCv);
+  bocTex.wrapS = THREE.RepeatWrapping;
+  bocTex.wrapT = THREE.ClampToEdgeWrapping;
+  if (THREE.SRGBColorSpace) bocTex.colorSpace = THREE.SRGBColorSpace;
+  bocTex.needsUpdate = true;
+  markShared(bocTex);
+
+  // Flanking Park Avenue / Olympian City residential tower texture
   const ocCv = document.createElement('canvas');
   ocCv.width = 256; ocCv.height = 512;
   const oc = ocCv.getContext('2d');
-  oc.fillStyle = '#dcd3c4';
+  oc.fillStyle = '#d8d2c8';
   oc.fillRect(0, 0, 256, 512);
   for (let r = 0; r < 26; r++) {
     const y = r * (512 / 26);
     for (let c = 0; c < 8; c++) {
-      const lit = ((c * 31 + r * 59) % 9) < 4;
-      oc.fillStyle = lit ? '#ffebbc' : '#426b7c';
+      const lit = ((c * 31 + r * 59) % 10) < 4;
+      oc.fillStyle = lit ? '#ffebbc' : '#4a6e82';
       oc.fillRect(c * 32 + 4, y + 3, 24, 12);
     }
-    oc.fillStyle = '#c8b69c';
+    oc.fillStyle = '#c4b8a4';
     oc.fillRect(0, y + 16, 256, 3);
   }
   const ocTex = new THREE.CanvasTexture(ocCv);
@@ -16731,124 +17023,133 @@ export function createOlympianCity(THREE, textures) {
   ocTex.needsUpdate = true;
   markShared(ocTex);
 
-  // Olympian City curved shopping mall atrium texture
-  const mallCv = document.createElement('canvas');
-  mallCv.width = 512; mallCv.height = 256;
-  const mc = mallCv.getContext('2d');
-  mc.fillStyle = '#e8dfd0';
-  mc.fillRect(0, 0, 512, 256);
-  for (let row = 0; row < 3; row++) {
-    const y = 24 + row * 74;
-    mc.fillStyle = row === 2 ? '#ffefc4' : '#588aa2';
-    mc.fillRect(0, y, 512, 48);
-    for (let x = 0; x < 512; x += 48) {
-      mc.fillStyle = 'rgba(255,255,255,0.22)';
-      mc.fillRect(x + 6, y, 14, 48);
-      mc.fillStyle = '#384654';
-      mc.fillRect(x, y, 4, 48);
-    }
-    mc.fillStyle = '#d4c3aa';
-    mc.fillRect(0, y - 14, 512, 14);
-  }
-  const mallTex = new THREE.CanvasTexture(mallCv);
-  mallTex.wrapS = THREE.RepeatWrapping;
-  mallTex.wrapT = THREE.RepeatWrapping;
-  if (THREE.SRGBColorSpace) mallTex.colorSpace = THREE.SRGBColorSpace;
-  mallTex.needsUpdate = true;
-  markShared(mallTex);
+  // Authentic photo-3.png crimson-red & charcoal "Olympian City 奧海城" fascia signage on light stone!
+  const makeOcSignTex = () => {
+    const cv = document.createElement('canvas');
+    cv.width = 1024; cv.height = 176;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#d4d9df';
+    c.fillRect(0, 0, 1024, 176);
+    c.fillStyle = '#29487a';
+    c.fillRect(0, 0, 1024, 12);
+    c.fillRect(0, 164, 1024, 12);
+    c.textBaseline = 'middle';
+    c.textAlign = 'center';
+    c.fillStyle = '#24303e';
+    c.font = '800 72px "Barlow Semi Condensed", "Segoe UI", sans-serif';
+    c.fillText('Olympian City', 330, 92);
+    c.fillStyle = '#c41c24';
+    c.font = '900 84px "Noto Sans TC", "PingFang HK", sans-serif';
+    c.fillText('奧海城', 760, 92);
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return markShared(tex);
+  };
 
   const mallMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: mallTex, emissive: 0x424038, emissiveIntensity: 0.28, roughness: 0.34, metalness: 0.18,
+    color: 0xffffff, map: mallTex, emissive: 0x303842, emissiveIntensity: 0.24, roughness: 0.34, metalness: 0.22,
+  }));
+  const bocMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: bocTex, emissive: 0x303c48, emissiveIntensity: 0.24, roughness: 0.28, metalness: 0.34,
   }));
   const towerMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: ocTex, emissive: 0x38342c, emissiveIntensity: 0.34, roughness: 0.30, metalness: 0.28,
+    color: 0xffffff, map: ocTex, emissive: 0x302e28, emissiveIntensity: 0.28, roughness: 0.34, metalness: 0.22,
   }));
-  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdfd3bf, roughness: 0.48, metalness: 0.12 }));
-  const terracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa64e38, roughness: 0.52, metalness: 0.14 }));
-  const atriumGlassMat = markShared(new THREE.MeshStandardMaterial({
-    color: 0x9cd2ea, emissive: 0x3b7290, emissiveIntensity: 0.45, roughness: 0.20, metalness: 0.48,
+  const stoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4d9df, roughness: 0.48, metalness: 0.14 }));
+  const cobaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x26487a, roughness: 0.38, metalness: 0.32 }));
+  const pylonWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.42, metalness: 0.18 }));
+  const cableMat = markShared(new THREE.MeshStandardMaterial({ color: 0x454e58, metalness: 0.65, roughness: 0.32 }));
+  const bridgeGlassMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0x86bad4, emissive: 0x2e5870, emissiveIntensity: 0.32, roughness: 0.20, metalness: 0.44,
   }));
-  const bridgeFrameMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.36, metalness: 0.34 }));
-  const bridgeGlowMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+  const ocSignMat = new THREE.MeshBasicMaterial({ map: makeOcSignTex() });
 
-  // --- LEFT SIDE (East / Inland, x = -54): Olympian City 2 + Park Avenue / Central Park ---
-  const leftX = -54;
-  const oc2Podium = new THREE.Mesh(new THREE.BoxGeometry(32, 31, 108), mallMat);
-  oc2Podium.position.set(leftX, 1.5, 0);
-  const oc2Trim = new THREE.Mesh(new THREE.BoxGeometry(33.2, 1.6, 109.4), stoneMat);
-  oc2Trim.position.set(leftX, 17.5, 0);
-  // Signature curved glazed rotunda atrium bulging toward Route 3!
-  const oc2Atrium = new THREE.Mesh(new THREE.CylinderGeometry(12.5, 12.5, 18.0, 14, 1, false, 0, Math.PI), atriumGlassMat);
-  oc2Atrium.rotation.y = Math.PI * 0.5;
-  oc2Atrium.position.set(leftX + 15.2, 8.8, 0);
-  g.add(oc2Podium, oc2Trim, oc2Atrium);
+  // --- 1. LEFT SIDE (x = -46): Olympian City Mall Podium + Cobalt-Blue Vertical Bays + "Olympian City 奧海城" (photo-3.png!) ---
+  const leftX = -46;
+  const ocPodium = new THREE.Mesh(new THREE.BoxGeometry(34, 34, 118), mallMat);
+  ocPodium.position.set(leftX, 3.0, 0);
+  const ocRoofTrim = new THREE.Mesh(new THREE.BoxGeometry(35.4, 1.8, 119.6), stoneMat);
+  ocRoofTrim.position.set(leftX, 20.6, 0);
+  g.add(ocPodium, ocRoofTrim);
 
-  // Iconic "Olympian City 奧海城" billboard on OC2 facade & approaching face
-  const ocSignTex = makeHkBannerCanvasTex(THREE, '奧海城 · OLYMPIAN CITY', 'OLYMPIC · PARK AVENUE', '#12386e', '#ffffff', '#ffd452', 1024, 192);
-  const ocSignMat = new THREE.MeshBasicMaterial({ map: ocSignTex });
-  const oc2Sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.0, 34.0), [ocSignMat, ocSignMat, stoneMat, stoneMat, stoneMat, stoneMat]);
-  oc2Sign.position.set(leftX + 16.8, 21.0, 0);
-  const oc2Approach = new THREE.Mesh(new THREE.BoxGeometry(24.0, 5.4, 0.9), [stoneMat, stoneMat, stoneMat, stoneMat, ocSignMat, ocSignMat]);
-  oc2Approach.position.set(leftX + 2.0, 20.8, 54.4);
-  g.add(oc2Sign, oc2Approach);
-
-  // 4 Soaring Park Avenue / Central Park Towers with signature terracotta-and-champagne stepped crowns!
-  for (const [tz, th] of [[-36, 68], [-12, 78], [12, 76], [36, 66]]) {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(16.5, th, 16.5), towerMat);
-    t.position.set(leftX - 2, 18.2 + th * 0.5, tz);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(17.2, 3.6, 17.2), terracottaMat);
-    cap.position.set(leftX - 2, 18.2 + th + 1.8, tz);
-    const archCrown = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 14.5, 10, 1, false, 0, Math.PI), stoneMat);
-    archCrown.rotation.z = Math.PI * 0.5;
-    archCrown.position.set(leftX - 2, 18.2 + th + 3.6, tz);
-    g.add(t, cap, archCrown);
+  // Signature projecting deep cobalt-blue vertical glazed bay pilasters along highway face (+X, photo-3.png!)
+  for (const bz of [-34, 0, 34]) {
+    const bay = new THREE.Mesh(new THREE.BoxGeometry(2.4, 32, 8.2), cobaltMat);
+    bay.position.set(leftX + 17.2, 3.2, bz);
+    g.add(bay);
   }
 
-  // --- RIGHT SIDE (West / Harbour, x = +54): Olympian City 1 + Island Harbourview (維港灣) ---
-  const rightX = 54;
-  const oc1Podium = new THREE.Mesh(new THREE.BoxGeometry(28, 29, 88), mallMat);
-  oc1Podium.position.set(rightX, 0.5, 0);
-  const oc1Trim = new THREE.Mesh(new THREE.BoxGeometry(29.2, 1.5, 89.2), stoneMat);
-  oc1Trim.position.set(rightX, 15.5, 0);
-  g.add(oc1Podium, oc1Trim);
+  // Crisp "Olympian City 奧海城" fascia signage on highway face (+X) and approaching face (+Z)
+  const sideSign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5.2, 36.0), [ocSignMat, ocSignMat, stoneMat, stoneMat, stoneMat, stoneMat]);
+  sideSign.position.set(leftX + 17.8, 17.5, -14);
+  const approachSign = new THREE.Mesh(new THREE.BoxGeometry(28.0, 5.2, 0.9), [stoneMat, stoneMat, stoneMat, stoneMat, ocSignMat, ocSignMat]);
+  approachSign.position.set(leftX + 2.0, 17.8, 59.4);
+  g.add(sideSign, approachSign);
 
-  const oc1SignTex = makeHkBannerCanvasTex(THREE, '奧海城一期 · 維港灣', 'OLYMPIAN CITY 1 · ISLAND HARBOURVIEW', '#18427a', '#ffffff', '#ffd452', 1024, 192);
-  const oc1SignMat = new THREE.MeshBasicMaterial({ map: oc1SignTex });
-  const oc1Sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5.4, 30.0), [oc1SignMat, oc1SignMat, stoneMat, stoneMat, stoneMat, stoneMat]);
-  oc1Sign.position.set(rightX - 14.8, 18.8, 0);
-  const oc1Approach = new THREE.Mesh(new THREE.BoxGeometry(22.0, 4.8, 0.9), [stoneMat, stoneMat, stoneMat, stoneMat, oc1SignMat, oc1SignMat]);
-  oc1Approach.position.set(rightX - 2.0, 18.6, 44.4);
-  g.add(oc1Sign, oc1Approach);
+  // --- 2. Unmistakable Cylindrical Silver-White Bank of China Centre (中銀中心) rising right behind Olympian City (photo-3.png!) ---
+  const bocTower = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 12.6, 86, 20), bocMat);
+  bocTower.position.set(leftX - 8, 62, -26);
+  const bocCrown = new THREE.Mesh(new THREE.CylinderGeometry(12.4, 12.4, 2.2, 20), stoneMat);
+  bocCrown.position.set(leftX - 8, 106, -26);
+  g.add(bocTower, bocCrown);
 
-  // 3 Soaring Island Harbourview Towers on right
-  for (const [tz, th] of [[-26, 62], [0, 72], [26, 64]]) {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(15.5, th, 15.5), towerMat);
-    t.position.set(rightX + 2, 16.2 + th * 0.5, tz);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(16.2, 3.2, 16.2), terracottaMat);
-    cap.position.set(rightX + 2, 16.2 + th + 1.6, tz);
+  // Flanking Park Avenue / Olympian City residential towers behind left podium
+  for (const [tz, th] of [[18, 72], [44, 66]]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(17, th, 17), towerMat);
+    t.position.set(leftX - 10, 21 + th * 0.5, tz);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(17.8, 2.8, 17.8), stoneMat);
+    cap.position.set(leftX - 10, 21 + th + 1.4, tz);
     g.add(t, cap);
   }
 
-  // --- OVERHEAD GLAZED PEDESTRIAN SKYBRIDGE linking OC1 & OC2 cleanly above Route 3 (y = 11.4m, ZERO lane clipping!) ---
-  const spanX = 76;
-  const brDeck = new THREE.Mesh(new THREE.BoxGeometry(spanX, 1.1, 4.8), bridgeFrameMat);
-  brDeck.position.set(0, 11.4, 0);
-  const brRoof = new THREE.Mesh(new THREE.BoxGeometry(spanX, 0.75, 5.2), bridgeFrameMat);
-  brRoof.position.set(0, 14.8, 0);
-  const brGlass = new THREE.Mesh(new THREE.BoxGeometry(spanX - 2, 2.5, 4.4), atriumGlassMat);
-  brGlass.position.set(0, 13.1, 0);
-  const brGlow = new THREE.Mesh(new THREE.BoxGeometry(spanX - 4, 0.45, 4.65), bridgeGlowMat);
-  brGlow.position.set(0, 12.1, 0);
-  // Illuminated "奧海城 OLYMPIAN CITY" skybridge fascia facing approaching drivers (+Z)
-  const brBanner = new THREE.Mesh(new THREE.BoxGeometry(18.0, 2.2, 0.35), [bridgeFrameMat, bridgeFrameMat, bridgeFrameMat, bridgeFrameMat, ocSignMat, ocSignMat]);
-  brBanner.position.set(0, 13.2, 2.55);
-  g.add(brDeck, brRoof, brGlass, brGlow, brBanner);
+  // --- 3. ICONIC SINGLE-PYLON CABLE-STAYED PEDESTRIAN SKYBRIDGE across Route 3 (photo-3.png!) ---
+  //    Enclosed silver-white & blue-panelled glazed footbridge deck (y = 11.2m) connecting into Olympian City on LEFT,
+  //    suspended by diagonal steel stay cables from a towering white pylon mast on the RIGHT shoulder (x = +22.0m)!
+  const brDeck = new THREE.Mesh(new THREE.BoxGeometry(58.0, 1.35, 5.0), pylonWhiteMat);
+  brDeck.position.set(-4.0, 11.2, 12);
+  const brGlass = new THREE.Mesh(new THREE.BoxGeometry(56.0, 2.3, 4.5), bridgeGlassMat);
+  brGlass.position.set(-4.0, 12.9, 12);
+  const brRoof = new THREE.Mesh(new THREE.BoxGeometry(58.0, 0.72, 5.3), pylonWhiteMat);
+  brRoof.position.set(-4.0, 14.3, 12);
+  g.add(brDeck, brGlass, brRoof);
 
-  // Clean support piers strictly outside the highway shoulders (|x| = 21m)
-  for (const sx of [-1, 1]) {
-    const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 24.0, 10), stoneMat);
-    pier.position.set(sx * 21.5, 0.0, 0);
-    g.add(pier);
+  // Signature pale-blue vertical deck fascia ribs along the footbridge (exact photo-3.png detail!)
+  for (let rx = -24; rx <= 20; rx += 6.2) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.6, 5.45), cobaltMat);
+    rib.position.set(rx, 12.75, 12);
+    g.add(rib);
+  }
+
+  // Tall Concrete/White Cable-Stayed Pylon Mast on the RIGHT side (x = +22.0m, zero lane clipping!)
+  const rightBasePier = new THREE.Mesh(new THREE.BoxGeometry(3.2, 24.0, 5.6), stoneMat);
+  rightBasePier.position.set(22.0, -1.0, 12);
+  const rightPylonMast = new THREE.Mesh(new THREE.BoxGeometry(2.1, 36.0, 2.6), pylonWhiteMat);
+  rightPylonMast.position.set(22.4, 28.5, 12);
+  rightPylonMast.rotation.z = -0.05;
+  const leftSupportPier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 24.0, 4.8), stoneMat);
+  leftSupportPier.position.set(-22.5, -1.0, 12);
+  g.add(rightBasePier, rightPylonMast, leftSupportPier);
+
+  // Diagonal Steel Stay Cables fanning cleanly from top of right pylon mast across Route 3 to bridge deck (photo-3.png!)
+  for (const cz of [9.7, 14.3]) {
+    const cablePairs = [
+      [[22.6, 43.5, cz], [-16.0, 14.1, cz]],
+      [[22.6, 41.2, cz], [-9.5,  14.1, cz]],
+      [[22.6, 38.8, cz], [-3.0,  14.1, cz]],
+      [[22.5, 36.4, cz], [ 3.5,  14.1, cz]],
+      [[22.4, 34.0, cz], [ 10.0, 14.1, cz]],
+    ];
+    for (const [p0, p1] of cablePairs) {
+      const v0 = new THREE.Vector3(...p0);
+      const v1 = new THREE.Vector3(...p1);
+      const dir = new THREE.Vector3().subVectors(v1, v0);
+      const len = dir.length();
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, len, 6), cableMat);
+      rod.position.copy(v0).add(v1).multiplyScalar(0.5);
+      rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      g.add(rod);
+    }
   }
 
   void textures;
