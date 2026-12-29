@@ -1454,9 +1454,57 @@ body.crt-enabled .crt-overlay {
 }
 
 .btn-steer-toggle.active,
-.btn-postfx-toggle.active {
+.btn-postfx-toggle.active,
+.btn-fps-toggle.active {
   border-color: rgba(126, 255, 212, 0.65);
   background: rgba(33, 198, 190, 0.24);
+}
+
+.fps-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-end;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(11, 18, 28, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 246, 230, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #7effd4;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fps-badge .fps-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.fps-badge .fps-val {
+  font-size: 12px;
+  min-width: 22px;
+  text-align: right;
+}
+
+.fps-badge .fps-unit {
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.fps-badge.fps-mid {
+  color: #ffd166;
+}
+
+.fps-badge.fps-low {
+  color: #ff6b6b;
 }
 
 /* Separate BGM & SFX Volume Sliders (Title Screen & Pause Menu) */

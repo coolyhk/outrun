@@ -33,6 +33,7 @@ const STORAGE_TRAFFIC_KEY = 'sunset_drive_86_traffic';
 const STORAGE_QUALITY_KEY = 'sunset_drive_86_quality';
 const STORAGE_RES_KEY = 'sunset_drive_86_res';
 const STORAGE_POSTFX_KEY = 'sunset_drive_86_postfx';
+const STORAGE_FPS_KEY = 'sunset_drive_86_fps';
 const STORAGE_ROAD_TONE_KEY = 'sunset_drive_86_road_tone';
 const STORAGE_ROAD_SHEEN_KEY = 'sunset_drive_86_road_sheen';
 const STORAGE_LIGHTING_KEY = 'sunset_drive_86_lighting_pct';
@@ -1627,6 +1628,13 @@ class Outrun3DGame {
       ? (urlPostFx !== '0' && urlPostFx.toLowerCase() !== 'false')
       : (savedPostFx !== null ? savedPostFx === '1' : true);
 
+    const urlFps = params.get('fps');
+    const savedFps = localStorage.getItem(STORAGE_FPS_KEY);
+    this.showFps = urlFps !== null
+      ? (urlFps !== '0' && urlFps.toLowerCase() !== 'false')
+      : savedFps === '1';
+    this._fpsUiTimer = 0;
+
     // Road tone, road surface sheen, and lighting brightness settings (persisted in localStorage)
     const urlRoadTone = (params.get('roadTone') || '').toUpperCase();
     const savedRoadTone = (localStorage.getItem(STORAGE_ROAD_TONE_KEY) || 'STD').toUpperCase();
@@ -2421,6 +2429,10 @@ class Outrun3DGame {
       resBtns: Array.from(document.querySelectorAll('.res-btn')),
       btnPostFxTitle: id('btn-postfx-title'),
       btnPostFxPause: id('btn-postfx-pause'),
+      btnFpsTitle: id('btn-fps-title'),
+      btnFpsPause: id('btn-fps-pause'),
+      fpsBadge: id('fps-badge'),
+      fpsValue: id('fps-value'),
       roadToneBtns: Array.from(document.querySelectorAll('.road-tone-btn')),
       roadSheenBtns: Array.from(document.querySelectorAll('.road-sheen-btn')),
       lightExpTitle: id('light-exp-title'),
@@ -4130,6 +4142,29 @@ class Outrun3DGame {
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
+    const fpsOn = Boolean(this.showFps);
+    if (this.ui?.fpsBadge) {
+      this.ui.fpsBadge.classList.toggle('hidden', !fpsOn);
+    }
+    for (const btn of [this.ui?.btnFpsTitle, this.ui?.btnFpsPause]) {
+      if (!btn) continue;
+      btn.textContent = fpsOn ? 'FPS: ON' : 'FPS: OFF';
+      btn.classList.toggle('active', fpsOn);
+      btn.setAttribute('aria-pressed', fpsOn ? 'true' : 'false');
+    }
+  }
+
+  toggleFps() {
+    this.audio.unlock();
+    this.showFps = !this.showFps;
+    try {
+      localStorage.setItem(STORAGE_FPS_KEY, this.showFps ? '1' : '0');
+    } catch {
+      // Ignore storage quota errors.
+    }
+    this._fpsUiTimer = 99;
+    this.syncResolutionAndPostFxUi();
+    this.audio.playSfx('ui_click');
   }
 
   setResMode(mode, silent = false) {
@@ -4560,6 +4595,12 @@ class Outrun3DGame {
     }
     if (this.ui.btnPostFxPause) {
       this.ui.btnPostFxPause.addEventListener('click', () => this.togglePostFx());
+    }
+    if (this.ui.btnFpsTitle) {
+      this.ui.btnFpsTitle.addEventListener('click', () => this.toggleFps());
+    }
+    if (this.ui.btnFpsPause) {
+      this.ui.btnFpsPause.addEventListener('click', () => this.toggleFps());
     }
     if (this.ui.roadToneBtns) {
       for (const btn of this.ui.roadToneBtns) {
@@ -5178,6 +5219,16 @@ class Outrun3DGame {
     this.globalTime += dt;
     if (rawDt > 0.001 && rawDt < 0.25) {
       this.smoothedFps = lerp(this.smoothedFps, 1 / rawDt, 1 - Math.exp(-7.5 * dt));
+    }
+    if (this.showFps && this.ui?.fpsValue && this.ui?.fpsBadge) {
+      this._fpsUiTimer = (this._fpsUiTimer || 0) + dt;
+      if (this._fpsUiTimer >= 0.25) {
+        this._fpsUiTimer = 0;
+        const fpsInt = Math.max(1, Math.round(this.smoothedFps));
+        this.ui.fpsValue.textContent = String(fpsInt);
+        this.ui.fpsBadge.classList.toggle('fps-mid', fpsInt < 55 && fpsInt >= 30);
+        this.ui.fpsBadge.classList.toggle('fps-low', fpsInt < 30);
+      }
     }
 
     const requestShadowRefresh = () => {

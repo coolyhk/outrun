@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229b" />
+  <link rel="stylesheet" href="style.css?v=20261229c" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -204,6 +204,12 @@
               <span id="hud-combo" class="combo-tag hidden">×2</span>
             </div>
             <span id="hud-score" class="hud-value score-value mono">000000</span>
+          </div>
+
+          <div id="fps-badge" class="fps-badge hidden" aria-live="off">
+            <span class="fps-dot" aria-hidden="true"></span>
+            <span id="fps-value" class="fps-val mono">60</span>
+            <span class="fps-unit">FPS</span>
           </div>
 
           <div id="pass-stack" class="pass-stack" aria-live="polite"></div>
@@ -624,6 +630,7 @@
 
             <div class="drawer-toggles">
               <button id="btn-postfx-title" class="btn-ghost btn-postfx-toggle drawer-toggle-btn active" type="button" aria-pressed="true">POSTFX: ON</button>
+              <button id="btn-fps-title" class="btn-ghost btn-fps-toggle drawer-toggle-btn" type="button" aria-pressed="false">FPS: OFF</button>
               <button id="btn-steer-title" class="btn-ghost btn-steer-toggle drawer-toggle-btn" type="button" aria-pressed="true">STEER: SLIDER</button>
               <button id="btn-crt-title" class="btn-ghost btn-crt-toggle drawer-toggle-btn" type="button" aria-pressed="false">CRT: OFF</button>
             </div>
@@ -739,6 +746,7 @@
           <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
           <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART</button>
           <button id="btn-postfx-pause" class="btn-ghost btn-postfx-toggle active" type="button" aria-pressed="true">POSTFX: ON</button>
+          <button id="btn-fps-pause" class="btn-ghost btn-fps-toggle" type="button" aria-pressed="false">FPS: OFF</button>
           <button id="btn-steer-pause" class="btn-ghost btn-steer-toggle" type="button" aria-pressed="true">STEER: SLIDER</button>
           <button id="btn-crt-pause" class="btn-ghost btn-crt-toggle" type="button" aria-pressed="false">CRT: OFF</button>
           <button id="btn-quit" class="btn-ghost" type="button">TITLE SCREEN</button>
@@ -800,6 +808,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261229b"></script>
+  <script type="module" src="src/game3d.js?v=20261229c"></script>
 </body>
 </html>
