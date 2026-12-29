@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261229a';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261229a';
+import { createTextureLibrary } from './textures.js?v=20261229b';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261229b';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261229a';
+} from './track3d.js?v=20261229b';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,14 +22,17 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261229a';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261229a';
+} from './physics.js?v=20261229b';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261229b';
+import { PostFxPipeline } from './postfx.js?v=20261229b';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
 const STORAGE_CRT_KEY = 'sunset_drive_86_crt';
 const STORAGE_TRAFFIC_KEY = 'sunset_drive_86_traffic';
 const STORAGE_QUALITY_KEY = 'sunset_drive_86_quality';
+const STORAGE_RES_KEY = 'sunset_drive_86_res';
+const STORAGE_POSTFX_KEY = 'sunset_drive_86_postfx';
 const STORAGE_ROAD_TONE_KEY = 'sunset_drive_86_road_tone';
 const STORAGE_ROAD_SHEEN_KEY = 'sunset_drive_86_road_sheen';
 const STORAGE_LIGHTING_KEY = 'sunset_drive_86_lighting_pct';
@@ -45,6 +48,13 @@ const QUALITY_PRESETS = {
   LOW:  { id: 'LOW',  maxDpr: 1.0, shadows: false, shadowSize: 512,  camFar: 560, fogMul: 1.25, particleRate: 0.45, trafficCap: 12, shadowSkip: 0 },
   MED:  { id: 'MED',  maxDpr: 1.5, shadows: true,  shadowSize: 512,  camFar: 800, fogMul: 1.05, particleRate: 0.78, trafficCap: 20, shadowSkip: 2 },
   HIGH: { id: 'HIGH', maxDpr: 2.0, shadows: true,  shadowSize: 1024, camFar: 960, fogMul: 1.00, particleRate: 1.00, trafficCap: 30, shadowSkip: 1 },
+};
+
+const RES_PRESETS = {
+  ECO:    'ECO',
+  AUTO:   'AUTO',
+  NATIVE: 'NATIVE',
+  MAX:    'MAX',
 };
 
 const ROAD_TONE_PRESETS = {
@@ -1604,6 +1614,19 @@ class Outrun3DGame {
     this.qualityPreset = QUALITY_PRESETS[this.visualQuality];
     this.maxDpr = this.qualityPreset.maxDpr;
 
+    // Render resolution mode (desktop & mobile) and WebGL2 PostFX toggle
+    const urlRes = (params.get('res') || '').toUpperCase();
+    const savedRes = (localStorage.getItem(STORAGE_RES_KEY) || 'AUTO').toUpperCase();
+    this.resMode = RES_PRESETS[urlRes]
+      ? urlRes
+      : (RES_PRESETS[savedRes] ? savedRes : 'AUTO');
+
+    const urlPostFx = params.get('postfx');
+    const savedPostFx = localStorage.getItem(STORAGE_POSTFX_KEY);
+    this.postFxEnabled = urlPostFx !== null
+      ? (urlPostFx !== '0' && urlPostFx.toLowerCase() !== 'false')
+      : (savedPostFx !== null ? savedPostFx === '1' : true);
+
     // Road tone, road surface sheen, and lighting brightness settings (persisted in localStorage)
     const urlRoadTone = (params.get('roadTone') || '').toUpperCase();
     const savedRoadTone = (localStorage.getItem(STORAGE_ROAD_TONE_KEY) || 'STD').toUpperCase();
@@ -1634,7 +1657,8 @@ class Outrun3DGame {
       antialias: this.visualQuality !== 'LOW',
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr));
+    this.postFx = new PostFxPipeline(this.renderer, { quality: this.visualQuality });
+    this.renderer.setPixelRatio(this.getEffectivePixelRatio());
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = getStageVisual(this.initialBiome, 0, this.courseId).exposure;
     this.renderer.shadowMap.enabled = this.qualityPreset.shadows;
@@ -1857,6 +1881,7 @@ class Outrun3DGame {
     this.syncDevUi();
     this.syncAudioUi();
     this.syncRoadVisualUi();
+    this.syncResolutionAndPostFxUi();
     this.bindEvents();
     this.handleResize();
 
@@ -2023,7 +2048,7 @@ class Outrun3DGame {
         if (!warpParam) this.update(0.016);
         this._devRenderHold = true;
         if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
-        this.renderer.render(this.scene, this.camera);
+        this.renderScene();
         return;
       }
     }
@@ -2393,6 +2418,9 @@ class Outrun3DGame {
       mobEvPowerFill: id('mob-ev-power-fill'),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
       qualityBtns: Array.from(document.querySelectorAll('.quality-btn')),
+      resBtns: Array.from(document.querySelectorAll('.res-btn')),
+      btnPostFxTitle: id('btn-postfx-title'),
+      btnPostFxPause: id('btn-postfx-pause'),
       roadToneBtns: Array.from(document.querySelectorAll('.road-tone-btn')),
       roadSheenBtns: Array.from(document.querySelectorAll('.road-sheen-btn')),
       lightExpTitle: id('light-exp-title'),
@@ -4055,7 +4083,83 @@ class Outrun3DGame {
     this.handleResize();
     this.applyTrafficDensityLive();
     this.syncQualityUi();
+    this.syncResolutionAndPostFxUi();
     if (!silent) this.audio.playSfx('ui_click');
+  }
+
+  isPostFxActive() {
+    return Boolean(this.postFx && this.postFxEnabled && this.visualQuality !== 'LOW');
+  }
+
+  getEffectivePixelRatio() {
+    const nativeDpr = Math.max(1, window.devicePixelRatio || 1);
+    const postActive = this.isPostFxActive();
+    if (this.resMode === 'ECO') {
+      // 75% performance saver on 1x desktop, ~0.62x cap (<=1.25) on HiDPI mobile
+      return nativeDpr > 1.3 ? clamp(nativeDpr * 0.62, 0.85, 1.25) : 0.75;
+    }
+    if (this.resMode === 'NATIVE') {
+      // Crisp 100% native on 1x/2x desktop & 2x Retina mobile
+      return Math.min(nativeDpr, 2.0);
+    }
+    if (this.resMode === 'MAX') {
+      // Full native Retina (up to 3x on flagship mobile/4K) or subtle 1.25x SSAA on 1x desktop
+      return nativeDpr < 1.25 ? 1.25 : Math.min(nativeDpr, 3.0);
+    }
+    // AUTO: Protect 120fps mobile tile-memory bandwidth by capping at 1.75 DPR when PostFX is active
+    const cap = postActive
+      ? Math.min(this.qualityPreset?.maxDpr ?? 2.0, 1.75)
+      : (this.qualityPreset?.maxDpr ?? 2.0);
+    return Math.min(nativeDpr, cap);
+  }
+
+  syncResolutionAndPostFxUi() {
+    if (this.ui?.resBtns) {
+      for (const btn of this.ui.resBtns) {
+        const active = btn.dataset.res === this.resMode;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+    const isLow = this.visualQuality === 'LOW';
+    const active = this.isPostFxActive();
+    const label = isLow ? 'POSTFX: LOW' : (active ? 'POSTFX: ON' : 'POSTFX: OFF');
+    for (const btn of [this.ui?.btnPostFxTitle, this.ui?.btnPostFxPause]) {
+      if (!btn) continue;
+      btn.textContent = label;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  setResMode(mode, silent = false) {
+    const key = String(mode || '').toUpperCase();
+    if (!RES_PRESETS[key]) return;
+    if (!silent) this.audio.unlock();
+    this.resMode = key;
+    try {
+      localStorage.setItem(STORAGE_RES_KEY, key);
+    } catch {
+      // Ignore storage quota errors.
+    }
+    this.handleResize();
+    this.syncResolutionAndPostFxUi();
+    if (this.mode === 'paused') this._pausedRendered = false;
+    if (!silent) this.audio.playSfx('ui_click');
+  }
+
+  togglePostFx() {
+    this.audio.unlock();
+    this.postFxEnabled = !this.postFxEnabled;
+    try {
+      localStorage.setItem(STORAGE_POSTFX_KEY, this.postFxEnabled ? '1' : '0');
+    } catch {
+      // Ignore storage quota errors.
+    }
+    this.handleResize();
+    this.syncResolutionAndPostFxUi();
+    if (this.mode === 'paused') this._pausedRendered = false;
+    this.audio.playSfx('ui_click');
   }
 
   updateRoadAppearance(visOverride = null, inBoreOverride = null) {
@@ -4446,6 +4550,17 @@ class Outrun3DGame {
         btn.addEventListener('click', () => this.setVisualQuality(btn.dataset.quality));
       }
     }
+    if (this.ui.resBtns) {
+      for (const btn of this.ui.resBtns) {
+        btn.addEventListener('click', () => this.setResMode(btn.dataset.res));
+      }
+    }
+    if (this.ui.btnPostFxTitle) {
+      this.ui.btnPostFxTitle.addEventListener('click', () => this.togglePostFx());
+    }
+    if (this.ui.btnPostFxPause) {
+      this.ui.btnPostFxPause.addEventListener('click', () => this.togglePostFx());
+    }
     if (this.ui.roadToneBtns) {
       for (const btn of this.ui.roadToneBtns) {
         btn.addEventListener('click', () => this.setRoadTone(btn.dataset.roadTone));
@@ -4733,8 +4848,12 @@ class Outrun3DGame {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const w = Math.max(320, Math.floor(rect.width));
     const h = Math.max(240, Math.floor(rect.height));
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr));
+    const dpr = this.getEffectivePixelRatio();
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
+    if (this.postFx) {
+      this.postFx.configure(Math.max(2, Math.round(w * dpr)), Math.max(2, Math.round(h * dpr)), this.visualQuality);
+    }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -4965,9 +5084,15 @@ class Outrun3DGame {
         stageSplitsCount: this.stageSplits.length,
         crtEnabled: this.crtEnabled,
         visualQuality: this.visualQuality,
+        resMode: this.resMode,
+        postFxEnabled: this.postFxEnabled,
+        postFxActive: this.isPostFxActive(),
+        postFxInfo: this.postFx ? this.postFx.getInfo() : null,
         shadowsEnabled: this.renderer.shadowMap.enabled,
         cameraFar: this.camera.far,
         pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
+        renderWidth: this.canvas.width,
+        renderHeight: this.canvas.height,
         nextStagePending: this.nextStagePending?.id || null,
         f40AnchorsOk: Boolean(
           this.player?.bodyGroup &&
@@ -4988,7 +5113,7 @@ class Outrun3DGame {
       window.__OUTRUN_DEV__ = {
         setCar: (id) => {
           this.setPlayerCar(id);
-          this.renderer.render(this.scene, this.camera);
+          this.renderScene();
         },
         warp: (biomeId, frac = 0, speedMs = 52) => {
           const allSpecs = [...DEV_STAGE_LISTS.wangan, ...DEV_STAGE_LISTS.coastal, ...DEV_STAGE_LISTS.hongkong, ...DEV_STAGE_LISTS.hongkong_west];
@@ -5000,7 +5125,7 @@ class Outrun3DGame {
           this.update(0.016);
           this.update(0.016);
           if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
-          this.renderer.render(this.scene, this.camera);
+          this.renderScene();
           return true;
         },
         pauseRender: (flag) => {
@@ -5008,11 +5133,41 @@ class Outrun3DGame {
         },
         snap: () => {
           if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
-          this.renderer.render(this.scene, this.camera);
+          this.renderScene();
           return this.canvas.toDataURL('image/png');
         },
       };
     }
+  }
+
+  renderScene() {
+    if (!this.isPostFxActive()) {
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    const vis = this._lastRoadVis || (this.activeBiome ? getStageVisual(this.activeBiome, 0, this.courseId) : null);
+    let nightMix = 0.0;
+    if (this._lastRoadInBore) {
+      nightMix = 1.0;
+    } else if (vis) {
+      const starFactor = clamp((vis.stars || 0) * 1.15, 0, 1);
+      const elevFactor = clamp((0.16 - (vis.sunElev ?? 0.2)) / 0.24, 0, 1);
+      nightMix = clamp(Math.max(starFactor, elevFactor), 0, 1);
+    }
+
+    // Edge-only speed radial blur (masked to outer periphery in shader) + subtle boost chroma
+    const speedKmh = (this.physics?.speed || 0) * MS_TO_KMH;
+    const speedFrac = clamp((speedKmh - 205) / 135, 0, 1);
+    const boostAmt = this.physics?.boostTimer > 0 ? 1.0 : 0.0;
+    const slipAmt = clamp(this.physics?.slipstream || 0, 0, 1);
+    const radialBlur = (speedFrac * 0.009 + boostAmt * 0.008 + slipAmt * 0.005);
+    const chroma = boostAmt * 0.0042 + slipAmt * 0.0022;
+
+    this.postFx.render(this.scene, this.camera, {
+      nightMix,
+      radialBlur,
+      chroma,
+    });
   }
 
   // ==================== MAIN LOOP ====================
@@ -5041,12 +5196,12 @@ class Outrun3DGame {
       this.update(dt);
       if (!this._devRenderHold) {
         requestShadowRefresh();
-        this.renderer.render(this.scene, this.camera);
+        this.renderScene();
       }
     } else if (!this._pausedRendered) {
       this._pausedRendered = true;
       this.renderer.shadowMap.needsUpdate = true;
-      this.renderer.render(this.scene, this.camera);
+      this.renderScene();
     }
     requestAnimationFrame((t) => this.loop(t));
   }

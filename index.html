@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229a" />
+  <link rel="stylesheet" href="style.css?v=20261229b" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -576,6 +576,16 @@
               </div>
             </div>
 
+            <div class="drawer-row" role="group" aria-label="Render resolution">
+              <span class="picker-label">RES</span>
+              <div id="res-buttons-title" class="quality-buttons">
+                <button type="button" class="res-btn" data-res="ECO" aria-pressed="false">75%</button>
+                <button type="button" class="res-btn selected" data-res="AUTO" aria-pressed="true">AUTO</button>
+                <button type="button" class="res-btn" data-res="NATIVE" aria-pressed="false">100%</button>
+                <button type="button" class="res-btn" data-res="MAX" aria-pressed="false">MAX</button>
+              </div>
+            </div>
+
             <div class="drawer-row" role="group" aria-label="Road tone">
               <span class="picker-label">ROAD</span>
               <div id="road-tone-buttons-title" class="quality-buttons">
@@ -613,6 +623,7 @@
             </div>
 
             <div class="drawer-toggles">
+              <button id="btn-postfx-title" class="btn-ghost btn-postfx-toggle drawer-toggle-btn active" type="button" aria-pressed="true">POSTFX: ON</button>
               <button id="btn-steer-title" class="btn-ghost btn-steer-toggle drawer-toggle-btn" type="button" aria-pressed="true">STEER: SLIDER</button>
               <button id="btn-crt-title" class="btn-ghost btn-crt-toggle drawer-toggle-btn" type="button" aria-pressed="false">CRT: OFF</button>
             </div>
@@ -669,6 +680,15 @@
             <button type="button" class="quality-btn selected" data-quality="HIGH" aria-pressed="true">HIGH</button>
           </div>
         </div>
+        <div class="traffic-picker pause-quality-picker" role="group" aria-label="Render resolution">
+          <span class="picker-label">RES</span>
+          <div id="res-buttons-pause" class="quality-buttons">
+            <button type="button" class="res-btn" data-res="ECO" aria-pressed="false">75%</button>
+            <button type="button" class="res-btn selected" data-res="AUTO" aria-pressed="true">AUTO</button>
+            <button type="button" class="res-btn" data-res="NATIVE" aria-pressed="false">100%</button>
+            <button type="button" class="res-btn" data-res="MAX" aria-pressed="false">MAX</button>
+          </div>
+        </div>
         <div class="traffic-picker pause-quality-picker" role="group" aria-label="Road tone">
           <span class="picker-label">ROAD</span>
           <div id="road-tone-buttons-pause" class="quality-buttons">
@@ -718,6 +738,7 @@
         <div class="modal-actions">
           <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
           <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART</button>
+          <button id="btn-postfx-pause" class="btn-ghost btn-postfx-toggle active" type="button" aria-pressed="true">POSTFX: ON</button>
           <button id="btn-steer-pause" class="btn-ghost btn-steer-toggle" type="button" aria-pressed="true">STEER: SLIDER</button>
           <button id="btn-crt-pause" class="btn-ghost btn-crt-toggle" type="button" aria-pressed="false">CRT: OFF</button>
           <button id="btn-quit" class="btn-ghost" type="button">TITLE SCREEN</button>
@@ -779,6 +800,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261229a"></script>
+  <script type="module" src="src/game3d.js?v=20261229b"></script>
 </body>
 </html>
