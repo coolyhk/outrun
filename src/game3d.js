@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261228b';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261228b';
+import { createTextureLibrary } from './textures.js?v=20261229a';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261229a';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261228b';
+} from './track3d.js?v=20261229a';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,14 +22,17 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261228b';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261228b';
+} from './physics.js?v=20261229a';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261229a';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
 const STORAGE_CRT_KEY = 'sunset_drive_86_crt';
 const STORAGE_TRAFFIC_KEY = 'sunset_drive_86_traffic';
 const STORAGE_QUALITY_KEY = 'sunset_drive_86_quality';
+const STORAGE_ROAD_TONE_KEY = 'sunset_drive_86_road_tone';
+const STORAGE_ROAD_SHEEN_KEY = 'sunset_drive_86_road_sheen';
+const STORAGE_LIGHTING_KEY = 'sunset_drive_86_lighting_pct';
 const STORAGE_STEER_KEY = 'sunset_drive_86_steer';
 const STORAGE_BGM_VOL_KEY = 'sunset_drive_86_bgm_vol';
 const STORAGE_SFX_VOL_KEY = 'sunset_drive_86_sfx_vol';
@@ -42,6 +45,18 @@ const QUALITY_PRESETS = {
   LOW:  { id: 'LOW',  maxDpr: 1.0, shadows: false, shadowSize: 512,  camFar: 560, fogMul: 1.25, particleRate: 0.45, trafficCap: 12, shadowSkip: 0 },
   MED:  { id: 'MED',  maxDpr: 1.5, shadows: true,  shadowSize: 512,  camFar: 800, fogMul: 1.05, particleRate: 0.78, trafficCap: 20, shadowSkip: 2 },
   HIGH: { id: 'HIGH', maxDpr: 2.0, shadows: true,  shadowSize: 1024, camFar: 960, fogMul: 1.00, particleRate: 1.00, trafficCap: 30, shadowSkip: 1 },
+};
+
+const ROAD_TONE_PRESETS = {
+  DARK:   { id: 'DARK',   mul: 0.72 },
+  STD:    { id: 'STD',    mul: 1.00 },
+  BRIGHT: { id: 'BRIGHT', mul: 1.24 },
+};
+
+const ROAD_SHEEN_MODES = {
+  DRY:  'DRY',
+  AUTO: 'AUTO',
+  WET:  'WET',
 };
 
 const DEV_STAGE_LISTS = {
@@ -1589,6 +1604,27 @@ class Outrun3DGame {
     this.qualityPreset = QUALITY_PRESETS[this.visualQuality];
     this.maxDpr = this.qualityPreset.maxDpr;
 
+    // Road tone, road surface sheen, and lighting brightness settings (persisted in localStorage)
+    const urlRoadTone = (params.get('roadTone') || '').toUpperCase();
+    const savedRoadTone = (localStorage.getItem(STORAGE_ROAD_TONE_KEY) || 'STD').toUpperCase();
+    this.roadTone = ROAD_TONE_PRESETS[urlRoadTone]
+      ? urlRoadTone
+      : (ROAD_TONE_PRESETS[savedRoadTone] ? savedRoadTone : 'STD');
+
+    const urlRoadSheen = (params.get('roadSheen') || '').toUpperCase();
+    const savedRoadSheen = (localStorage.getItem(STORAGE_ROAD_SHEEN_KEY) || 'AUTO').toUpperCase();
+    this.roadSheen = ROAD_SHEEN_MODES[urlRoadSheen]
+      ? urlRoadSheen
+      : (ROAD_SHEEN_MODES[savedRoadSheen] ? savedRoadSheen : 'AUTO');
+
+    const urlLight = params.get('light');
+    const savedLight = localStorage.getItem(STORAGE_LIGHTING_KEY);
+    const parsedLight = Number(urlLight !== null ? urlLight : (savedLight !== null ? savedLight : 100));
+    this.lightingPct = Number.isFinite(parsedLight) ? clamp(Math.round(parsedLight), 75, 125) : 100;
+    this._asphaltMats = new Set();
+    this._lastRoadVis = null;
+    this._lastRoadInBore = false;
+
     // Color management & ACES Filmic WebGL Renderer (Three.js r170 native APIs)
     if (THREE.ColorManagement) {
       THREE.ColorManagement.enabled = true;
@@ -1820,6 +1856,7 @@ class Outrun3DGame {
     this.renderDevStageButtons();
     this.syncDevUi();
     this.syncAudioUi();
+    this.syncRoadVisualUi();
     this.bindEvents();
     this.handleResize();
 
@@ -2130,16 +2167,16 @@ class Outrun3DGame {
       if (!child.isMesh || !child.material) return;
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       for (const m of mats) {
-        if (!m || seen.has(m) || !m.isMeshStandardMaterial || m.userData?.pbrEnhanced) continue;
+        if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue;
+        if (m.map === t.asphalt && this._asphaltMats) {
+          this._asphaltMats.add(m);
+        }
+        if (m.userData?.pbrEnhanced) continue;
         seen.add(m);
 
         if (m.map === t.asphalt) {
           m.roughnessMap = t.asphaltRoughness;
           m.bumpMap = t.asphaltBump;
-          m.bumpScale = 0.082;
-          m.roughness = 0.78;
-          m.metalness = 0.24;
-          m.envMapIntensity = 1.65;
           m.needsUpdate = true;
         } else if (m.map === t.curb) {
           m.roughnessMap = t.curbRoughness;
@@ -2180,6 +2217,7 @@ class Outrun3DGame {
         }
       }
     });
+    this.updateRoadAppearance();
   }
 
   disposeStageExtras(group) {
@@ -2355,6 +2393,12 @@ class Outrun3DGame {
       mobEvPowerFill: id('mob-ev-power-fill'),
       trafficBtns: Array.from(document.querySelectorAll('.traffic-btn')),
       qualityBtns: Array.from(document.querySelectorAll('.quality-btn')),
+      roadToneBtns: Array.from(document.querySelectorAll('.road-tone-btn')),
+      roadSheenBtns: Array.from(document.querySelectorAll('.road-sheen-btn')),
+      lightExpTitle: id('light-exp-title'),
+      lightExpTitleVal: id('light-exp-title-val'),
+      lightExpPause: id('light-exp-pause'),
+      lightExpPauseVal: id('light-exp-pause-val'),
       volBgmTitle: id('vol-bgm-title'),
       volBgmTitleVal: id('vol-bgm-title-val'),
       volSfxTitle: id('vol-sfx-title'),
@@ -3315,7 +3359,8 @@ class Outrun3DGame {
     this.hemiLight.groundColor.setHex(vis.hemiGround);
     this.hemiLight.intensity = vis.hemiIntensity;
     this.ambientLight.intensity = vis.ambient;
-    this.renderer.toneMappingExposure = vis.exposure;
+    this.renderer.toneMappingExposure = vis.exposure * ((this.lightingPct || 100) / 100);
+    this.updateRoadAppearance(vis, false);
 
     const ou = this.oceanMat.uniforms;
     ou.uSunDir.value.copy(su.uSunDir.value);
@@ -3385,12 +3430,16 @@ class Outrun3DGame {
     if (this._wasInTunnelBore && !inBore) {
       this.triggerTunnelExitGlare(0.85, 0.90);
     }
+    if (this._wasInTunnelBore !== inBore) {
+      this.updateRoadAppearance(null, inBore);
+    }
     this._wasInTunnelBore = inBore;
     this.audio.setTunnelReverb(inBore ? 0.55 : 0.0);
 
     const needsDawnTick = activeId === 'tokyo_port' || activeId === 'hk_taikoo';
     if (!needsDawnTick && this.biomeBlend >= 1 && this.tunnelGlareTimer <= 0) return;
     const vis = getStageVisual(nextBiome, needsDawnTick ? stageProgress : 0, this.courseId);
+    this.updateRoadAppearance(vis, inBore);
     this.biomeBlend = Math.min(1, this.biomeBlend + dt * 0.42);
     const kFast = 1 - Math.exp(-2.2 * dt);
     const kMed = 1 - Math.exp(-1.8 * dt);
@@ -3428,7 +3477,8 @@ class Outrun3DGame {
     const glareFrac = this.tunnelGlareTimer > 0 && this.tunnelGlareDuration > 0
       ? clamp(this.tunnelGlareTimer / this.tunnelGlareDuration, 0, 1)
       : 0;
-    const targetExposure = vis.exposure + Math.pow(glareFrac, 1.6) * this.tunnelGlarePeak;
+    const lightScale = (this.lightingPct || 100) / 100;
+    const targetExposure = vis.exposure * lightScale + Math.pow(glareFrac, 1.6) * this.tunnelGlarePeak;
     this.renderer.toneMappingExposure = lerp(this.renderer.toneMappingExposure, targetExposure, glareFrac > 0 ? Math.min(1, dt * 16) : kMed);
 
     // Keep sunlit ocean shader uniforms in exact lockstep with sky & FogExp2
@@ -4008,6 +4058,128 @@ class Outrun3DGame {
     if (!silent) this.audio.playSfx('ui_click');
   }
 
+  updateRoadAppearance(visOverride = null, inBoreOverride = null) {
+    if (visOverride) this._lastRoadVis = visOverride;
+    if (typeof inBoreOverride === 'boolean') this._lastRoadInBore = inBoreOverride;
+    const vis = this._lastRoadVis || (this.activeBiome ? getStageVisual(this.activeBiome, 0, this.courseId) : null);
+    if (!vis || !this._asphaltMats || this._asphaltMats.size === 0) return;
+
+    const inBore = Boolean(this._lastRoadInBore);
+    // Compute smooth 0 (bright daytime) -> 1 (midnight/tunnel) darkness factor
+    let nightFactor = 0;
+    if (inBore) {
+      nightFactor = 1.0;
+    } else {
+      const starFactor = clamp((vis.stars || 0) * 1.15, 0, 1);
+      const elevFactor = clamp((0.16 - (vis.sunElev ?? 0.2)) / 0.24, 0, 1);
+      nightFactor = clamp(Math.max(starFactor, elevFactor), 0, 1);
+    }
+
+    // Surface sheen mode: DRY (matte tarmac), AUTO (dry day / glossy damp night), WET (always glossy specular)
+    let wetness = nightFactor;
+    if (this.roadSheen === 'DRY') {
+      wetness = 0.0;
+    } else if (this.roadSheen === 'WET') {
+      wetness = Math.max(0.78, nightFactor);
+    }
+
+    const toneMul = ROAD_TONE_PRESETS[this.roadTone]?.mul ?? 1.0;
+    // Daytime dry asphalt uses a deeper charcoal tint & matte roughness so bright sky/sun never washes it out pale
+    const baseTint = lerp(0.62, 0.94, nightFactor);
+    const cVal = clamp(baseTint * toneMul, 0.36, 1.18);
+    const useWetMap = wetness > 0.18;
+    const roughness = lerp(0.96, 0.68, wetness);
+    const metalness = lerp(0.01, 0.16, wetness);
+    const envMapIntensity = lerp(0.18, 1.35, wetness);
+    const bumpScale = lerp(0.058, 0.080, wetness);
+    const targetRoughMap = useWetMap ? (this.textures?.asphaltRoughness || null) : null;
+
+    for (const m of this._asphaltMats) {
+      if (!m || !m.color) continue;
+      m.color.setRGB(cVal, cVal, Math.min(1.2, cVal * 1.02));
+      m.roughness = roughness;
+      m.metalness = metalness;
+      m.envMapIntensity = envMapIntensity;
+      m.bumpScale = bumpScale;
+      if (m.roughnessMap !== targetRoughMap) {
+        m.roughnessMap = targetRoughMap;
+        m.needsUpdate = true;
+      }
+    }
+  }
+
+  syncRoadVisualUi() {
+    if (this.ui?.roadToneBtns) {
+      for (const btn of this.ui.roadToneBtns) {
+        const active = btn.dataset.roadTone === this.roadTone;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+    if (this.ui?.roadSheenBtns) {
+      for (const btn of this.ui.roadSheenBtns) {
+        const active = btn.dataset.roadSheen === this.roadSheen;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+    const pct = clamp(Math.round(this.lightingPct || 100), 75, 125);
+    const apply = (input, valEl) => {
+      if (input) {
+        input.value = String(pct);
+        input.setAttribute('aria-valuenow', String(pct));
+      }
+      if (valEl) valEl.textContent = `${pct}%`;
+    };
+    apply(this.ui?.lightExpTitle, this.ui?.lightExpTitleVal);
+    apply(this.ui?.lightExpPause, this.ui?.lightExpPauseVal);
+  }
+
+  setRoadTone(tone, silent = false) {
+    const key = String(tone || '').toUpperCase();
+    if (!ROAD_TONE_PRESETS[key]) return;
+    if (!silent) this.audio.unlock();
+    this.roadTone = key;
+    try {
+      localStorage.setItem(STORAGE_ROAD_TONE_KEY, key);
+    } catch {
+      // Ignore storage quota errors.
+    }
+    this.updateRoadAppearance();
+    this.syncRoadVisualUi();
+    if (!silent) this.audio.playSfx('ui_click');
+  }
+
+  setRoadSheen(mode, silent = false) {
+    const key = String(mode || '').toUpperCase();
+    if (!ROAD_SHEEN_MODES[key]) return;
+    if (!silent) this.audio.unlock();
+    this.roadSheen = key;
+    try {
+      localStorage.setItem(STORAGE_ROAD_SHEEN_KEY, key);
+    } catch {
+      // Ignore storage quota errors.
+    }
+    this.updateRoadAppearance();
+    this.syncRoadVisualUi();
+    if (!silent) this.audio.playSfx('ui_click');
+  }
+
+  setLightingPct(pct) {
+    const val = clamp(Math.round(Number(pct) || 100), 75, 125);
+    this.lightingPct = val;
+    try {
+      localStorage.setItem(STORAGE_LIGHTING_KEY, String(val));
+    } catch {
+      // Ignore storage quota errors.
+    }
+    const vis = this._lastRoadVis || (this.activeBiome ? getStageVisual(this.activeBiome, 0, this.courseId) : null);
+    if (vis && this.renderer) {
+      this.renderer.toneMappingExposure = vis.exposure * (val / 100);
+    }
+    this.syncRoadVisualUi();
+  }
+
   syncVolumeUi() {
     const bgmPct = Math.round(this.audio.getBgmVolume() * 100);
     const sfxPct = Math.round(this.audio.getSfxVolume() * 100);
@@ -4274,9 +4446,21 @@ class Outrun3DGame {
         btn.addEventListener('click', () => this.setVisualQuality(btn.dataset.quality));
       }
     }
+    if (this.ui.roadToneBtns) {
+      for (const btn of this.ui.roadToneBtns) {
+        btn.addEventListener('click', () => this.setRoadTone(btn.dataset.roadTone));
+      }
+    }
+    if (this.ui.roadSheenBtns) {
+      for (const btn of this.ui.roadSheenBtns) {
+        btn.addEventListener('click', () => this.setRoadSheen(btn.dataset.roadSheen));
+      }
+    }
     const bindVol = (el, fn) => {
       if (el) el.addEventListener('input', (e) => fn(e.target.value));
     };
+    bindVol(this.ui.lightExpTitle, (v) => this.setLightingPct(v));
+    bindVol(this.ui.lightExpPause, (v) => this.setLightingPct(v));
     bindVol(this.ui.volBgmTitle, (v) => this.setBgmVolumePct(v));
     bindVol(this.ui.volBgmPause, (v) => this.setBgmVolumePct(v));
     bindVol(this.ui.volSfxTitle, (v) => this.setSfxVolumePct(v));

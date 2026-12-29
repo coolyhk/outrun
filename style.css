@@ -1413,7 +1413,9 @@ body.crt-enabled .crt-overlay {
 
 .course-btn,
 .traffic-btn,
-.quality-btn {
+.quality-btn,
+.road-tone-btn,
+.road-sheen-btn {
   padding: 6px 13px;
   border-radius: 9px;
   border: 1px solid rgba(255, 246, 230, 0.28);
@@ -1430,14 +1432,18 @@ body.crt-enabled .crt-overlay {
 
 .course-btn:hover,
 .traffic-btn:hover,
-.quality-btn:hover {
+.quality-btn:hover,
+.road-tone-btn:hover,
+.road-sheen-btn:hover {
   transform: translateY(-1px);
   border-color: var(--sun);
 }
 
 .course-btn.selected,
 .traffic-btn.selected,
-.quality-btn.selected {
+.quality-btn.selected,
+.road-tone-btn.selected,
+.road-sheen-btn.selected {
   background: linear-gradient(135deg, var(--sun), var(--amber));
   color: var(--ink);
   border-color: #fff6e6;

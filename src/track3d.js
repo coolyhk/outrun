@@ -95,7 +95,7 @@ import {
   createVWalkCullinanWest,
   createOlympianCity,
   createHkTunnelFeature,
-} from './models.js?v=20261228b';
+} from './models.js?v=20261229a';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -2152,10 +2152,10 @@ function getSharedStageMaterials(THREE, textures) {
       map: textures.asphalt,
       roughnessMap: textures.asphaltRoughness || null,
       bumpMap: textures.asphaltBump || null,
-      bumpScale: 0.082,
-      roughness: 0.78,
-      metalness: 0.24,
-      envMapIntensity: 1.65,
+      bumpScale: 0.068,
+      roughness: 0.90,
+      metalness: 0.05,
+      envMapIntensity: 0.45,
     }),
     curbClassic: markMat({
       map: textures.curb,

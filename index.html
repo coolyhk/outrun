@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Russo+One&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261228b" />
+  <link rel="stylesheet" href="style.css?v=20261229a" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -576,7 +576,30 @@
               </div>
             </div>
 
-            <div class="audio-mixer drawer-mixer" role="group" aria-label="Audio volume">
+            <div class="drawer-row" role="group" aria-label="Road tone">
+              <span class="picker-label">ROAD</span>
+              <div id="road-tone-buttons-title" class="quality-buttons">
+                <button type="button" class="road-tone-btn" data-road-tone="DARK" aria-pressed="false">DARK</button>
+                <button type="button" class="road-tone-btn selected" data-road-tone="STD" aria-pressed="true">STD</button>
+                <button type="button" class="road-tone-btn" data-road-tone="BRIGHT" aria-pressed="false">LIGHT</button>
+              </div>
+            </div>
+
+            <div class="drawer-row" role="group" aria-label="Road surface sheen">
+              <span class="picker-label">SURFACE</span>
+              <div id="road-sheen-buttons-title" class="quality-buttons">
+                <button type="button" class="road-sheen-btn" data-road-sheen="DRY" aria-pressed="false">DRY</button>
+                <button type="button" class="road-sheen-btn selected" data-road-sheen="AUTO" aria-pressed="true">AUTO</button>
+                <button type="button" class="road-sheen-btn" data-road-sheen="WET" aria-pressed="false">WET</button>
+              </div>
+            </div>
+
+            <div class="audio-mixer drawer-mixer" role="group" aria-label="Audio and lighting">
+              <label class="vol-row" for="light-exp-title">
+                <span class="vol-label">LIGHT</span>
+                <input id="light-exp-title" class="vol-slider" type="range" min="75" max="125" value="100" />
+                <span id="light-exp-title-val" class="vol-val mono">100%</span>
+              </label>
               <label class="vol-row" for="vol-bgm-title">
                 <span class="vol-label">BGM</span>
                 <input id="vol-bgm-title" class="vol-slider" data-bus="bgm" type="range" min="0" max="100" value="70" />
@@ -646,7 +669,28 @@
             <button type="button" class="quality-btn selected" data-quality="HIGH" aria-pressed="true">HIGH</button>
           </div>
         </div>
-        <div class="audio-mixer pause-audio-mixer" role="group" aria-label="Audio volume">
+        <div class="traffic-picker pause-quality-picker" role="group" aria-label="Road tone">
+          <span class="picker-label">ROAD</span>
+          <div id="road-tone-buttons-pause" class="quality-buttons">
+            <button type="button" class="road-tone-btn" data-road-tone="DARK" aria-pressed="false">DARK</button>
+            <button type="button" class="road-tone-btn selected" data-road-tone="STD" aria-pressed="true">STD</button>
+            <button type="button" class="road-tone-btn" data-road-tone="BRIGHT" aria-pressed="false">LIGHT</button>
+          </div>
+        </div>
+        <div class="traffic-picker pause-quality-picker" role="group" aria-label="Road surface sheen">
+          <span class="picker-label">SURFACE</span>
+          <div id="road-sheen-buttons-pause" class="quality-buttons">
+            <button type="button" class="road-sheen-btn" data-road-sheen="DRY" aria-pressed="false">DRY</button>
+            <button type="button" class="road-sheen-btn selected" data-road-sheen="AUTO" aria-pressed="true">AUTO</button>
+            <button type="button" class="road-sheen-btn" data-road-sheen="WET" aria-pressed="false">WET</button>
+          </div>
+        </div>
+        <div class="audio-mixer pause-audio-mixer" role="group" aria-label="Audio and lighting">
+          <label class="vol-row" for="light-exp-pause">
+            <span class="vol-label">LIGHT</span>
+            <input id="light-exp-pause" class="vol-slider" type="range" min="75" max="125" value="100" />
+            <span id="light-exp-pause-val" class="vol-val mono">100%</span>
+          </label>
           <label class="vol-row" for="vol-bgm-pause">
             <span class="vol-label">BGM</span>
             <input id="vol-bgm-pause" class="vol-slider" data-bus="bgm" type="range" min="0" max="100" value="70" />
@@ -735,6 +779,6 @@
     <button id="ios-fs-toast-close" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script type="module" src="src/game3d.js?v=20261228b"></script>
+  <script type="module" src="src/game3d.js?v=20261229a"></script>
 </body>
 </html>
