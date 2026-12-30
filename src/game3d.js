@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createTextureLibrary } from './textures.js?v=20261229b';
-import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261229b';
+import { createTextureLibrary } from './textures.js?v=20261230a';
+import { createPlayerCar, createHeroCar, createTrafficCar, createLandingJetliner } from './models.js?v=20261230a';
 import {
   BIOMES,
   STAGE_LEN,
@@ -13,7 +13,7 @@ import {
   buildStageGroup,
   createStageBuildJob,
   disposeObjectTree,
-} from './track3d.js?v=20261229b';
+} from './track3d.js?v=20261230a';
 import {
   CarPhysics,
   TOP_SPEED,
@@ -22,9 +22,9 @@ import {
   START_TIME,
   MAX_TIME_CAP,
   CHECKPOINT_TIME_BONUSES,
-} from './physics.js?v=20261229b';
-import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261229b';
-import { PostFxPipeline } from './postfx.js?v=20261229b';
+} from './physics.js?v=20261230a';
+import { SoundEngine, RADIO_STATIONS } from './audio.js?v=20261230a';
+import { PostFxPipeline } from './postfx.js?v=20261230a';
 
 const STORAGE_BEST_KEY = 'sunset_drive_86_3d_best';
 const STORAGE_STATION_KEY = 'sunset_drive_86_station';
@@ -225,22 +225,24 @@ const TRAFFIC_SPECS = [
   { variant: 'pickup', color: 0x3b8ea5, minSpd: 26, maxSpd: 34 },
 ];
 
-// Authentic Hong Kong street & expressway fleet: KMB / Citybus double-decker buses + ubiquitous HiAce 200 貨Van + Alphard MPVs & red taxis
+// Authentic Hong Kong street & expressway fleet: HK Red Taxis, KMB/Citybus double-deckers, Green/Red Minibuses, HK Fire Engine, Yellow Flatbed Lorry, HiAce 200 貨Van & Alphard MPVs!
 const HK_TRAFFIC_SPECS = [
-  { variant: 'hk_bus', color: 0xdc241f, minSpd: 19, maxSpd: 25 },    // Modern KMB Red Heartbeat (42A)
-  { variant: 'hiace200', color: 0xf2f4f7, minSpd: 26, maxSpd: 36 },  // Pearl White HiAce 200 貨Van
-  { variant: 'sedan', color: 0xc61e26, minSpd: 29, maxSpd: 39 },     // Urban HK Red Taxi-style sedan
-  { variant: 'hk_bus', color: 0xf4d818, minSpd: 19, maxSpd: 25 },    // Citybus Yellow & Blue (796X)
-  { variant: 'hiace200', color: 0xc6cdd6, minSpd: 26, maxSpd: 35 },  // Commercial Silver HiAce 200
-  { variant: 'mpv', color: 0xf0f3f7, minSpd: 28, maxSpd: 37 },       // Pearl White Alphard 7-seater
+  { variant: 'hk_taxi', color: 0xcc1622, minSpd: 30, maxSpd: 40 },     // Urban HK Red Taxi (Crown Comfort + silver roof)
+  { variant: 'hk_bus', color: 0xdc241f, minSpd: 19, maxSpd: 25 },      // Modern KMB Red Heartbeat (42A)
+  { variant: 'hk_minibus', color: 0x117a48, minSpd: 27, maxSpd: 37 },  // HK 19-Seater Green Public Light Bus (綠Van)
+  { variant: 'hiace200', color: 0xf2f4f7, minSpd: 26, maxSpd: 36 },    // Pearl White HiAce 200 貨Van
+  { variant: 'hk_taxi', color: 0xcc1622, minSpd: 30, maxSpd: 40 },     // Urban HK Red Taxi
+  { variant: 'hk_bus', color: 0xf4d818, minSpd: 19, maxSpd: 25 },      // Citybus Yellow & Blue (796X)
+  { variant: 'hk_flatbed', color: 0xebb414, minSpd: 21, maxSpd: 28 },  // HK Yellow Flatbed Construction Lorry
+  { variant: 'mpv', color: 0xf0f3f7, minSpd: 28, maxSpd: 37 },         // Pearl White Alphard 7-seater
+  { variant: 'hk_minibus', color: 0xc61c26, minSpd: 28, maxSpd: 39 },  // HK Red Minibus (紅Van — brisk Mong Kok flyer!)
+  { variant: 'hk_fire', color: 0xd81820, minSpd: 24, maxSpd: 32 },     // HK Fire Services Rescue Engine (消防車)
   { variant: 'sport', color: 0x2892f0, minSpd: 35, maxSpd: 46 },
-  { variant: 'hk_bus', color: 0xc81c1e, minSpd: 18, maxSpd: 24 },    // Classic KMB Retro Cream/Red (77)
-  { variant: 'hiace200', color: 0x464f5c, minSpd: 27, maxSpd: 36 },  // Gunmetal Grey HiAce 200
-  { variant: 'lorry', color: 0x2674c4, minSpd: 21, maxSpd: 27 },
-  { variant: 'mpv', color: 0x1a1e26, minSpd: 28, maxSpd: 37 },       // Obsidian Black Alphard
-  { variant: 'sedan', color: 0xc61e26, minSpd: 29, maxSpd: 39 },
-  { variant: 'hiace200', color: 0xf2f4f7, minSpd: 26, maxSpd: 36 },
-  { variant: 'coupe', color: 0xf5b800, minSpd: 33, maxSpd: 43 },
+  { variant: 'hk_taxi', color: 0xcc1622, minSpd: 30, maxSpd: 40 },     // Urban HK Red Taxi
+  { variant: 'hiace200', color: 0xc6cdd6, minSpd: 26, maxSpd: 35 },    // Commercial Silver HiAce 200
+  { variant: 'hk_bus', color: 0xc81c1e, minSpd: 18, maxSpd: 24 },      // Classic KMB Retro Cream/Red (77)
+  { variant: 'mpv', color: 0x1a1e26, minSpd: 28, maxSpd: 37 },         // Obsidian Black Alphard
+  { variant: 'lorry', color: 0xf0f3f7, minSpd: 21, maxSpd: 27 },       // White HK Refrigerated Box Truck
 ];
 
 const MAP_NODE_POS = {
@@ -820,55 +822,55 @@ const STAGE_VISUALS = {
   },
   // ==================== HONG KONG EXPRESS STAGE VISUALS ====================
   hk_mongkok: {
-    top: 0x060e2c,
-    upperMid: 0x142458,
-    lowerMid: 0x2c3474,
-    horizon: 0x5c3c7e,
-    sunColor: 0xff7aa8,
-    sunBottom: 0xc6366e,
+    top: 0x050b24,
+    upperMid: 0x0f1b42,
+    lowerMid: 0x1d2b58,
+    horizon: 0x343a68,
+    sunColor: 0xffd288,
+    sunBottom: 0xd86c58,
     sunAzim: 0.14,
-    sunElev: -0.08,
-    sunLightColor: 0xcad6ff,
-    sunIntensity: 1.24,
-    hemiSky: 0x7a96ec,
-    hemiGround: 0x262438,
-    hemiIntensity: 0.94,
-    ambient: 0.42,
-    fogColor: 0x181f44,
-    fogDensity: 0.00175,
-    exposure: 1.12,
-    silNear: 0x0d122c,
-    silFar: 0x1e2248,
+    sunElev: -0.09,
+    sunLightColor: 0xffe2b8,
+    sunIntensity: 1.28,
+    hemiSky: 0x6b88d8,
+    hemiGround: 0x362b22,
+    hemiIntensity: 0.96,
+    ambient: 0.40,
+    fogColor: 0x141d3d,
+    fogDensity: 0.00168,
+    exposure: 1.14,
+    silNear: 0x0b122b,
+    silFar: 0x192344,
     cityMix: 1.0,
-    stars: 0.45,
-    waterDeep: 0x08142c,
-    waterShallow: 0x162c54,
+    stars: 0.52,
+    waterDeep: 0x061028,
+    waterShallow: 0x142c58,
     shoreFoam: 0.0,
   },
   hk_tst: {
-    top: 0x051236,
-    upperMid: 0x0e2a66,
-    lowerMid: 0x1e4890,
-    horizon: 0x3b6cb6,
-    sunColor: 0x9cd8ff,
-    sunBottom: 0x4882d8,
+    top: 0x050c28,
+    upperMid: 0x0e1e4c,
+    lowerMid: 0x1c346e,
+    horizon: 0x32508a,
+    sunColor: 0xb4dcff,
+    sunBottom: 0x4878c8,
     sunAzim: 0.16,
-    sunElev: -0.08,
-    sunLightColor: 0xc2dcff,
+    sunElev: -0.09,
+    sunLightColor: 0xd8e4ff,
     sunIntensity: 1.26,
-    hemiSky: 0x70a2f4,
-    hemiGround: 0x222a3c,
+    hemiSky: 0x6c96e4,
+    hemiGround: 0x2c2824,
     hemiIntensity: 0.94,
-    ambient: 0.42,
-    fogColor: 0x12264e,
-    fogDensity: 0.00148,
-    exposure: 1.14,
-    silNear: 0x0a1a3c,
-    silFar: 0x193468,
+    ambient: 0.40,
+    fogColor: 0x102046,
+    fogDensity: 0.00142,
+    exposure: 1.15,
+    silNear: 0x091636,
+    silFar: 0x162b58,
     cityMix: 1.0,
-    stars: 0.65,
-    waterDeep: 0x061634,
-    waterShallow: 0x184478,
+    stars: 0.72,
+    waterDeep: 0x05102a,
+    waterShallow: 0x14386c,
     shoreFoam: 0.35,
   },
   hk_cht: {
@@ -898,29 +900,29 @@ const STAGE_VISUALS = {
     shoreFoam: 0.0,
   },
   hk_cwb: {
-    top: 0x061640,
-    upperMid: 0x123074,
-    lowerMid: 0x2250a6,
-    horizon: 0x486ec4,
-    sunColor: 0xff92dc,
-    sunBottom: 0x5682e0,
+    top: 0x060e2c,
+    upperMid: 0x102050,
+    lowerMid: 0x1f366e,
+    horizon: 0x3a4d84,
+    sunColor: 0xffd698,
+    sunBottom: 0x5c7ec8,
     sunAzim: 0.14,
-    sunElev: -0.07,
-    sunLightColor: 0xd0e2ff,
-    sunIntensity: 1.30,
-    hemiSky: 0x7aaef8,
-    hemiGround: 0x262a3e,
+    sunElev: -0.08,
+    sunLightColor: 0xffe4be,
+    sunIntensity: 1.32,
+    hemiSky: 0x729be6,
+    hemiGround: 0x362c22,
     hemiIntensity: 0.98,
-    ambient: 0.44,
-    fogColor: 0x162a58,
-    fogDensity: 0.00162,
-    exposure: 1.14,
-    silNear: 0x0b1c40,
-    silFar: 0x1c3872,
+    ambient: 0.42,
+    fogColor: 0x132248,
+    fogDensity: 0.00154,
+    exposure: 1.15,
+    silNear: 0x0a1636,
+    silFar: 0x182e5c,
     cityMix: 1.0,
-    stars: 0.32,
-    waterDeep: 0x081634,
-    waterShallow: 0x183464,
+    stars: 0.46,
+    waterDeep: 0x06122c,
+    waterShallow: 0x163464,
     shoreFoam: 0.0,
   },
   hk_iec: {
@@ -1107,30 +1109,30 @@ const STAGE_VISUALS = {
     shoreFoam: 0.35,
   },
   hk_sheungwan: {
-    top: 0x12204a,
-    upperMid: 0x363c6e,
-    lowerMid: 0x9a5874,
-    horizon: 0xec946a,
-    sunColor: 0xffd292,
-    sunBottom: 0xe86c52,
+    top: 0x07102e,
+    upperMid: 0x142454,
+    lowerMid: 0x2a3c74,
+    horizon: 0x5c5280,
+    sunColor: 0xffd698,
+    sunBottom: 0xd87664,
     sunAzim: 0.16,
-    sunElev: 0.09,
-    sunLightColor: 0xffcca0,
-    sunIntensity: 1.82,
-    hemiSky: 0xaab8ec,
-    hemiGround: 0x2c3042,
+    sunElev: -0.02,
+    sunLightColor: 0xffdfb4,
+    sunIntensity: 1.48,
+    hemiSky: 0x80a2ea,
+    hemiGround: 0x342c24,
     hemiIntensity: 0.96,
     ambient: 0.42,
-    fogColor: 0x564c6e,
-    fogDensity: 0.00158,
-    exposure: 1.12,
-    silNear: 0x202242,
-    silFar: 0x48385c,
-    cityMix: 0.92,
-    stars: 0.18,
-    waterDeep: 0x103662,
-    waterShallow: 0x327aa0,
-    shoreFoam: 0.62,
+    fogColor: 0x1a284e,
+    fogDensity: 0.00148,
+    exposure: 1.14,
+    silNear: 0x0d1838,
+    silFar: 0x20305e,
+    cityMix: 0.95,
+    stars: 0.48,
+    waterDeep: 0x071430,
+    waterShallow: 0x183c6c,
+    shoreFoam: 0.45,
   },
   hk_cwb_tunnel: {
     top: 0x14244c,

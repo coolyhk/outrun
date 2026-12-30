@@ -69,6 +69,8 @@ import {
   createHkHysanPlace,
   createYeeWoCircularBridge,
   createHkDingDingTram,
+  createHkFestiveGarland,
+  createHkGreenFootbridge,
   createQuarryBayMonsterBuilding,
   createOneIslandEast,
   createCityplazaMall,
@@ -95,7 +97,7 @@ import {
   createVWalkCullinanWest,
   createOlympianCity,
   createHkTunnelFeature,
-} from './models.js?v=20261229b';
+} from './models.js?v=20261230a';
 
 export const STEP = 4.0;               // meters per spline node
 export const STAGE_LEN = 3600.0;       // meters per stage (1.8x, ~45-55s/stage, 900 steps)
@@ -3475,6 +3477,9 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
     hkStreetBlockD: [],
     hkStreetBlockE: [],
     hkStreetBlockF: [],
+    hkSidewalkRail: [],
+    hkTrafficLight: [],
+    hkTramShelter: [],
     hkRedMinibus: [],
     hkHighRise: [],
     hkChtRing: [],
@@ -4429,6 +4434,15 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
+      // Classic HK galvanized pedestrian curb guardrails & black-hooded roadside traffic signals (photo-3/5/8!)
+      if (i % 3 === 1 && ls > 16 && ls < propEndS - 20) {
+        pushProp('hkSidewalkRail', nd, -(hw + 1.15), { y: 0.02 });
+        pushProp('hkSidewalkRail', nd, hw + 1.15, { y: 0.02 });
+      }
+      if (i % 24 === 12 && ls > 48 && ls < propEndS - 48) {
+        pushProp('hkTrafficLight', nd, -(hw + 1.9), { y: 0.02 });
+        pushProp('hkTrafficLight', nd, hw + 1.9, { y: 0.02 });
+      }
       if (i % 4 === 2 && ls > 20 && ls < propEndS - 28) {
         const nearLangham = ls > STAGE_LEN * 0.155 - 64 && ls < STAGE_LEN * 0.155 + 42;
         const nearHsbc = ls > STAGE_LEN * 0.245 - 68 && ls < STAGE_LEN * 0.245 + 44;
@@ -4486,6 +4500,11 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
         pushProp('streetLampRightLit', nd, hw + 5.8);
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      // Waterfront promenade steel pedestrian railing along Salisbury Rd harbour edge (photo-1!)
+      if (i % 3 === 1 && ls > 16 && ls < propEndS - 20) {
+        pushProp('hkSidewalkRail', nd, -(hw + 1.15), { y: 0.02 });
+        pushProp('hkSidewalkRail', nd, hw + 1.15, { y: 0.02 });
       }
       if (i % 6 === 2 && ls > 24 && ls < propEndS - 28) {
         const nearPeninsula = Math.abs(ls - STAGE_LEN * 0.165) < 56;
@@ -4568,13 +4587,25 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
         }
       }
     } else if (biome.id === 'hk_cwb') {
-      // STG 4: Causeway Bay — Blazing SOGO LED wall, Pink Yee Wo Circular Bridge, Ding Ding Trams & Neon Street Canyon
+      // STG 4: Causeway Bay — Blazing SOGO LED wall, Yee Wo Circular Bridge, Green Footbridge, Ding Ding Trams, Tram Shelters & Neon Street Canyon
       const cwbBlocks = ['hkStreetBlockD', 'hkStreetBlockA', 'hkStreetBlockF', 'hkStreetBlockB', 'hkStreetBlockC', 'hkStreetBlockE'];
       if (i % 9 === 0) {
         pushProp('streetLampLeftLit', nd, -(hw + 5.8));
         pushProp('streetLampRightLit', nd, hw + 5.8);
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
+      }
+      // Classic HK galvanized pedestrian curb guardrails, traffic signals & teal tram stop shelters (photo-2/3/4/9!)
+      if (i % 3 === 1 && ls > 16 && ls < propEndS - 20) {
+        pushProp('hkSidewalkRail', nd, -(hw + 1.15), { y: 0.02 });
+        pushProp('hkSidewalkRail', nd, hw + 1.15, { y: 0.02 });
+      }
+      if (i % 22 === 10 && ls > 40 && ls < propEndS - 44) {
+        pushProp('hkTrafficLight', nd, -(hw + 1.9), { y: 0.02 });
+        pushProp('hkTrafficLight', nd, hw + 1.9, { y: 0.02 });
+      }
+      if (i % 45 === 18 && ls > 120 && ls < propEndS - 180) {
+        pushProp('hkTramShelter', nd, hw + 6.4, { y: 0.02 });
       }
       if (i % 5 === 2 && ls > 24 && ls < propEndS - 28) {
         const nearHysan = Math.abs(ls - STAGE_LEN * 0.145) < 44;
@@ -5067,6 +5098,18 @@ export function createStageBuildJob(THREE, stageData, textures, options = {}) {
         pushProp('lightPool', nd, -(hw - 1.2), { y: 0.068 });
         pushProp('lightPool', nd, hw - 1.2, { y: 0.068 });
       }
+      // Waterfront promenade steel pedestrian guardrails, traffic signals & teal tram stop shelters (photo-1/2/9!)
+      if (i % 3 === 1 && ls > 16 && ls < propEndS - 20) {
+        pushProp('hkSidewalkRail', nd, -(hw + 1.15), { y: 0.02 });
+        pushProp('hkSidewalkRail', nd, hw + 1.15, { y: 0.02 });
+      }
+      if (i % 24 === 12 && ls > 48 && ls < propEndS - 48) {
+        pushProp('hkTrafficLight', nd, -(hw + 1.9), { y: 0.02 });
+        pushProp('hkTrafficLight', nd, hw + 1.9, { y: 0.02 });
+      }
+      if (i % 48 === 20 && ls > 140 && ls < propEndS - 180) {
+        pushProp('hkTramShelter', nd, hw + 6.4, { y: 0.02 });
+      }
       // Left harbourfront promenade trees, Central Piers commercial blocks & boats (clear of Shun Tak Centre at 0.145)
       if (i % 12 === 5) {
         const nearShunTak = ls > STAGE_LEN * 0.095 && ls < STAGE_LEN * 0.19;
@@ -5433,8 +5476,9 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
   if (biomeId === 'hk_mongkok') {
     // 1. Blue HK Trunk-Road Gantry entering Nathan Road, Mong Kok
     place(createHkHighwayGantry(THREE, textures, '旺角 · 彌敦道', 'MONG KOK · NATHAN ROAD', '1', false, '朗豪坊 · 惠豐中心 · 西洋菜南街'), stageLen * 0.045, 0, 0, 0);
-    // 2. Classic Nathan Road Mega-Neon Canopy (Photo 6: 周生生珠寶金行, 北京酒樓, 艷桃花, 永亨銀行, 中信押)
+    // 2. Classic Nathan Road Mega-Neon Canopy + Festive Bauhinia Garlands (photo-1/6/9!)
     place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.095, 0, 0, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.19, 0, 0, 0);
     // 3. Langham Place (朗豪坊) towering reflective blue glass skyscraper + glowing dome crown & blazing atrium on right!
     place(createLanghamPlace(THREE, textures), stageLen * 0.155, 26.5, -0.4, 0);
     // 4. HSBC Mong Kok Building (滙豐銀行旺角總行 · 673 Nathan Rd) crisp white tower & iconic red hexagon crown on left!
@@ -5447,19 +5491,22 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createHkNeonStreetArch(THREE, textures, 3), stageLen * 0.52, 0, 0, 0);
     // 7. Sino Centre (信和中心 · 582 Nathan Rd) iconic Mong Kok anime/gaming/vinyl shopping arcade tower on left!
     place(createHkSinoCentre(THREE, textures), stageLen * 0.62, -25.5, -0.4, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.68, 0, 0, 0);
     // 8. Approaching Tsim Sha Tsui & Cross-Harbour Tunnel overhead sign + classic Nathan Road neon farewell
     place(createHkHighwayGantry(THREE, textures, '尖沙咀 · 紅磡海隧', 'TSIM SHA TSUI · CROSS-HARBOUR TUNNEL', '1', false), stageLen * 0.73, 0, 0, 0);
     place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.81, 0, 0, 0);
   } else if (biomeId === 'hk_tst') {
-    // Salisbury Road, Tsim Sha Tsui Waterfront gantry
+    // Salisbury Road, Tsim Sha Tsui Waterfront gantry + festive Bauhinia garlands (photo-1!)
     place(createHkHighwayGantry(THREE, textures, '尖沙咀 · 梳士巴利道', 'TSIM SHA TSUI · SALISBURY ROAD', '1', false, '維多利亞港 VICTORIA HARBOUR'), stageLen * 0.055, 0, 0, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.115, 0, 0, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.44, 0, 0, 0);
     // The Peninsula Hong Kong (半島酒店 — grand Edwardian neoclassical colonnade on left!)
     place(createHkPeninsulaHotel(THREE, textures), stageLen * 0.165, -31, -0.4, 0);
     // Tsim Sha Tsui Clock Tower (尖沙咀鐘樓 — red-brick & white granite bell tower plain to see right on waterfront promenade!)
     place(createTstClockTower(THREE, textures), stageLen * 0.17, 22, -0.2, 0);
     // Hong Kong Cultural Centre & Space Museum White Geodesic Dome (right waterfront!)
     place(createHkCulturalCentreAndSpaceMuseum(THREE, textures), stageLen * 0.27, 25, -0.2, 0);
-    // Panoramic Victoria Harbour Hong Kong Island Skyline (Bank of China X-Truss, Two IFC, Central Plaza, HKCEC) gleaming across right water!
+    // Panoramic Victoria Harbour Hong Kong Island Skyline (Bank of China X-Truss, Two IFC, Central Plaza, HKCEC, M+ LED!) gleaming across right water!
     place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.21, 148, 0, 0, true);
     place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.56, 155, 0, 0.08, true);
     // Approaching Hung Hom Cross-Harbour Tunnel green expressway gantry
@@ -5483,23 +5530,30 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     // Final Gloucester Road -> Causeway Bay green expressway gantry leading right into Stage 4
     place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 告士打道', 'CAUSEWAY BAY · GLOUCESTER RD', '4', true), stageLen * 0.96, 0, 0, 0);
   } else if (biomeId === 'hk_cwb') {
-    // Causeway Bay Hennessy Road gantry
+    // Causeway Bay Hennessy Road gantry + Canal Rd West green-roof covered pedestrian footbridge (photo-2!)
     place(createHkHighwayGantry(THREE, textures, '銅鑼灣 · 軒尼詩道', 'CAUSEWAY BAY · HENNESSY ROAD', '4', false, '希慎廣場 HYSAN · 崇光百貨 SOGO'), stageLen * 0.055, 0, 0, 0);
+    place(createHkGreenFootbridge(THREE, textures, 30), stageLen * 0.095, 0, 0, 0);
     // Hysan Place (希慎廣場 — diagonal charcoal podium, lime KITCHEN eleven & blue eslite sky-boxes on RIGHT, photo-4!)
     place(createHkHysanPlace(THREE, textures), stageLen * 0.145, 30, -0.4, 0);
     // SOGO Causeway Bay (崇光百貨 — crisp WHITE diamond cladding, royal blue SOGO corner logo & golden Island Beverley on LEFT, photo-1/2/5!)
     place(createSogoCausewayBay(THREE, textures), stageLen * 0.175, -29, -0.4, 0);
+    // Festive overhead golden fairy-light & Bauhinia neon street garlands (photo-1/5/6/7/9!)
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.225, 0, 0, 0);
     // Yee Wo Street Circular Pedestrian Footbridge (怡和街圓形天橋 — solid salmon-pink ring with 24 scalloped cream arches, photo-3/7/8!)
     place(createYeeWoCircularBridge(THREE, textures), stageLen * 0.30, 0, 0, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.385, 0, 0, 0);
     // Causeway Bay Cantonese Neon Archways further down Yee Wo St / Causeway Rd
     place(createHkNeonStreetArch(THREE, textures, 4), stageLen * 0.46, 0, 0, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.61, 0, 0, 0);
     place(createHkNeonStreetArch(THREE, textures, 0), stageLen * 0.68, 0, 0, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.77, 0, 0, 0);
     // Times Square / Causeway Bay Plaza illuminated glass tower on left
     place(createOneIslandEast(THREE, textures), stageLen * 0.56, -34, -0.6, Math.PI);
-    // Iconic Hong Kong "Ding Ding" Double-Decker Trams along Hennessy Rd & Yee Wo St (sky blue, black/gold, green, crimson, photo-5!)
-    const tramCols = [0x1c84c8, 0x1c1e24, 0x0f5c3e, 0xb81d24, 0x1c84c8, 0xd48c1c];
+    // Iconic Hong Kong "Ding Ding" Double-Decker Trams (#120 / #88 heritage green & classic red/blue, photo-1..9!)
+    const tramCols = [0x0d5236, 0xb81d24, 0x0d5236, 0x1c68a8, 0x0d5236, 0xb81d24];
+    const tramNums = ['120', '88', '120', '88', '120', '88'];
     [0.10, 0.165, 0.24, 0.35, 0.52, 0.72].forEach((frac, idx) => {
-      place(createHkDingDingTram(THREE, textures, tramCols[idx % tramCols.length]), stageLen * frac, 12.6, 0.04, 0);
+      place(createHkDingDingTram(THREE, textures, tramCols[idx % tramCols.length], tramNums[idx % tramNums.length]), stageLen * frac, 12.6, 0.04, 0);
     });
     // Approaching Island Eastern Corridor green expressway gantry
     place(createHkHighwayGantry(THREE, textures, '東區走廊 · 北角 · 太古', 'ISLAND EASTERN CORRIDOR', '4', true), stageLen * 0.84, 0, 0, 0);
@@ -5698,23 +5752,28 @@ function mountHongKongStageLandmarks(THREE, group, textures, biomeId, sampleLoca
     place(createWhcPortal(THREE, textures, 'SAI YING PUN', 30), stageLen * 0.84, 0, 0, 0);
     place(createHkHighwayGantry(THREE, textures, '上環 · 干諾道西', 'SHEUNG WAN · CONNAUGHT RD', '4', true), stageLen * 0.93, 0, 0, 0);
   } else if (biomeId === 'hk_sheungwan') {
-    // HK WEST STG 5: Sheung Wan & Central — Shun Tak Centre (Left), Western Market, Blake Garden, Central Skyscrapers, Neon & Ding Ding Trams!
+    // HK WEST STG 5: Sheung Wan & Central — Shun Tak Centre (Left), Western Market, Blake Garden, Central Skyscrapers, Neon, Festive Garlands & Ding Ding Trams!
     place(createHkHighwayGantry(THREE, textures, '上環 · 干諾道中', 'SHEUNG WAN · CONNAUGHT RD', '4', false, '信德中心 · 西港城 · 卜公花園'), stageLen * 0.055, 0, 0, 0);
     // Shun Tak Centre twin crimson/white towers + Macau Ferry Terminal + rooftop helipad on left harbourfront
     place(createShunTakCentre(THREE, textures), stageLen * 0.145, -42, -0.4, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.185, 0, 0, 0);
+    place(createHkGreenFootbridge(THREE, textures, 30), stageLen * 0.255, 0, 0, 0);
     // Western Market (1906 red-brick & white granite Edwardian landmark) on right
     place(createWesternMarket(THREE, textures), stageLen * 0.30, 32, -0.4, 0);
     // Iconic Cantonese Neon Street Arch & Central/Sheung Wan hero glass skyscraper
     place(createHkNeonStreetArch(THREE, textures, 1), stageLen * 0.40, 0, 0, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.46, 0, 0, 0);
     // Blake Garden (terraced stone-wall banyan garden 石牆樹 + red-brick emerald-roof pavilion) on right
     place(createBlakeGarden(THREE, textures), stageLen * 0.51, 28, -0.4, 0);
     // Central commercial glass tower (The Center / Exchange Square style) & neon arch approaching Rumsey St
     place(createOneIslandEast(THREE, textures), stageLen * 0.65, 36, -0.6, 0);
+    place(createHkFestiveGarland(THREE, textures, 30), stageLen * 0.64, 0, 0, 0);
     place(createHkNeonStreetArch(THREE, textures, 4), stageLen * 0.72, 0, 0, 0);
-    // Iconic Hong Kong "Ding Ding" Trams running along Des Voeux Road side of Sheung Wan!
-    const swTrams = [0x0f5c3e, 0x1c84c8, 0xb81d24, 0xd48c1c];
+    // Iconic Hong Kong "Ding Ding" Trams (#120 / #88 heritage green & red) running along Des Voeux Road side of Sheung Wan!
+    const swTrams = [0x0d5236, 0xb81d24, 0x0d5236, 0x1c68a8];
+    const swNums = ['120', '88', '120', '88'];
     [0.21, 0.38, 0.62, 0.86].forEach((frac, idx) => {
-      place(createHkDingDingTram(THREE, textures, swTrams[idx % swTrams.length]), stageLen * frac, 12.6, 0.04, 0);
+      place(createHkDingDingTram(THREE, textures, swTrams[idx % swTrams.length], swNums[idx % swNums.length]), stageLen * frac, 12.6, 0.04, 0);
     });
     // Panoramic Kowloon / West Kowloon skyline gleaming across left Victoria Harbour water
     place(createVictoriaHarbourSkyline(THREE, textures), stageLen * 0.24, -162, 0, Math.PI, true);

@@ -4343,6 +4343,83 @@ function getTrafficAssets(THREE, textures) {
     depthWrite: false,
   }));
 
+  // Procedural Hong Kong Taxi roof sign ("TAXI 的士"), Fire Services rear pump panel, and Minibus destination textures
+  const taxiSignTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 48;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fffaf0';
+    x.fillRect(0, 0, 128, 48);
+    x.strokeStyle = '#d42028';
+    x.lineWidth = 4;
+    x.strokeRect(3, 3, 122, 42);
+    x.fillStyle = '#c81822';
+    x.font = '900 22px "Barlow Semi Condensed", sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('TAXI 的士', 64, 25);
+    const t = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return markShared(t);
+  })();
+
+  const fireRearTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const x = c.getContext('2d');
+    x.fillStyle = '#d41b22';
+    x.fillRect(0, 0, 256, 256);
+    // Yellow "FIRE SERVICES 消防" top header banner (photo-3!)
+    x.fillStyle = '#ffd426';
+    x.fillRect(14, 16, 228, 34);
+    x.fillStyle = '#b41218';
+    x.font = '900 20px "Barlow Semi Condensed", sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('FIRE SERVICES 消防', 128, 34);
+    // Recessed silver-grey rear pump bay with 4 pressure gauges & 4 hose couplings (photo-3!)
+    x.fillStyle = '#2b323c';
+    x.fillRect(24, 62, 208, 134);
+    x.strokeStyle = '#b8c4d4';
+    x.lineWidth = 4;
+    x.strokeRect(24, 62, 208, 134);
+    for (let i = 0; i < 4; i++) {
+      const gx = 52 + i * 50;
+      x.fillStyle = '#eef4fa';
+      x.beginPath(); x.arc(gx, 96, 13, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = '#18202a'; x.lineWidth = 2; x.stroke();
+      x.beginPath(); x.moveTo(gx, 96); x.lineTo(gx + 6, 89); x.stroke();
+      x.fillStyle = '#8b98a8';
+      x.beginPath(); x.arc(gx, 152, 16, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#1a2028';
+      x.beginPath(); x.arc(gx, 152, 9, 0, Math.PI * 2); x.fill();
+    }
+    // Reflective yellow/red chevron lower warning bar
+    for (let i = 0; i < 10; i++) {
+      x.fillStyle = i % 2 === 0 ? '#ffe028' : '#d81e26';
+      x.fillRect(14 + i * 23, 210, 23, 30);
+    }
+    const t = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return markShared(t);
+  })();
+
+  const miniDestTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 48;
+    const x = c.getContext('2d');
+    x.fillStyle = '#121820';
+    x.fillRect(0, 0, 160, 48);
+    x.fillStyle = '#ffe268';
+    x.font = '900 24px "PingFang TC", "Microsoft JhengHei", sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('銅鑼灣 · 旺角', 80, 25);
+    const t = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return markShared(t);
+  })();
+
   const assets = {
     bodyMats: new Map(),
     getBodyMat(hex) {
@@ -4362,6 +4439,18 @@ function getTrafficAssets(THREE, textures) {
     chromeMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2eaf4, metalness: 0.90, roughness: 0.16 })),
     trimMat: markShared(new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.76, metalness: 0.18 })),
     matteBumperMat: markShared(new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.86, metalness: 0.10 })),
+    taxiRoofMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.24, metalness: 0.58 })),
+    taxiSignMat: markShared(new THREE.MeshStandardMaterial({ map: taxiSignTex, color: 0xffffff, emissive: 0xfff5dc, emissiveMap: taxiSignTex, emissiveIntensity: 1.55, roughness: 0.25 })),
+    fireRedMat: markShared(new THREE.MeshStandardMaterial({ color: 0xd81820, roughness: 0.26, metalness: 0.35 })),
+    fireShutterMat: markShared(new THREE.MeshStandardMaterial({ color: 0xc2ccd8, roughness: 0.34, metalness: 0.72 })),
+    fireRearMat: markShared(new THREE.MeshStandardMaterial({ map: fireRearTex, color: 0xffffff, emissive: 0xffd868, emissiveIntensity: 0.16, roughness: 0.42, metalness: 0.25 })),
+    sirenBlueMat: markShared(new THREE.MeshStandardMaterial({ color: 0x38a8ff, emissive: 0x2496ff, emissiveIntensity: 2.8, roughness: 0.15 })),
+    sirenRedMat: markShared(new THREE.MeshStandardMaterial({ color: 0xff2828, emissive: 0xff1e1e, emissiveIntensity: 2.8, roughness: 0.15 })),
+    miniDestMat: markShared(new THREE.MeshStandardMaterial({ map: miniDestTex, color: 0xffffff, emissive: 0xffdf68, emissiveMap: miniDestTex, emissiveIntensity: 1.45, roughness: 0.3 })),
+    miniWarmWinMat: markShared(new THREE.MeshStandardMaterial({ color: 0x263244, emissive: 0xffd896, emissiveIntensity: 0.48, roughness: 0.16, metalness: 0.65 })),
+    flatYellowMat: markShared(new THREE.MeshStandardMaterial({ color: 0xebb414, roughness: 0.32, metalness: 0.28 })),
+    flatCargoMat: markShared(new THREE.MeshStandardMaterial({ color: 0x9c7244, roughness: 0.82 })),
+    flatPipeMat: markShared(new THREE.MeshStandardMaterial({ color: 0x7c8a98, roughness: 0.45, metalness: 0.65 })),
     alloyDarkMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3b4452, metalness: 0.72, roughness: 0.30 })),
     creamMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf4f0e4, roughness: 0.44 })),
     tanMat: markShared(new THREE.MeshStandardMaterial({ color: 0x9c6230, roughness: 0.74 })),
@@ -4471,6 +4560,45 @@ function getTrafficAssets(THREE, textures) {
       hiaceHighBrake: box(0.42, 0.07, 0.06),
       hiaceRearGarnish: box(0.76, 0.08, 0.06),
 
+      // HK Red Taxi (Crown Comfort) parts
+      taxiSignBox: box(0.56, 0.18, 0.22),
+      taxiSideStripe: box(1.93, 0.07, 4.18),
+
+      // HK 19-Seater Public Light Bus (綠Van / 紅Van) parts
+      miniLower: box(2.04, 1.08, 5.85),
+      miniRoofCap: box(1.96, 0.44, 5.58),
+      miniStripe: box(2.07, 0.16, 5.88),
+      miniGlass: box(2.06, 0.66, 5.36),
+      miniAc: box(1.32, 0.20, 2.35),
+      miniDest: box(0.92, 0.28, 0.08),
+
+      // HK Fire Services Rescue Engine (消防車) parts
+      fireBody: box(2.18, 1.98, 4.75),
+      fireShutter: box(2.22, 1.32, 1.25),
+      fireRearFace: markShared(new THREE.PlaneGeometry(2.10, 1.94)),
+      fireLightbar: box(1.66, 0.16, 0.26),
+      fireLightHalf: box(0.74, 0.18, 0.28),
+      fireLadderRail: box(0.08, 0.10, 4.55),
+      fireLadderRung: box(0.52, 0.06, 0.06),
+      fireHose: (() => {
+        const g = new THREE.CylinderGeometry(0.10, 0.10, 4.15, 8);
+        g.rotateX(Math.PI / 2);
+        return markShared(g);
+      })(),
+
+      // HK Yellow Flatbed Construction Lorry parts
+      flatDeck: box(2.12, 0.20, 4.35),
+      flatSideWall: box(0.09, 0.44, 4.35),
+      flatTailGate: box(2.12, 0.44, 0.09),
+      flatHeadRack: box(2.06, 1.26, 0.12),
+      flatCargoBox: box(1.42, 0.42, 2.95),
+      flatPipe: (() => {
+        const g = new THREE.CylinderGeometry(0.09, 0.09, 3.65, 8);
+        g.rotateX(Math.PI / 2);
+        return markShared(g);
+      })(),
+      flatBeacon: box(0.32, 0.18, 0.22),
+
       // Common lights, bumpers & wheel tiers
       bumper: box(1.82, 0.11, 0.14),
       bumperWide: box(2.00, 0.13, 0.16),
@@ -4576,6 +4704,200 @@ export function createTrafficCar(THREE, textures, variant = 'sedan', paintHex = 
       const hl = new THREE.Mesh(a.geos.hkBusHeadLamp, a.headMat);
       hl.position.set(sx, 0.72, -4.20);
       g.add(tl, amb, hiBrk, fl, hl);
+    }
+  } else if (variant === 'hk_taxi') {
+    // Iconic Hong Kong Urban Red Taxi (Toyota Crown Comfort — crimson lower body, metallic silver roof, glowing "TAXI 的士" roof lightbox!)
+    len = 4.54;
+    wid = 1.90;
+    wheelBaseHalf = 1.38;
+    tailY = 0.70;
+    headY = 0.58;
+    plateY = 0.54;
+    wheelTrackX = 0.89;
+    const taxiRedMat = a.getBodyMat(paintHex || 0xcc1622);
+    const body = new THREE.Mesh(a.geos.sedanBody, taxiRedMat);
+    body.castShadow = true;
+    g.add(body);
+    g.add(new THREE.Mesh(a.geos.sedanGlass, a.glassMat));
+    // Signature crisp metallic silver roof!
+    g.add(new THREE.Mesh(a.geos.sedanRoof, a.taxiRoofMat));
+    // Glowing illuminated "TAXI 的士" roof lightbox (pops cleanly with HDR bloom!)
+    const sign = new THREE.Mesh(a.geos.taxiSignBox, a.taxiSignMat);
+    sign.position.set(0, 1.43, -0.14);
+    g.add(sign);
+    // Silver side trim stripe + chrome grille + classic rear garnish
+    const stripe = new THREE.Mesh(a.geos.taxiSideStripe, a.chromeMat);
+    stripe.position.set(0, 0.64, 0);
+    const grille = new THREE.Mesh(a.geos.sedanGrille, a.chromeMat);
+    grille.position.set(0, 0.58, -2.26);
+    const tGarnish = new THREE.Mesh(a.geos.sedanTailGarnish, a.trimMat);
+    tGarnish.position.set(0, 0.70, 2.26);
+    const pipe = new THREE.Mesh(a.geos.exhaustTip, a.chromeMat);
+    pipe.position.set(0.56, 0.28, 2.26);
+    g.add(stripe, grille, tGarnish, pipe);
+    for (const sx of [-0.96, 0.96]) {
+      const m = new THREE.Mesh(a.geos.mirror, taxiRedMat);
+      m.position.set(sx, 0.90, -0.68);
+      g.add(m);
+    }
+  } else if (variant === 'hk_minibus') {
+    // Iconic Hong Kong 19-Seater Public Light Bus (Toyota Coaster 綠Van / 紅Van — cream body, emerald-green or crimson-red roof & stripe!)
+    len = 5.88;
+    wid = 2.04;
+    wheelBaseHalf = 1.82;
+    wheelR = 0.34;
+    tailY = 0.84;
+    headY = 0.72;
+    plateY = 0.46;
+    wheelTrackX = 0.94;
+    useDefaultBumpers = false;
+
+    const topMat = a.getBodyMat(paintHex || 0x117a48);
+    const lower = new THREE.Mesh(a.geos.miniLower, a.creamMat);
+    lower.position.set(0, 0.94, 0);
+    lower.castShadow = true;
+    const roof = new THREE.Mesh(a.geos.miniRoofCap, topMat);
+    roof.position.set(0, 2.28, 0.04);
+    roof.castShadow = true;
+    const stripe = new THREE.Mesh(a.geos.miniStripe, topMat);
+    stripe.position.set(0, 1.12, 0);
+    const glass = new THREE.Mesh(a.geos.miniGlass, a.miniWarmWinMat);
+    glass.position.set(0, 1.76, -0.02);
+    const ac = new THREE.Mesh(a.geos.miniAc, a.lorryRearMat);
+    ac.position.set(0, 2.58, 0.15);
+    const destF = new THREE.Mesh(a.geos.miniDest, a.miniDestMat);
+    destF.position.set(0, 2.18, -2.86);
+    const destR = new THREE.Mesh(a.geos.miniDest, a.miniDestMat);
+    destR.position.set(0, 2.18, 2.86);
+    const fBump = new THREE.Mesh(a.geos.bumperWide, a.matteBumperMat);
+    fBump.position.set(0, 0.42, -2.94);
+    const rBump = new THREE.Mesh(a.geos.bumperWide, a.matteBumperMat);
+    rBump.position.set(0, 0.42, 2.94);
+    const hiBrake = new THREE.Mesh(a.geos.hiaceHighBrake, a.tailMat);
+    hiBrake.position.set(0, 2.38, 2.86);
+    g.add(lower, roof, stripe, glass, ac, destF, destR, fBump, rBump, hiBrake);
+    for (const sx of [-1.06, 1.06]) {
+      const mir = new THREE.Mesh(a.geos.hiaceMirror, a.trimMat);
+      mir.position.set(sx, 1.48, -2.52);
+      g.add(mir);
+    }
+  } else if (variant === 'hk_fire') {
+    // Hong Kong Fire Services Rescue Appliance (FIRE SERVICES 消防 — red body, rear pump gauges, roof ladder, blue/red HDR siren bar!)
+    len = 6.72;
+    wid = 2.18;
+    wheelBaseHalf = 2.12;
+    wheelR = 0.38;
+    tailY = 0.82;
+    headY = 0.78;
+    plateY = 0.46;
+    wheelTrackX = 0.98;
+    useDefaultBumpers = false;
+
+    const cab = new THREE.Mesh(a.geos.lorryCab, a.fireRedMat);
+    cab.position.set(0, 0, -0.35);
+    cab.castShadow = true;
+    const eqBody = new THREE.Mesh(a.geos.fireBody, a.fireRedMat);
+    eqBody.position.set(0, 1.72, 0.94);
+    eqBody.castShadow = true;
+    const chassis = new THREE.Mesh(a.geos.lorryChassis, a.trimMat);
+    chassis.position.set(0, 0.56, 0.2);
+    const ws = new THREE.Mesh(a.geos.lorryWs, a.glassMat);
+    ws.position.set(0, 1.72, -3.14);
+    ws.rotation.x = 0.14;
+    const sWin = new THREE.Mesh(a.geos.lorrySideWin, a.glassMat);
+    sWin.position.set(0, 1.70, -2.54);
+    const grille = new THREE.Mesh(a.geos.lorryGrille, a.chromeMat);
+    grille.position.set(0, 0.96, -3.32);
+    g.add(cab, eqBody, chassis, ws, sWin, grille);
+
+    // Metallic silver side equipment roller shutters
+    for (const sz of [-0.52, 0.96, 2.42]) {
+      const sh = new THREE.Mesh(a.geos.fireShutter, a.fireShutterMat);
+      sh.position.set(0, 1.56, sz);
+      g.add(sh);
+    }
+    // Authentic textured rear pump control panel with pressure gauges & yellow/red chevrons (photo-3!)
+    const rearPanel = new THREE.Mesh(a.geos.fireRearFace, a.fireRearMat);
+    rearPanel.position.set(0, 1.72, 3.33);
+    g.add(rearPanel);
+
+    // Roof aluminum extension ladder + twin black suction hoses (photo-3!)
+    for (const lx of [-0.26, 0.26]) {
+      const rail = new THREE.Mesh(a.geos.fireLadderRail, a.chromeMat);
+      rail.position.set(lx, 2.82, 0.92);
+      g.add(rail);
+    }
+    for (let r = 0; r < 9; r++) {
+      const rung = new THREE.Mesh(a.geos.fireLadderRung, a.chromeMat);
+      rung.position.set(0, 2.82, -1.0 + r * 0.48);
+      g.add(rung);
+    }
+    for (const hx of [-0.74, -0.52]) {
+      const hose = new THREE.Mesh(a.geos.fireHose, a.trimMat);
+      hose.position.set(hx, 2.82, 0.85);
+      g.add(hose);
+    }
+    // HDR Blue/Red LED Emergency Lightbar across cab roof!
+    const lbBase = new THREE.Mesh(a.geos.fireLightbar, a.trimMat);
+    lbBase.position.set(0, 2.54, -2.55);
+    const lbBlue = new THREE.Mesh(a.geos.fireLightHalf, a.sirenBlueMat);
+    lbBlue.position.set(-0.44, 2.56, -2.55);
+    const lbRed = new THREE.Mesh(a.geos.fireLightHalf, a.sirenRedMat);
+    lbRed.position.set(0.44, 2.56, -2.55);
+    g.add(lbBase, lbBlue, lbRed);
+    for (const sx of [-1.06, 1.06]) {
+      const mir = new THREE.Mesh(a.geos.lorryMirror, a.trimMat);
+      mir.position.set(sx, 1.65, -3.10);
+      g.add(mir);
+    }
+  } else if (variant === 'hk_flatbed') {
+    // Iconic Hong Kong Yellow Flatbed Construction / Utility Lorry (photo-8, photo-9!)
+    len = 6.26;
+    wid = 2.12;
+    wheelBaseHalf = 1.96;
+    wheelR = 0.36;
+    tailY = 0.66;
+    headY = 0.78;
+    plateY = 0.44;
+    wheelTrackX = 0.94;
+    useDefaultBumpers = false;
+
+    const cab = new THREE.Mesh(a.geos.lorryCab, a.flatYellowMat);
+    cab.castShadow = true;
+    const chassis = new THREE.Mesh(a.geos.lorryChassis, a.trimMat);
+    chassis.position.set(0, 0.54, 0.1);
+    const ws = new THREE.Mesh(a.geos.lorryWs, a.glassMat);
+    ws.position.set(0, 1.72, -2.79);
+    ws.rotation.x = 0.14;
+    const sWin = new THREE.Mesh(a.geos.lorrySideWin, a.glassMat);
+    sWin.position.set(0, 1.70, -2.19);
+    const grille = new THREE.Mesh(a.geos.lorryGrille, a.trimMat);
+    grille.position.set(0, 0.96, -2.97);
+    const deck = new THREE.Mesh(a.geos.flatDeck, a.flatYellowMat);
+    deck.position.set(0, 0.84, 0.82);
+    const sideL = new THREE.Mesh(a.geos.flatSideWall, a.flatYellowMat);
+    sideL.position.set(-1.02, 1.12, 0.82);
+    const sideR = new THREE.Mesh(a.geos.flatSideWall, a.flatYellowMat);
+    sideR.position.set(1.02, 1.12, 0.82);
+    const tailGate = new THREE.Mesh(a.geos.flatTailGate, a.flatYellowMat);
+    tailGate.position.set(0, 1.12, 2.96);
+    const headRack = new THREE.Mesh(a.geos.flatHeadRack, a.flatYellowMat);
+    headRack.position.set(0, 1.56, -1.28);
+    const cargo = new THREE.Mesh(a.geos.flatCargoBox, a.flatCargoMat);
+    cargo.position.set(-0.18, 1.14, 0.72);
+    const pipe1 = new THREE.Mesh(a.geos.flatPipe, a.flatPipeMat);
+    pipe1.position.set(0.68, 1.06, 0.86);
+    const pipe2 = new THREE.Mesh(a.geos.flatPipe, a.flatPipeMat);
+    pipe2.position.set(0.68, 1.24, 0.86);
+    const beacon = new THREE.Mesh(a.geos.flatBeacon, a.amberMat);
+    beacon.position.set(0, 2.54, -2.20);
+    const haz = new THREE.Mesh(a.geos.lorryHazard, a.hazardMat);
+    haz.position.set(0, 0.62, 3.04);
+    g.add(cab, chassis, ws, sWin, grille, deck, sideL, sideR, tailGate, headRack, cargo, pipe1, pipe2, beacon, haz);
+    for (const sx of [-1.04, 1.04]) {
+      const mir = new THREE.Mesh(a.geos.lorryMirror, a.trimMat);
+      mir.position.set(sx, 1.65, -2.75);
+      g.add(mir);
     }
   } else if (variant === 'hiace200') {
     // Toyota HiAce 200 Series Commercial Panel Van (貨Van — flat nose, matte charcoal bumpers, twin silver grille slats, blind cargo flanks)
@@ -8950,10 +9272,65 @@ export function getBiomePropTemplates(THREE, textures) {
       const hkTex = getHongKongVisualTextures(THREE);
       const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x353c48, roughness: 0.66, metalness: 0.32 }));
       const roofConcMat = markShared(new THREE.MeshStandardMaterial({ color: 0x525864, roughness: 0.78, metalness: 0.08 }));
+      // Procedural HK striped shopfront canvas awnings (classic red/cream & emerald/cream stripes, photo-8 & photo-9!)
+      const makeAwningMat = (c1, c2) => {
+        const cv = document.createElement('canvas');
+        cv.width = 128; cv.height = 64;
+        const cx = cv.getContext('2d');
+        for (let i = 0; i < 16; i++) {
+          cx.fillStyle = i % 2 === 0 ? c1 : c2;
+          cx.fillRect(i * 8, 0, 8, 64);
+        }
+        cx.fillStyle = 'rgba(0,0,0,0.22)';
+        cx.fillRect(0, 52, 128, 12);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.repeat.set(2, 1);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        return markShared(new THREE.MeshStandardMaterial({ map: markShared(tex), roughness: 0.74, metalness: 0.05 }));
+      };
+      const awningRedMat = makeAwningMat('#a81c24', '#f2e6cf');
+      const awningGreenMat = makeAwningMat('#145a42', '#efe5ce');
+      const awningGoldMat = makeAwningMat('#8c2620', '#e6b85c');
+      // Procedural round backlit cantilevered shop medallions (港 / 藥 / 茶 / 金 / 書, photo-6 & photo-8!)
+      const makeRoundEmblemMat = (ch, bgHex, fgHex) => {
+        const cv = document.createElement('canvas');
+        cv.width = 128; cv.height = 128;
+        const cx = cv.getContext('2d');
+        cx.fillStyle = bgHex;
+        cx.fillRect(0, 0, 128, 128);
+        cx.strokeStyle = fgHex;
+        cx.lineWidth = 8;
+        cx.beginPath(); cx.arc(64, 64, 54, 0, Math.PI * 2); cx.stroke();
+        cx.fillStyle = fgHex;
+        cx.font = '900 66px "PingFang TC", "Microsoft JhengHei", serif';
+        cx.textAlign = 'center';
+        cx.textBaseline = 'middle';
+        cx.fillText(ch, 64, 68);
+        const tex = markShared(new THREE.CanvasTexture(cv));
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        return markShared(new THREE.MeshStandardMaterial({
+          map: tex, color: 0xffffff, emissive: 0xfff0d4, emissiveMap: tex, emissiveIntensity: 1.55, roughness: 0.3,
+        }));
+      };
+      const emblemMats = [
+        makeRoundEmblemMat('港', '#16382c', '#ffe8a8'),
+        makeRoundEmblemMat('藥', '#faf2e0', '#b81c22'),
+        makeRoundEmblemMat('茶', '#18423a', '#ffdd72'),
+        makeRoundEmblemMat('金', '#6e1418', '#ffd858'),
+        makeRoundEmblemMat('書', '#281812', '#ffe8bc'),
+      ];
+      const shopGlowMat = markShared(new THREE.MeshStandardMaterial({
+        color: 0xffebb8, emissive: 0xffd27a, emissiveIntensity: 1.38, roughness: 0.25,
+      }));
+      const makeHdrSignMat = (tex) => markShared(new THREE.MeshStandardMaterial({
+        map: tex, color: 0xffffff, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.48, roughness: 0.32,
+      }));
+
       const makeBlock = (spec) => {
         const {
           w, h, d, map, emissiveMap, roofStyle,
-          hSign1, hSign2, vSign,
+          hSign1, hSign2, vSign, awningMat, emblemMat,
         } = spec;
         // Facade box spans exact ground-to-roof (0..h) so ground-floor retail arcade is NEVER buried underground!
         const bodyGeo = markShared(new THREE.BoxGeometry(w, h, d));
@@ -8990,6 +9367,7 @@ export function getBiomePropTemplates(THREE, textures) {
           // Protruding 3D window AC condenser boxes on classic Tong Lau facades
           ...(!isCommercial
             ? [
+                { y: h * 0.26, z: d * 0.28 },
                 { y: h * 0.36, z: -d * 0.26 },
                 { y: h * 0.52, z: d * 0.22 },
                 { y: h * 0.68, z: -d * 0.14 },
@@ -9030,6 +9408,14 @@ export function getBiomePropTemplates(THREE, textures) {
         const trimGeo = mergeGeometries(THREE, trimParts);
         trimParts.forEach((g) => g.dispose());
 
+        // 3D Sloped Striped Shopfront Canvas Awning + Warm Glowing Ground-Floor Retail Strip (photo-8 & photo-9!)
+        const awningGeo = markShared(new THREE.BoxGeometry(1.75, 0.14, d * 0.82));
+        awningGeo.rotateZ(0.36);
+        awningGeo.translate(edgeX - 0.85, Math.min(canopyY - 0.55, 3.85), 0);
+
+        const shopLightGeo = markShared(new THREE.BoxGeometry(0.18, 0.24, d * 0.86));
+        shopLightGeo.translate(edgeX - 0.75, canopyY - 0.34, 0);
+
         const layers = [
           {
             geometry: bodyGeo,
@@ -9038,29 +9424,39 @@ export function getBiomePropTemplates(THREE, textures) {
               map,
               emissive: 0xffffff,
               emissiveMap,
-              emissiveIntensity: 0.84,
-              roughness: 0.66,
-              metalness: roofStyle === 'stepped' ? 0.24 : 0.10,
+              emissiveIntensity: 0.94,
+              roughness: 0.64,
+              metalness: roofStyle === 'stepped' ? 0.26 : 0.10,
             })),
           },
           { geometry: trimGeo, material: roofStyle === 'stepped' ? steelMat : roofConcMat },
+          { geometry: awningGeo, material: awningMat || awningRedMat },
+          { geometry: shopLightGeo, material: shopGlowMat },
         ];
 
-        // Protruding horizontal & vertical Mong Kok signboards facing oncoming traffic (+Z / -Z)!
+        // Circular backlit cantilevered Hong Kong shop emblem sign (photo-6 & photo-8!)
+        if (emblemMat) {
+          const discGeo = markShared(new THREE.CylinderGeometry(0.95, 0.95, 0.24, 14));
+          discGeo.rotateX(Math.PI / 2);
+          discGeo.translate(edgeX - 1.55, Math.min(canopyY + 1.25, 6.2), d * 0.34);
+          layers.push({ geometry: discGeo, material: emblemMat });
+        }
+
+        // Protruding horizontal & vertical HDR emissive Mong Kok/CWB/Sheung Wan neon signboards!
         if (hSign1) {
           const g1 = markShared(new THREE.BoxGeometry(hSign1.w, hSign1.h, 0.34));
           g1.translate(edgeX - hSign1.out, hSign1.y, hSign1.z);
-          layers.push({ geometry: g1, material: markShared(new THREE.MeshBasicMaterial({ map: hSign1.tex })) });
+          layers.push({ geometry: g1, material: makeHdrSignMat(hSign1.tex) });
         }
         if (hSign2) {
           const g2 = markShared(new THREE.BoxGeometry(hSign2.w, hSign2.h, 0.34));
           g2.translate(edgeX - hSign2.out, hSign2.y, hSign2.z);
-          layers.push({ geometry: g2, material: markShared(new THREE.MeshBasicMaterial({ map: hSign2.tex })) });
+          layers.push({ geometry: g2, material: makeHdrSignMat(hSign2.tex) });
         }
         if (vSign) {
           const gv = markShared(new THREE.BoxGeometry(vSign.w, vSign.h, 0.34));
           gv.translate(edgeX - vSign.out, vSign.y, vSign.z);
-          layers.push({ geometry: gv, material: markShared(new THREE.MeshBasicMaterial({ map: vSign.tex })) });
+          layers.push({ geometry: gv, material: makeHdrSignMat(vSign.tex) });
         }
         return layers;
       };
@@ -9069,6 +9465,7 @@ export function getBiomePropTemplates(THREE, textures) {
         // A: Sai Yeung Choi South Electronics & Fast-Food Block (photo-2: 美心MX, 豐澤FORTRESS, 發記甜品)
         hkStreetBlockA: makeBlock({
           w: 13.4, h: 31.0, d: 14.2, map: hkTex.tongLauAMap, emissiveMap: hkTex.tongLauAEmissive, roofStyle: 'tank',
+          awningMat: awningRedMat, emblemMat: emblemMats[0],
           hSign1: { w: 5.4, h: 2.3, out: 3.1, y: 12.8, z: 3.2, tex: hkTex.mkSignMaxim },
           hSign2: { w: 3.8, h: 3.1, out: 2.3, y: 8.6, z: -2.4, tex: hkTex.mkSignFortress },
           vSign: { w: 2.2, h: 7.4, out: 1.5, y: 17.8, z: -4.2, tex: hkTex.vertSignA },
@@ -9076,6 +9473,7 @@ export function getBiomePropTemplates(THREE, textures) {
         // B: Nathan Road Neon Hotel & Pharmacy Block (photo-5: 海龍賓館, 麗晶賓館, 大藥房堂)
         hkStreetBlockB: makeBlock({
           w: 13.8, h: 37.0, d: 13.8, map: hkTex.tongLauBMap, emissiveMap: hkTex.tongLauBEmissive, roofStyle: 'stepped',
+          awningMat: awningGreenMat, emblemMat: emblemMats[1],
           hSign1: { w: 5.8, h: 2.3, out: 3.3, y: 14.2, z: -2.6, tex: hkTex.mkSignHoiLoon },
           hSign2: { w: 4.8, h: 2.1, out: 2.7, y: 9.4, z: 3.6, tex: hkTex.mkSignRegent },
           vSign: { w: 2.1, h: 6.8, out: 1.5, y: 19.6, z: 4.2, tex: hkTex.vertSignF },
@@ -9083,6 +9481,7 @@ export function getBiomePropTemplates(THREE, textures) {
         // C: Mong Kok Night Market & Cha Chaan Teng Block (photo-3: 明苑茶餐廳, 譚仔雲南米線, 中信押)
         hkStreetBlockC: makeBlock({
           w: 12.8, h: 27.0, d: 14.6, map: hkTex.tongLauCMap, emissiveMap: hkTex.tongLauCEmissive, roofStyle: 'tank',
+          awningMat: awningGoldMat, emblemMat: emblemMats[2],
           hSign1: { w: 5.6, h: 2.1, out: 3.2, y: 11.4, z: 2.4, tex: hkTex.mkSignMingYuen },
           hSign2: { w: 4.8, h: 1.6, out: 2.6, y: 7.8, z: -3.2, tex: hkTex.mkSignTamJai },
           vSign: { w: 2.8, h: 3.5, out: 2.1, y: 16.0, z: 4.4, tex: hkTex.pawnSign },
@@ -9090,6 +9489,7 @@ export function getBiomePropTemplates(THREE, textures) {
         // D: Modern Glass Commercial & Jewellery Plaza (photo-2/6: 大家樂, 鐳射CITICALL, 周生生金行)
         hkStreetBlockD: makeBlock({
           w: 14.2, h: 42.0, d: 14.0, map: hkTex.tongLauDMap, emissiveMap: hkTex.tongLauDEmissive, roofStyle: 'stepped',
+          awningMat: awningRedMat, emblemMat: emblemMats[3],
           hSign1: { w: 5.0, h: 2.6, out: 2.9, y: 11.2, z: -3.0, tex: hkTex.mkSignCafeCoral },
           hSign2: { w: 4.4, h: 2.2, out: 2.5, y: 15.8, z: 3.0, tex: hkTex.mkSignCiticall },
           vSign: { w: 2.3, h: 7.6, out: 1.6, y: 22.0, z: -4.2, tex: hkTex.vertSignE },
@@ -9097,6 +9497,7 @@ export function getBiomePropTemplates(THREE, textures) {
         // E: Classic Old Mong Kok Tong Lau (photo-4: 宏發燒臘, 澤記茶餐廳, 零食山莊)
         hkStreetBlockE: makeBlock({
           w: 12.6, h: 24.5, d: 13.6, map: hkTex.tongLauEMap, emissiveMap: hkTex.tongLauEEmissive, roofStyle: 'parapet',
+          awningMat: awningGreenMat, emblemMat: emblemMats[4],
           hSign1: { w: 5.4, h: 1.9, out: 3.0, y: 9.8, z: 2.8, tex: hkTex.mkSignWangFat },
           hSign2: { w: 4.8, h: 2.2, out: 2.7, y: 14.2, z: -3.2, tex: hkTex.mkSignLungShing },
           vSign: { w: 2.2, h: 8.0, out: 1.5, y: 15.2, z: 4.0, tex: hkTex.vertSignB },
@@ -9104,11 +9505,79 @@ export function getBiomePropTemplates(THREE, textures) {
         // F: Classic Nathan Road Neon Mansion (photo-6: 北京酒樓, 龍門酒家, 永亨銀行)
         hkStreetBlockF: makeBlock({
           w: 13.6, h: 35.0, d: 14.4, map: hkTex.tongLauFMap, emissiveMap: hkTex.tongLauFEmissive, roofStyle: 'stepped',
+          awningMat: awningGoldMat, emblemMat: emblemMats[0],
           hSign1: { w: 5.8, h: 2.2, out: 3.3, y: 12.6, z: -2.2, tex: hkTex.mkSignPeking },
           hSign2: { w: 4.8, h: 2.2, out: 2.8, y: 17.6, z: 3.4, tex: hkTex.mkSignMaxim },
           vSign: { w: 2.0, h: 7.4, out: 1.4, y: 16.5, z: -4.4, tex: hkTex.vertSignC },
         }),
       };
+    })(),
+
+    hkSidewalkRail: (() => {
+      // Authentic Hong Kong galvanized steel pedestrian roadside guardrail (10m modular section, photo-1/5/7/9!)
+      const parts = [];
+      const topRail = new THREE.BoxGeometry(0.08, 0.08, 10.0); topRail.translate(0, 1.02, 0); parts.push(topRail);
+      const botRail = new THREE.BoxGeometry(0.08, 0.07, 10.0); botRail.translate(0, 0.24, 0); parts.push(botRail);
+      for (let z = -4.8; z <= 4.81; z += 0.8) {
+        const post = new THREE.BoxGeometry(0.06, 1.05, 0.06);
+        post.translate(0, 0.52, z);
+        parts.push(post);
+      }
+      const railGeo = mergeGeometries(THREE, parts);
+      parts.forEach((p) => p.dispose());
+      return [
+        { geometry: railGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.42, metalness: 0.72 })) },
+      ];
+    })(),
+
+    hkTrafficLight: (() => {
+      // Classic Hong Kong black-hooded roadside traffic signal pole + glowing green signal lens + yellow refuge bollard (photo-3/4/8!)
+      const poleParts = [
+        (() => { const p = new THREE.CylinderGeometry(0.09, 0.11, 5.2, 8); p.translate(0, 2.6, 0); return p; })(),
+        (() => { const h = new THREE.BoxGeometry(0.46, 1.35, 0.42); h.translate(0, 4.35, 0); return h; })(),
+        (() => { const b = new THREE.BoxGeometry(0.48, 0.95, 0.36); b.translate(0, 0.48, 0.55); return b; })(),
+      ];
+      const poleGeo = mergeGeometries(THREE, poleParts);
+      poleParts.forEach((p) => p.dispose());
+      const greenLens = markShared(new THREE.CylinderGeometry(0.14, 0.14, 0.46, 10));
+      greenLens.rotateX(Math.PI / 2);
+      greenLens.translate(0, 3.96, 0);
+      const amberBollard = markShared(new THREE.BoxGeometry(0.42, 0.46, 0.38));
+      amberBollard.translate(0, 0.66, 0.55);
+      return [
+        { geometry: poleGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x1c2028, roughness: 0.62, metalness: 0.42 })) },
+        { geometry: greenLens, material: markShared(new THREE.MeshStandardMaterial({ color: 0x2cff9c, emissive: 0x18ff88, emissiveIntensity: 2.8, roughness: 0.15 })) },
+        { geometry: amberBollard, material: markShared(new THREE.MeshStandardMaterial({ color: 0xffc628, emissive: 0xffa818, emissiveIntensity: 1.65, roughness: 0.32 })) },
+      ];
+    })(),
+
+    hkTramShelter: (() => {
+      // Iconic Hong Kong Tramways teal-green arched-roof tram stop shelter with glowing white header (photo-2/3/9!)
+      const frameParts = [
+        (() => { const p1 = new THREE.CylinderGeometry(0.08, 0.08, 3.1, 8); p1.translate(-0.75, 1.55, -3.6); return p1; })(),
+        (() => { const p2 = new THREE.CylinderGeometry(0.08, 0.08, 3.1, 8); p2.translate(0.75, 1.55, -3.6); return p2; })(),
+        (() => { const p3 = new THREE.CylinderGeometry(0.08, 0.08, 3.1, 8); p3.translate(-0.75, 1.55, 3.6); return p3; })(),
+        (() => { const p4 = new THREE.CylinderGeometry(0.08, 0.08, 3.1, 8); p4.translate(0.75, 1.55, 3.6); return p4; })(),
+        (() => { const cur = new THREE.BoxGeometry(2.1, 0.24, 9.2); cur.translate(0, 0.12, 0); return cur; })(),
+      ];
+      const frameGeo = mergeGeometries(THREE, frameParts);
+      frameParts.forEach((p) => p.dispose());
+      const canopyGeo = markShared(new THREE.CylinderGeometry(1.18, 1.18, 8.8, 12, 1, false, 0, Math.PI));
+      canopyGeo.rotateZ(Math.PI / 2);
+      canopyGeo.rotateY(Math.PI / 2);
+      canopyGeo.scale(1.0, 0.42, 1.0);
+      canopyGeo.translate(0, 3.08, 0);
+      const headerTex = makeHkNeonSignTex(THREE, ['銅鑼灣 · 跑馬地電車站'], '#115848', '#ffffff', '#7effd4', null, 256, 64);
+      const headerGeo = markShared(new THREE.BoxGeometry(1.92, 0.48, 0.26));
+      headerGeo.translate(0, 3.35, 4.35);
+      const lightGeo = markShared(new THREE.BoxGeometry(0.45, 0.08, 7.6));
+      lightGeo.translate(0, 3.06, 0);
+      return [
+        { geometry: frameGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x165e4c, roughness: 0.45, metalness: 0.45 })) },
+        { geometry: canopyGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0x267c72, roughness: 0.36, metalness: 0.32 })) },
+        { geometry: headerGeo, material: markShared(new THREE.MeshStandardMaterial({ map: headerTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: headerTex, emissiveIntensity: 1.35 })) },
+        { geometry: lightGeo, material: markShared(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffe098, emissiveIntensity: 1.85 })) },
+      ];
     })(),
 
     hkRedMinibus: (() => {
@@ -13819,7 +14288,45 @@ export function createVictoriaHarbourSkyline(THREE, textures) {
   }
   g.add(hkcec);
 
-  // E. Flanking textured Victoria Harbour skyscrapers with stepped setbacks & rooftop mechanical crowns
+  // E. West Kowloon M+ Museum Giant LED Monolith (photo-1! Glowing crisp "M+" skyline display across Victoria Harbour)
+  const mPlusTex = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 192;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#0c1424';
+    cx.fillRect(0, 0, 256, 192);
+    // Subtle dark horizontal LED louver grid lines
+    cx.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let y = 0; y < 192; y += 8) cx.fillRect(0, y, 256, 2);
+    cx.fillStyle = '#eef8ff';
+    cx.font = '900 108px "Barlow Semi Condensed", "Arial Black", sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText('M+', 128, 102);
+    const t = markShared(new THREE.CanvasTexture(cv));
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const mPlusMat = markShared(new THREE.MeshStandardMaterial({
+    map: mPlusTex, color: 0xffffff, emissive: 0xdcf4ff, emissiveMap: mPlusTex, emissiveIntensity: 1.65, roughness: 0.25, metalness: 0.4,
+  }));
+  const mPlusDark = markShared(new THREE.MeshStandardMaterial({ color: 0x101828, roughness: 0.42, metalness: 0.45 }));
+  const mPlusGrp = new THREE.Group();
+  mPlusGrp.position.set(-14, 0, 18);
+  const mPlusPodium = new THREE.Mesh(new THREE.BoxGeometry(20.0, 18.0, 62.0), mPlusDark);
+  mPlusPodium.position.set(0, 3.0, 0);
+  const mPlusTower = new THREE.Mesh(new THREE.BoxGeometry(11.0, 56.0, 44.0), mPlusDark);
+  mPlusTower.position.set(2.0, 36.0, 0);
+  const mPlusFaceL = new THREE.Mesh(new THREE.PlaneGeometry(42.0, 46.0), mPlusMat);
+  mPlusFaceL.rotation.y = -Math.PI / 2;
+  mPlusFaceL.position.set(-3.65, 38.0, 0);
+  const mPlusFaceR = new THREE.Mesh(new THREE.PlaneGeometry(42.0, 46.0), mPlusMat);
+  mPlusFaceR.rotation.y = Math.PI / 2;
+  mPlusFaceR.position.set(7.65, 38.0, 0);
+  mPlusGrp.add(mPlusPodium, mPlusTower, mPlusFaceL, mPlusFaceR);
+  g.add(mPlusGrp);
+
+  // F. Flanking textured Victoria Harbour skyscrapers with stepped setbacks & rooftop mechanical crowns
   const fillerSpecs = [
     [18, 86, -182, officeGlassMat, 16, 16],
     [22, 98, -94, ifcGlassMat, 18, 16],
@@ -14843,44 +15350,256 @@ export function createYeeWoCircularBridge(THREE, textures) {
 /**
  * 13. Hong Kong Tramways "Ding Ding" Double-Decker Vintage Tram (香港電車 — 叮叮).
  */
-export function createHkDingDingTram(THREE, textures, bodyHex = 0x0f5c3e) {
+export function createHkDingDingTram(THREE, textures, bodyHex = 0x0d5236, tramNum = '120') {
   const g = new THREE.Group();
-  const bodyMat = markShared(new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.36, metalness: 0.22 }));
-  const creamMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.45 }));
-  const winGlow = markShared(new THREE.MeshBasicMaterial({ color: 0xffe49c }));
-  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a1e26, roughness: 0.75 }));
-  const headMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfff8d8 }));
+  const hexCss = `#${bodyHex.toString(16).padStart(6, '0')}`;
+  // Procedural heritage Hong Kong Tramways double-deck side canvas (wooden-framed warm lit windows + gold "香港電車" banner, photo-1..9!)
+  const sideTex = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 256;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = hexCss;
+    cx.fillRect(0, 0, 512, 256);
+    // Gold pinstripe trims
+    cx.fillStyle = '#e6c268';
+    cx.fillRect(0, 118, 512, 5);
+    cx.fillRect(0, 154, 512, 5);
+    cx.fillRect(0, 232, 512, 4);
+    // Upper & lower multi-pane wooden-framed illuminated windows
+    for (const wy of [22, 164]) {
+      for (let i = 0; i < 8; i++) {
+        const wx = 18 + i * 60;
+        cx.fillStyle = '#4a321e';
+        cx.fillRect(wx - 2, wy - 2, 52, 66);
+        const wg = cx.createLinearGradient(0, wy, 0, wy + 62);
+        wg.addColorStop(0, '#ffe8b0');
+        wg.addColorStop(0.55, '#d6a45e');
+        wg.addColorStop(1, '#584028');
+        cx.fillStyle = wg;
+        cx.fillRect(wx, wy, 48, 62);
+        // Subtle window mullion
+        cx.fillStyle = '#3a2614';
+        cx.fillRect(wx + 23, wy, 2, 62);
+      }
+    }
+    // Iconic bilingual waist banner ("香港電車  HONG KONG TRAMWAYS")
+    cx.fillStyle = '#f2e8cf';
+    cx.font = '900 20px "PingFang TC", "Microsoft JhengHei", sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText('香港電車  HONG KONG TRAMWAYS', 256, 138);
+    const t = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
 
-  // Slender tall classic HK double-decker tram proportions (2.1w x 4.5h x 9.6l)
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 9.6), bodyMat);
-  lower.position.set(0, 1.35, 0);
-  const upper = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.85, 9.4), bodyMat);
-  upper.position.set(0, 3.25, 0);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.42, 9.65), creamMat);
-  band.position.set(0, 2.30, 0);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.28, 9.2), creamMat);
-  roof.position.set(0, 4.30, 0);
-  const bogie = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 6.2), darkMat);
+  const roofTex = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 256;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#ece6d8';
+    cx.fillRect(0, 0, 128, 256);
+    cx.fillStyle = '#181c22';
+    cx.font = '900 44px "Barlow Semi Condensed", sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText(String(tramNum), 64, 34);
+    cx.fillText(String(tramNum), 64, 222);
+    // Longitudinal wooden roof slats
+    cx.fillStyle = 'rgba(0,0,0,0.14)';
+    for (let x = 22; x < 108; x += 14) cx.fillRect(x, 62, 4, 132);
+    const t = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  const sideMat = new THREE.MeshStandardMaterial({
+    map: sideTex, color: 0xffffff, emissive: 0xffd284, emissiveMap: sideTex, emissiveIntensity: 0.42, roughness: 0.36, metalness: 0.24,
+  });
+  const bodyMat = markShared(new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.34, metalness: 0.24 }));
+  const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.56 });
+  const darkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a1e26, roughness: 0.72, metalness: 0.35 }));
+  const headMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffe49e, emissiveIntensity: 2.2 }));
+  const tailMat = markShared(new THREE.MeshStandardMaterial({ color: 0xff2420, emissive: 0xff1814, emissiveIntensity: 2.2 }));
+
+  // Slender tall classic HK double-decker tram shell (2.12w x 4.45h x 9.6l)
+  const hullMats = [sideMat, sideMat, roofMat, darkMat, bodyMat, bodyMat];
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.12, 3.82, 9.6), hullMats);
+  hull.position.set(0, 2.38, 0);
+  hull.castShadow = true;
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.20, 9.35), roofMat);
+  roofCap.position.set(0, 4.38, 0);
+  const bogie = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.56, 6.2), darkMat);
   bogie.position.set(0, 0.32, 0);
-  g.add(lower, upper, band, roof, bogie);
+  g.add(hull, roofCap, bogie);
 
-  // Warm illuminated double-deck window rows
-  for (const wy of [1.65, 3.45]) {
-    const winSide = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.85, 8.2), winGlow);
-    winSide.position.set(0, wy, 0);
-    g.add(winSide);
+  // Glowing front & rear destination boards ("堅尼地城 KENNEDY TOWN" / "銅鑼灣 CAUSEWAY BAY") + upper cabin windows
+  const destLabel = tramNum === '88' ? '堅尼地城' : '石塘咀 · 銅鑼灣';
+  const destTex = makeHkNeonSignTex(THREE, [destLabel], '#0f241c', '#ffe478', '#ffe478', null, 256, 84);
+  const destMat = new THREE.MeshStandardMaterial({ map: destTex, color: 0xffffff, emissive: 0xffe278, emissiveMap: destTex, emissiveIntensity: 1.45 });
+  const endWinMat = markShared(new THREE.MeshStandardMaterial({ color: 0x382a1c, emissive: 0xffd284, emissiveIntensity: 0.72, roughness: 0.22 }));
+  for (const sz of [-1, 1]) {
+    const dest = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.50, 0.12), destMat);
+    dest.position.set(0, 2.28, sz * 4.82);
+    const upWin = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.96, 0.10), endWinMat);
+    upWin.position.set(0, 3.48, sz * 4.81);
+    const loWin = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.78, 0.10), endWinMat);
+    loWin.position.set(0, 1.48, sz * 4.81);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 10), sz > 0 ? headMat : tailMat);
+    head.rotation.x = Math.PI / 2;
+    head.position.set(0, 0.92, sz * 4.84);
+    g.add(dest, upWin, loWin, head);
+    for (const sx of [-0.72, 0.72]) {
+      const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.12, 8), tailMat);
+      tl.rotation.x = Math.PI / 2;
+      tl.position.set(sx, 0.78, sz * 4.84);
+      g.add(tl);
+    }
   }
-  // Glowing front destination board ("銅鑼灣 · 北角") + classic round tram headlamp
-  const destTex = makeHkNeonSignTex(THREE, ['北角 · 銅鑼灣'], '#121820', '#ffe15a', '#ffe15a', null, 256, 80);
-  const dest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.46, 0.14), new THREE.MeshBasicMaterial({ map: destTex }));
-  dest.position.set(0, 3.92, 4.74);
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 10), headMat);
-  lamp.rotation.x = Math.PI / 2;
-  lamp.position.set(0, 1.25, 4.82);
-  // Roof pantograph / trolley pole
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 6), darkMat);
-  pole.position.set(0, 5.1, 0);
-  g.add(dest, lamp, pole);
+  // Authentic steel diamond bow-collector pantograph on tram roof!
+  const pantoBase = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 1.15), darkMat);
+  pantoBase.position.set(0, 4.54, 0);
+  const pantoArm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 6), darkMat);
+  pantoArm1.rotation.x = 0.55;
+  pantoArm1.position.set(0, 5.02, -0.25);
+  const pantoArm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 6), darkMat);
+  pantoArm2.rotation.x = -0.55;
+  pantoArm2.position.set(0, 5.02, 0.25);
+  const pantoBow = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.06, 0.16), darkMat);
+  pantoBow.position.set(0, 5.56, 0);
+  g.add(pantoBase, pantoArm1, pantoArm2, pantoBow);
+  void textures;
+  return g;
+}
+
+/**
+ * 13b. Hong Kong Festive Overhead Street Fairy-Light Garland with Glowing Stars & Pink Bauhinia Flower Neon (photo-1/5/6/7/9!).
+ */
+export function createHkFestiveGarland(THREE, textures, spanWidth = 30) {
+  const g = new THREE.Group();
+  const half = spanWidth * 0.5;
+  const cableMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1a202c, roughness: 0.75 }));
+  const bulbMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffebb8, emissive: 0xffc858, emissiveIntensity: 2.35, roughness: 0.2,
+  }));
+  const starMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xffffff, emissive: 0xfff0d4, emissiveIntensity: 2.65, roughness: 0.15,
+  }));
+  const bauhiniaMat = markShared(new THREE.MeshStandardMaterial({
+    color: 0xff7eb6, emissive: 0xff3b96, emissiveIntensity: 2.55, roughness: 0.18,
+  }));
+
+  // Side support masts safely outside roadway curbs
+  for (const sx of [-1, 1]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 10.6, 8), cableMat);
+    mast.position.set(sx * (half + 0.6), 5.3, 0);
+    g.add(mast);
+  }
+
+  // Sweeping catenary wire + 19 warm golden fairy-light bulbs (merged for 1 draw call!)
+  const wireParts = [];
+  const bulbParts = [];
+  const segs = 18;
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs;
+    const t1 = (i + 1) / segs;
+    const x0 = -half + t0 * spanWidth;
+    const x1 = -half + t1 * spanWidth;
+    const y0 = 9.4 - Math.sin(t0 * Math.PI) * 1.15;
+    const y1 = 9.4 - Math.sin(t1 * Math.PI) * 1.15;
+    const segLen = Math.hypot(x1 - x0, y1 - y0);
+    const w = new THREE.BoxGeometry(segLen, 0.06, 0.06);
+    w.rotateZ(Math.atan2(y1 - y0, x1 - x0));
+    w.translate((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0);
+    wireParts.push(w);
+
+    const bx = (x0 + x1) * 0.5;
+    const by = (y0 + y1) * 0.5 - 0.18;
+    const b = new THREE.SphereGeometry(0.16, 6, 5);
+    b.translate(bx, by, 0);
+    bulbParts.push(b);
+  }
+  const wireGeo = mergeGeometries(THREE, wireParts);
+  const bulbGeo = mergeGeometries(THREE, bulbParts);
+  wireParts.forEach((p) => p.dispose());
+  bulbParts.forEach((p) => p.dispose());
+  g.add(new THREE.Mesh(wireGeo, cableMat), new THREE.Mesh(bulbGeo, bulbMat));
+
+  // Glowing 4-point white star lanterns flanking the carriageway (photo-6 & photo-9!)
+  const starParts = [];
+  for (const sx of [-half * 0.52, half * 0.52]) {
+    const t = (sx + half) / spanWidth;
+    const sy = 9.4 - Math.sin(t * Math.PI) * 1.15 - 0.58;
+    const vArm = new THREE.BoxGeometry(0.16, 1.35, 0.14); vArm.translate(sx, sy, 0); starParts.push(vArm);
+    const hArm = new THREE.BoxGeometry(1.35, 0.16, 0.14); hArm.translate(sx, sy, 0); starParts.push(hArm);
+    const core = new THREE.OctahedronGeometry(0.32, 0); core.translate(sx, sy, 0); starParts.push(core);
+  }
+  const starGeo = mergeGeometries(THREE, starParts);
+  starParts.forEach((p) => p.dispose());
+  g.add(new THREE.Mesh(starGeo, starMat));
+
+  // Center glowing pink 5-petal Hong Kong Bauhinia (洋紫荊) neon emblem! (photo-1/7/9!)
+  const petalParts = [];
+  const cy = 9.4 - 1.15 - 0.65;
+  for (let p = 0; p < 5; p++) {
+    const ang = (p / 5) * Math.PI * 2;
+    const ring = new THREE.TorusGeometry(0.34, 0.065, 6, 12);
+    ring.translate(Math.cos(ang) * 0.36, cy + Math.sin(ang) * 0.36, 0);
+    petalParts.push(ring);
+  }
+  const bauhiniaGeo = mergeGeometries(THREE, petalParts);
+  petalParts.forEach((p) => p.dispose());
+  g.add(new THREE.Mesh(bauhiniaGeo, bauhiniaMat));
+
+  void textures;
+  return g;
+}
+
+/**
+ * 13c. Hong Kong Classic Green-Roof Covered Pedestrian Footbridge (Canal Road West / Wan Chai style, photo-2!).
+ */
+export function createHkGreenFootbridge(THREE, textures, spanWidth = 30) {
+  const g = new THREE.Group();
+  const concMat = markShared(new THREE.MeshStandardMaterial({ color: 0xded9ce, roughness: 0.66 }));
+  const greenMat = markShared(new THREE.MeshStandardMaterial({ color: 0x155644, roughness: 0.44, metalness: 0.42 }));
+  const warmMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffd87a, emissiveIntensity: 1.95 }));
+  const half = spanWidth * 0.5;
+  const deckY = 6.95;
+
+  // Main concrete box girder deck spanning the avenue
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 4.0, 0.95, 3.8), concMat);
+  deck.position.set(0, deckY, 0);
+  // Dark-green steel covered roof canopy + trim fascia
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 4.4, 0.42, 4.4), greenMat);
+  roof.position.set(0, deckY + 3.45, 0);
+  g.add(deck, roof);
+
+  // Dark-green vertical steel side railings & roof posts (merged!)
+  const railParts = [];
+  for (const sz of [-1.82, 1.82]) {
+    const topR = new THREE.BoxGeometry(spanWidth + 3.6, 0.14, 0.12); topR.translate(0, deckY + 1.55, sz); railParts.push(topR);
+    const midR = new THREE.BoxGeometry(spanWidth + 3.6, 0.10, 0.10); midR.translate(0, deckY + 0.98, sz); railParts.push(midR);
+    for (let x = -half - 1.2; x <= half + 1.21; x += 2.6) {
+      const col = new THREE.BoxGeometry(0.14, 2.95, 0.14);
+      col.translate(x, deckY + 1.92, sz);
+      railParts.push(col);
+    }
+  }
+  const railGeo = mergeGeometries(THREE, railParts);
+  railParts.forEach((p) => p.dispose());
+  g.add(new THREE.Mesh(railGeo, greenMat));
+
+  // Warm recessed ceiling light strip glowing inside the covered bridge & underside
+  const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(spanWidth + 2.0, 0.14, 0.55), warmMat);
+  lightStrip.position.set(0, deckY + 3.16, 0);
+  g.add(lightStrip);
+
+  // Twin concrete support piers safely outside the roadway curbs
+  for (const sx of [-1, 1]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, deckY + 1.2, 2.8), concMat);
+    pier.position.set(sx * (half + 1.6), deckY * 0.5 - 0.5, 0);
+    g.add(pier);
+  }
   void textures;
   return g;
 }
